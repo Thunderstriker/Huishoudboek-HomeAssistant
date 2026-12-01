@@ -1,0 +1,61 @@
+# Crypto trend monitor — implementation handoff
+
+**Status:** Design only. No provider, release version, or live notification delivery has been approved.
+
+## Goal and scope
+
+Add an opt-in Huishoudboek watchlist that flags **possible multi-week tops and bottoms** for someone holding crypto for weeks or months. It should explain what changed and let the user judge whether to review a potential buy or sell. It is not a day-trading tool, a guarantee of reversals, or a trading system. No exchange accounts, wallets, portfolio linkage, or order placement.
+
+Start with **BTC/USD and ETH/USD spot**, evaluated once per completed daily candle. The user confirmed that USD-quoted pairs are sufficient: show crypto prices and alert levels in USD; EUR pairs and FX conversion are not required. Use weekly structure to identify setups and monthly context when enough history exists. Show early setups in the watchlist; later, allow opt-in Home Assistant notifications for fresh confirmations with sufficiently consistent evidence. History and live monitoring must share the same signal engine. The signal parameters and evaluation horizons below are defaults to test, not evidence of predictive power.
+
+## Phase 1 — Historical import, replay, and review
+
+### Data and storage
+
+- **Limit imports to watched spot pairs, not to five years.** Five years of daily candles is enough to get replay working, but it may cover only one full BTC boom-and-bust cycle. For evaluation, use the longest reliable USD spot history for each pair: aim for 8–12 years for BTC/USD where supported, and use the trustworthy coverage available for ETH/USD without forcing the same start date. Ten years for two pairs is only about 7,300 rows. Do not import individual trades, intraday candles, or the whole market.
+- Start with a documented CSV import for daily OHLCV (open, high, low, close, volume). Identify each series by data source or venue and base/quote pair. Verify actual USD spot coverage before choosing a public provider for automated backfill or refresh. Do not silently substitute stablecoin pairs (such as USDT or USDC) or derivatives, or splice venues into one series. Document coverage, time boundaries, rate limits, and terms before picking a provider.
+- Normalize to documented UTC daily boundaries, with weeks starting Monday and months on calendar boundaries. Derive weekly and monthly OHLCV from the same daily series. Use only finished candles; a closed period with missing daily bars is incomplete, not a valid weekly or monthly candle. Do not fill missing candles with invented prices or volume. Distinguish missing volume from reported zero volume. Report invalid rows, duplicates, coverage gaps, and the last usable date. Make repeated imports idempotent and handle conflicting values explicitly rather than silently overwriting them.
+- Keep market history, replay runs, signal records, and outcomes local and separate from household transactions and investment valuations. Retain the imported daily candles for repeatable backtests rather than automatically pruning them. Record the data revision and rule version/settings for each replay so a result can be reproduced. A first import should permit useful offline replay without enabling any external requests.
+
+### Signal engine
+
+- Build deterministic, explainable rules that **adapt to new candles** without changing themselves. Use confirmed swing highs/lows to describe weekly structure and group nearby levels into support/resistance zones with volatility-aware widths. Diagonal trendlines can add evidence, but should not trigger an alert by themselves. Define pivot confirmation and all thresholds before testing on the final holdout.
+- **Possible bottom:** After a multi-week decline, a support-zone test or reclaim opens a watchlist setup. A later daily close above the last meaningful rebound high can confirm it, provided the setup has not expired or been invalidated.
+- **Possible top:** After a multi-week rally, a failed high or weakening rebound opens a setup. A later daily close below the last meaningful pullback low can confirm it. Missing data, opposing evidence, or ambiguous structure can leave a setup on the watchlist without a push.
+- Record supporting and opposing evidence, such as momentum, venue-specific volume, volatility, and, for ETH, relative strength against BTC using aligned closes. Treat unavailable evidence as unknown. Record the level or condition that invalidates a setup and define expiry and rearm rules. Store the evidence and levels as they appeared when the signal was emitted; do not redraw old signals with hindsight. Avoid presenting a rule score as a probability.
+- Keep the initial rules small enough to test against a simple baseline, such as a prior-range breakout/breakdown with no trend or momentum filters. Evaluate the extra indicators as additions, not as requirements to pile on before there is a useful baseline.
+
+### Replay and evaluation
+
+- Replay in date order. At each step, the engine can see only data whose close or confirmation time has passed. A pivot that needs later candles is invisible until those candles close; an unfinished weekly or monthly candle stays invisible. Use available earlier history for warm-up. For signal evaluation, measure forward price movement from the signal day's close as a reference, **not** as a guaranteed fill. If a simulated trade view is added later, use a realistically available entry, fees, and slippage and label it separately.
+- For top and bottom signals separately, report alert counts and directional forward returns at **2, 4, and 8 weeks** (a fall counts in favor of a top signal). Show the largest adverse move within each horizon and the number of setups that actually have a complete outcome. Leave an immature or gapped outcome unavailable, not a win or a loss. Define any follow-through thresholds, false-alarm criteria, or missed-move benchmarks before evaluation; hindsight labels can be used to score misses, never to generate signals.
+- Tune on earlier periods, test forward over several later periods, and reserve the newest stretch as a final untouched holdout. An outcome used for tuning must finish before the evaluation window begins. Apply the same rule to any walk-forward model tests. Use the same dates, available data, and outcome definitions for baseline and candidate comparisons, and compare at similar alert frequency.
+- Look for results across distinct rallies, crashes, and sideways markets rather than assuming a fixed four-year BTC cycle. Show results by pair, direction, and period or regime when sample sizes permit. State when the data covers too few distinct market periods or one period accounts for most of the apparent success. Show sample counts and avoid treating overlapping signals or correlated coins as independent evidence.
+- Provide a historical chart with alert markers and an accessible list or table. Selecting an alert shows its timestamp, state, level and reasons, conflicting evidence, invalidation condition, and measured outcomes. Clearly distinguish historical replay from live signals, in-progress outcomes from missing data, and watchlist setups from confirmations.
+
+**Phase 1 done when:** An administrator can import a representative dataset without a provider account, run a repeatable replay, inspect individual alerts, and compare results with the baseline. Tests show that appending future candles does not change signals already observable on earlier dates. Nothing is sent to Home Assistant.
+
+## Phase 2 — Live monitoring without pushes, then optional Home Assistant delivery
+
+- Once history is useful, add an opt-in daily refresh from a verified read-only public market-data source. Fetch only newly closed candles and missing dates for watched pairs, not the full history on each refresh. When a pair is added, backfill that pair only. Never send holdings, balances, or bank data. Track the last processed closed candle and last successful refresh. Handle rate limits and gaps without sending signals from stale or incomplete data.
+- Run silently at first: persist live signals and outcomes, then compare them with replay of the same candles. Make processing idempotent across retries and restarts. On catch-up after an outage, log old signals for review but do not send a burst of past notifications. Define freshness and deduplication rules before enabling delivery.
+- After review, allow explicit opt-in for fresh confirmations; keep early or mixed-evidence setups in the watchlist. Home Assistant is the proposed delivery channel, not an existing notification integration. Keep destination selection in a trusted admin-controlled configuration or Home Assistant automation; verify the supported integration path and required permissions. Do not widen add-on permissions or expose an external endpoint by default. Local and desktop use must not require Home Assistant.
+- A notification should identify the pair, direction, timeframe, what changed, and what would invalidate the signal. Write **possible reversal**, not “buy now,” “sell now,” or “bottom detected.” Keep notification delivery distinct from signal evaluation and delivery failures visible without double-sending on restart.
+
+**Phase 2 done when:** Live and replay produce the same result from the same data; pushes remain off by default; opted-in delivery sends only fresh, eligible confirmations, with restart, outage, and duplicate cases covered.
+
+## Phase 3 — Optional learning, only if it helps
+
+- Log enough point-in-time evidence and subsequent outcomes to test whether a small supervised model actually improves prioritization. Train only on completed outcomes. Evaluate chronologically on later unseen periods and compare it with the rule-based system at a similar alert rate. Agree on a promotion metric and check per-direction results, adverse moves, and performance across market regimes. Sparse evidence means **not enough data**, not a fabricated confidence percentage.
+- Run any candidate model in shadow mode: score and log, but do not decide notifications. Version datasets, features, and models; make promotion deliberate and allow rollback. No automatic retraining after each signal and no automatic deployment. No LLM is required; if one is ever used to explain alerts, the engine must remain the source of the facts and alert decision.
+
+## Repo pointers and implementation checks
+
+- Use `huishoudboek/source/src/Huishoudboek.Core` for testable rules and evaluation; follow existing storage and provider patterns in `Huishoudboek.Infrastructure`. Keep calculations independent of scheduling, UI, and delivery.
+- [`InvestmentMarketService.cs`](huishoudboek/source/src/Huishoudboek.Service/InvestmentMarketService.cs) and [`ServiceApplication.cs`](huishoudboek/source/src/Huishoudboek.Service/ServiceApplication.cs) show the existing hosted-worker pattern. Reuse the pattern, not the Alpha Vantage stock data or portfolio storage. Follow existing `Huishoudboek.Web` access and Dutch/English localization conventions.
+- Add regression tests under [`Huishoudboek.RegressionTests`](huishoudboek/source/tests/Huishoudboek.RegressionTests). Cover malformed and duplicate imports, gaps and UTC rollups, warm-up, no look-ahead, top/bottom and invalidation cases, mixed evidence, unfinished outcomes, deterministic replay, and (in Phase 2) restart/catch-up behavior. Use deterministic fixtures; tests should not depend on a live provider.
+- Before implementing, ask the user which version the feature belongs to, per [`AGENTS.md`](AGENTS.md). Add a concise Dutch entry to [`huishoudboek/CHANGELOG.md`](huishoudboek/CHANGELOG.md) with the feature change. Do not bump versions unless requested. Update app documentation for setup, data provenance, and limitations when functionality ships.
+
+## Decisions that can wait
+
+No additional product decision is needed for this handoff. **Before implementation:** confirm the changelog version. The first historical milestone can use CSV and the proposed pairs/horizons without committing to a provider. **Before live rollout:** confirm the provider, notification destination, and whether the observed alert frequency is useful. If the user's typical hold is six months or longer, revisit the evaluation horizons and the role of monthly closes before tuning.
