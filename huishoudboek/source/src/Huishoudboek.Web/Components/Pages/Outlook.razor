@@ -7,6 +7,7 @@
 <nav class="actions outlook-links" aria-label="@L["FinancialOutlook"]">
     <a class="button" href="vooruitblik?betalingen=true#komende-betalingen">@L["OutlookUpcoming"]</a>
     <a class="button" href="vooruitblik#aankoopcontrole">@L["OutlookPurchase"]</a>
+    <a class="button" href="vaste-posten">@L["RecurringPayments"]</a>
 </nav>
 <section class="notice @(report.NeedsAttention ? "warning" : "success")" id="maandstatus">
     <h2>@L[StatusKey(report)] · @(new DateTime(State.Year, State.Month, 1).ToString("MMMM yyyy", UiCulture.Culture))</h2>

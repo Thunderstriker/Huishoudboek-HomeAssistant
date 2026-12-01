@@ -43,7 +43,8 @@
     private static readonly NavigationSection[] Sections = [
         new("dashboard", "activity", "StartDashboard", "/", [], "/weekcontrole"),
         new("transactions", "wallet", "Transactions", "/transacties", [], "/categoriseren", "/herkenning", "/importeren", "/overboekingen"),
-        new("outlook", "calendar", "NavigationOutlook", "/vooruitblik", [], "/vaste-posten"),
+        new("outlook", "calendar", "NavigationOutlook", "/vooruitblik", []),
+        new("recurring", "list", "RecurringPayments", "/vaste-posten", []),
         new("overviews", "budget", "NavigationOverviews", null, [
             new("/kalender", "CalendarTitle"), new("/maand", "MonthlyOverview"), new("/jaar", "AnnualOverview"), new("/budgetten", "Budgets"),
             new("/categorietrends", "CategoryTrends"), new("/inzichten", "FinancialInsights")]),

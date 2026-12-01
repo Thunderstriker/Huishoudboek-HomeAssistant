@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.4
+
+- Meer toont alle app-pagina’s in één overzicht, ook op mobiel. Vaste posten is
+  rechtstreeks bereikbaar vanuit de hoofdnavigatie en bovenaan Vooruitblik.
+- Vaste posten toont één weergave tegelijk: betalingen per maand controleren en
+  koppelen, of alle planningen bekijken en aanpassen, ook als ze deze maand niet vervallen.
+
 ## 0.4.3
 
 - Eenvoudigere navigatie op desktop en mobiel: banktaken bij Transacties, komende

@@ -641,16 +641,18 @@ geheim; eerdere quotes en de verbruiksteller blijven bestaan.
 
 ## Dashboard, maandoverzicht en aparte werkpagina's
 
-De zijbalk bevat vijf hoofdkeuzes:
+De zijbalk bevat zes hoofdkeuzes:
 
 - **Dashboard**: saldi, maandcijfers, snel invoeren en **Te controleren**.
 - **Transacties**: zoeken, toevoegen, bankafschriften importeren en categoriseren;
   herkenningsregels en uitgebreide invoer staan onder **Meer transactieacties**.
-- **Vooruitblik**: komende betalingen, aankoopcontrole en vaste posten.
+- **Vooruitblik**: komende betalingen, aankoopcontrole en een snelkoppeling naar Vaste posten.
+- **Vaste posten**: betalingen per maand controleren of planningen beheren.
 - **Overzichten**: financiële kalender, maandoverzicht, jaaroverzicht, budgetten,
   categorietrends en inzichten.
-- **Meer**: rekeningen, beleggen, hypotheek, aankopen, maaltijdcheques, contracten,
-  elektriciteit, instellen, back-ups, importgeschiedenis en Home Assistant-kaarten.
+- **Meer**: alle app-pagina’s bij elkaar, ook als ze al in het hoofdmenu staan.
+  Onder Beheer staan ook snelkoppelingen naar de importgeschiedenis en, indien beschikbaar,
+  de Home Assistant-kaarten.
 
 **Overzichten** opent een submenu. Op kleine schermen staan Dashboard, Transacties,
 snel uitgave toevoegen, Vooruitblik en Meer onderaan; het menu bovenaan bevat alle hoofdkeuzes.
@@ -1332,7 +1334,7 @@ vanaf vandaag, onafhankelijk van het geselecteerde maandfilter. De berekening
 blijft per betaalrekening: gedeelde rekeningen tellen eenmaal, maar geld op een
 andere rekening of spaarrekening dekt een rekeninggebonden betaling niet automatisch.
 
-1. Voeg via **Vaste posten → + Vaste post** bekende inkomsten en lasten toe.
+1. Voeg via **Vaste posten → Planningen → + Vaste post** bekende inkomsten en lasten toe.
    Positief is inkomen, negatief is een uitgave. Kies maandelijks, per kwartaal,
    jaarlijks of eenmalig, een bedrag per betaling en de juiste rekening.
    Kwartaal/jaar volgen de startmaand en ingestelde dag; betalingen vóór de startdatum
@@ -1381,7 +1383,13 @@ vullen het gemiddelde per dag in, zonder dubbele laag. Het eindsaldo van de
 betaalrekeningen gebruikt deze dagelijkse schatting; het maandresultaat behoudt zijn
 maandgebonden daggemiddelde en is daarom niet dezelfde prognose.
 
-De maandlijst op **Vaste posten** onderscheidt **Verwacht**, **Wacht op bankgegevens**,
+Op **Vaste posten → Betalingen per maand** ziet u alleen betalingen die in de gekozen
+maand verwacht worden, met het verwachte bedrag en de eventueel gekoppelde bankboeking.
+Onder **Planningen** ziet u alle instellingen voor de gekozen eigenaar, ook posten die
+in die maand niet vervallen. Een jaarverzekering staat dus altijd bij Planningen,
+maar verschijnt alleen in de maandlijst als ze die maand vervalt.
+
+De maandlijst onderscheidt **Verwacht**, **Wacht op bankgegevens**,
 **Gekoppeld**, **Te controleren** en **Niet gevonden · controleer betaling**. Geen koppeling
 betekent niet onbetaald: pas na de volledige herkenningsperiode én volledige bevestigde
 bankdekking wordt een betaling zonder match een controlepunt. Een bestaand voorstel

@@ -27,6 +27,9 @@ internal static class UxTests
             Equal(ToolbarPeriod.Today, UiNavigation.Period("rekeningen"));
             Equal(ToolbarPeriod.History, UiNavigation.Period("inzichten"));
             Equal(ToolbarPeriod.None, UiNavigation.Period("beheer"));
+            Equal(ToolbarPeriod.Month, UiNavigation.Period("vaste-posten#koppelen"));
+            Equal(ToolbarPeriod.Month, UiNavigation.Period("vaste-posten?weergave=onbekend"));
+            Equal(ToolbarPeriod.None, UiNavigation.Period("vaste-posten?weergave=planningen"));
             var id = Guid.NewGuid();
             var url = UiNavigation.Transactions(category: Guid.Empty, account: id, from: new(2026, 11, 1), through: new(2026, 11, 23), transaction: id, owner: id);
             True(url.StartsWith("transacties?allDates=true&")); True(url.Contains("from=2026-11-01"));
@@ -162,16 +165,40 @@ internal static class UxTests
         {
             var state = Fixture();
             var nav = WebUtility.HtmlDecode(Render<MainNavigation>(state));
-            Equal(5, Regex.Matches(nav, "<li class=\"nav-section\">").Count);
-            foreach (var target in new[] { "transacties", "vooruitblik", "meer", "budgetten" }) True(nav.Contains($"href=\"{target}\""));
-            var more = WebUtility.HtmlDecode(Render<More>(state));
-            foreach (var target in new[] { "rekeningen", "beleggingen", "hypotheek", "aankopen", "maaltijdcheques", "abonnementen", "energie", "instellen", "beheer", "beheer#dashboardkaarten" })
-                True(more.Contains($"href=\"{target}\""));
+            Equal(6, Regex.Matches(nav, "<li class=\"nav-section\">").Count);
+            foreach (var target in new[] { "transacties", "vooruitblik", "vaste-posten", "meer", "budgetten" }) True(nav.Contains($"href=\"{target}\""));
             var weekly = WebUtility.HtmlDecode(Render<WeeklyReview>(state));
             var account = state.Data.Accounts[0].Id;
             True(weekly.Contains($"href=\"importeren?account={account:D}\""));
             True(weekly.Contains($"href=\"rekeningen#balance-checks-{account:D}\""));
             True(weekly.Contains("href=\"categoriseren?inbox=true\""));
+        }));
+        yield return ("More links directly to every other app page exactly once in both languages", () => WithCultures(() =>
+        {
+            var html = WebUtility.HtmlDecode(Render<More>(Fixture()));
+            var links = Regex.Matches(html, "href=\"([^\"]*)\"").Select(match => match.Groups[1].Value).ToArray();
+            var routes = typeof(More).Assembly.GetTypes().Where(type => type != typeof(More))
+                .SelectMany(type => type.GetCustomAttributes(typeof(RouteAttribute), inherit: false).Cast<RouteAttribute>())
+                .Select(route => route.Template == "/" ? "./" : route.Template.Trim('/')).Distinct().Order(StringComparer.Ordinal);
+            var destinations = links.Where(link => !link.Contains('#')).Order(StringComparer.Ordinal);
+            Equal(string.Join(", ", routes), string.Join(", ", destinations));
+            True(html.Contains(UiCulture.Text("AllPages"))); True(html.Contains(UiCulture.Text("NavigationBanking")));
+            True(links.Contains("beheer#importgeschiedenis")); True(links.Contains("beheer#dashboardkaarten"));
+        }));
+        yield return ("The default recurring view lists only payments due for the selected month and links to matching", () => WithCultures(() =>
+        {
+            var state = Fixture();
+            var account = state.Data.Accounts[0];
+            state.Data.RecurringPayments.AddRange([
+                new() { Name = "Monthly sample", AccountId = account.Id, Amount = -20, StartDate = new(2026, 1, 1), DayOfMonth = 5 },
+                new() { Name = "Annual sample", AccountId = account.Id, Amount = -100, StartDate = new(2026, 10, 1), DayOfMonth = 5, Frequency = PaymentFrequency.Yearly }
+            ]);
+            var html = WebUtility.HtmlDecode(Render<Recurring>(state));
+            var monthly = Regex.Match(html, "<section class=\"card\" id=\"payment-status\">(.*?)</section>", RegexOptions.Singleline).Value;
+            True(monthly.Contains("Monthly sample")); True(!monthly.Contains("Annual sample"));
+            True(monthly.Contains(UiCulture.Text("RecurringStatusNote")));
+            True(monthly.Contains("href=\"vaste-posten#koppelen\""));
+            True(html.Contains("id=\"koppelen\"")); True(!html.Contains("id=\"payment-plans\""));
         }));
     }
 

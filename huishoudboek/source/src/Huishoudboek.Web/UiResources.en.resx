@@ -209,6 +209,8 @@
   <data name="NavigationPlanning" xml:space="preserve"><value>Planning</value></data>
   <data name="NavigationOutlook" xml:space="preserve"><value>Outlook</value></data>
   <data name="NavigationMore" xml:space="preserve"><value>More</value></data>
+  <data name="AllPages" xml:space="preserve"><value>All pages</value></data>
+  <data name="NavigationBanking" xml:space="preserve"><value>Banking</value></data>
   <data name="MoreAccounts" xml:space="preserve"><value>Accounts &amp; assets</value></data>
   <data name="MoreHousehold" xml:space="preserve"><value>Household</value></data>
   <data name="MoreRecords" xml:space="preserve"><value>Backup, restore &amp; export</value></data>
@@ -735,8 +737,8 @@
   <data name="MonthlyAnnuityEuro" xml:space="preserve"><value>Monthly annuity (€)</value></data>
   <data name="RemainingTermMonths" xml:space="preserve"><value>Remaining term on reference date (months)</value></data>
   <data name="OptionalFixedRateUntil" xml:space="preserve"><value>Rate fixed through (optional)</value></data>
-  <data name="RecurringIncomeBills" xml:space="preserve"><value>Recurring income &amp; bills</value></data>
-  <data name="RecurringPlanningNote" xml:space="preserve"><value>Plan salary, mortgage, insurance, water and energy: monthly, quarterly, yearly or once. Positive = income, negative = expense. Schedules do not change your actual balance.</value></data>
+  <data name="RecurringPlanningNote" xml:space="preserve"><value>See all scheduled income and bills, not just those in one month. Set the amount, frequency and period for each item. A schedule does not create a bank entry.</value></data>
+  <data name="NoRecurringPlans" xml:space="preserve"><value>No schedules for the selected accounts.</value></data>
   <data name="MatchBankEntries" xml:space="preserve"><value>Match actual bank entries</value></data>
   <data name="AvoidDuplicateEstimates" xml:space="preserve"><value>to avoid duplicate estimates, even with a different amount or bank date.</value></data>
   <data name="AmountPerPayment" xml:space="preserve"><value>Amount per payment</value></data>
@@ -1029,7 +1031,9 @@ Amounts, bank text, balances, principal repayments and import history are preser
   <data name="ExistingImportCoverageHelp" xml:space="preserve"><value>Older imports have unknown statement coverage. Confirm their complete bank period here after checking your statement; do not reimport the file just to record coverage.</value></data>
   <data name="ImportConfirmCompletePeriod" xml:space="preserve"><value>I confirm that this file contains every bank entry for this account from {0} through {1}.</value></data>
   <data name="ImportCoverageHelp" xml:space="preserve"><value>Optional: complete coverage lets the app distinguish missing payments from bank data still awaiting import. Confirm only an unfiltered statement where every valid row is selected or already imported. Deselected uncertain matches prevent confirmation. Empty statements can also confirm quiet periods. Otherwise leave this unchecked.</value></data>
-  <data name="MonthlyPaymentStatus" xml:space="preserve"><value>Payments this month</value></data>
+  <data name="MonthlyPaymentStatus" xml:space="preserve"><value>Payments by month</value></data>
+  <data name="RecurringMonthIntro" xml:space="preserve"><value>See what was expected in the selected month and which amounts are already linked to bank entries.</value></data>
+  <data name="NoMonthlyPayments" xml:space="preserve"><value>No payments scheduled for this month. Use Schedules to view or add recurring items.</value></data>
   <data name="RecurringStatusNote" xml:space="preserve"><value>No link does not mean unpaid. A payment is only ‘Not found’ after its full recognition window is covered by confirmed complete bank periods. Coverage gaps and older imports with unknown coverage wait for bank data.</value></data>
   <data name="RecurringDefinitions" xml:space="preserve"><value>Manage schedules and recognition</value></data>
   <data name="RecurringStatusExpected" xml:space="preserve"><value>Expected</value></data>
@@ -1577,8 +1581,7 @@ Amounts, bank text, balances, principal repayments and import history are preser
   <data name="RecognitionRowsApplied" xml:space="preserve"><value>Recognition applied to {0} selected entries.</value></data>
   <data name="DeleteRecognitionQuestion" xml:space="preserve"><value>Delete this recognition setup? Existing recognized names, categories and bank entries are preserved.</value></data>
   <data name="RecognitionCategorizeHelp" xml:space="preserve"><value>Use ‘Recognize as…’ to remember the name and optional category for future imports.</value></data>
-  <data name="ManagePlanning" xml:space="preserve"><value>Manage plans</value></data>
-  <data name="SharedRecognitionHelp" xml:space="preserve"><value>These are the planning settings, not a second set of recognition rules. Editing opens the same shared setup.</value></data>
+  <data name="ManagePlanning" xml:space="preserve"><value>Schedules</value></data>
   <data name="MoreActions" xml:space="preserve"><value>More actions</value></data>
   <data name="ActionsFor" xml:space="preserve"><value>Actions for {0}</value></data>
   <data name="CalendarTitle" xml:space="preserve"><value>Financial calendar</value></data>

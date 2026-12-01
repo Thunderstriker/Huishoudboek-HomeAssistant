@@ -77,7 +77,8 @@
 .feature-index ul { padding-inline-start: 1.15rem; overflow-wrap: anywhere; }
 .feature-index ul:empty { display: none; }
 .feature-index li + li { margin-top: .55rem; }
-.outlook-links, .transaction-tools { margin-bottom: 18px; }
+.outlook-links, .transaction-tools, .recurring-views { margin-bottom: 18px; }
+:root .recurring-views .button[aria-current="page"] { background: var(--hover); border-color: var(--accent); font-weight: 650; }
 .transaction-tools .actions, #import-options { margin-block: 12px; }
 .dashboard .recorded-balance-label { display: block; font-size: .75rem; font-weight: 400; }
 .import-stepper { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; list-style: none; padding: 0; margin-bottom: 20px; }

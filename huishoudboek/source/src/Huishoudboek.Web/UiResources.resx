@@ -209,6 +209,8 @@
   <data name="NavigationPlanning" xml:space="preserve"><value>Planning</value></data>
   <data name="NavigationOutlook" xml:space="preserve"><value>Vooruitblik</value></data>
   <data name="NavigationMore" xml:space="preserve"><value>Meer</value></data>
+  <data name="AllPages" xml:space="preserve"><value>Alle pagina’s</value></data>
+  <data name="NavigationBanking" xml:space="preserve"><value>Bankzaken</value></data>
   <data name="MoreAccounts" xml:space="preserve"><value>Rekeningen &amp; vermogen</value></data>
   <data name="MoreHousehold" xml:space="preserve"><value>Huishouden</value></data>
   <data name="MoreRecords" xml:space="preserve"><value>Back-up, herstel &amp; export</value></data>
@@ -735,8 +737,8 @@
   <data name="MonthlyAnnuityEuro" xml:space="preserve"><value>Maandelijkse annuïteit (€)</value></data>
   <data name="RemainingTermMonths" xml:space="preserve"><value>Resterende looptijd op peildatum (maanden)</value></data>
   <data name="OptionalFixedRateUntil" xml:space="preserve"><value>Rente vast tot en met (optioneel)</value></data>
-  <data name="RecurringIncomeBills" xml:space="preserve"><value>Vaste inkomsten &amp; lasten</value></data>
-  <data name="RecurringPlanningNote" xml:space="preserve"><value>Plan salaris, hypotheek, verzekeringen, water en energie: maandelijks, per kwartaal, jaarlijks of eenmalig. Positief = inkomen, negatief = uitgave. Planningen veranderen uw werkelijke saldo niet.</value></data>
+  <data name="RecurringPlanningNote" xml:space="preserve"><value>Bekijk alle geplande inkomsten en lasten, niet alleen die van één maand. Stel per vaste post het bedrag, de frequentie en de periode in. Een planning maakt geen bankboeking aan.</value></data>
+  <data name="NoRecurringPlans" xml:space="preserve"><value>Geen planningen voor de geselecteerde rekeningen.</value></data>
   <data name="MatchBankEntries" xml:space="preserve"><value>Koppel echte bankboekingen</value></data>
   <data name="AvoidDuplicateEstimates" xml:space="preserve"><value>om dubbele schattingen te voorkomen, ook met een afwijkend bedrag of bankdatum.</value></data>
   <data name="AmountPerPayment" xml:space="preserve"><value>Bedrag per betaling</value></data>
@@ -1029,7 +1031,9 @@ Bedragen, bankteksten, saldi, aflossingen en importgeschiedenis blijven behouden
   <data name="ExistingImportCoverageHelp" xml:space="preserve"><value>Van oudere imports is de afschriftperiode onbekend. Bevestig hier na controle van uw bankafschrift de volledige periode; importeer het bestand niet opnieuw alleen om de periode vast te leggen.</value></data>
   <data name="ImportConfirmCompletePeriod" xml:space="preserve"><value>Ik bevestig dat dit bestand alle bankboekingen voor deze rekening van {0} tot en met {1} bevat.</value></data>
   <data name="ImportCoverageHelp" xml:space="preserve"><value>Optioneel: volledige afschriftperioden onderscheiden ontbrekende betalingen van bankgegevens die nog op import wachten. Bevestig alleen een ongefilterd afschrift waarvan elke geldige regel geselecteerd of al geïmporteerd is. Uitgevinkte onzekere overeenkomsten verhinderen bevestiging. Een leeg afschrift kan ook een stille periode bevestigen. Laat dit anders uitgevinkt.</value></data>
-  <data name="MonthlyPaymentStatus" xml:space="preserve"><value>Betalingen deze maand</value></data>
+  <data name="MonthlyPaymentStatus" xml:space="preserve"><value>Betalingen per maand</value></data>
+  <data name="RecurringMonthIntro" xml:space="preserve"><value>Bekijk wat in de gekozen maand verwacht werd en welke bedragen al met een bankboeking zijn gekoppeld.</value></data>
+  <data name="NoMonthlyPayments" xml:space="preserve"><value>Geen betalingen gepland voor deze maand. Gebruik Planningen om vaste posten te bekijken of toe te voegen.</value></data>
   <data name="RecurringStatusNote" xml:space="preserve"><value>Geen koppeling betekent niet onbetaald. Een betaling is pas ‘Niet gevonden’ wanneer de volledige herkenningsperiode door bevestigde volledige bankperioden wordt gedekt. Gaten en oudere imports met onbekende dekking wachten op bankgegevens.</value></data>
   <data name="RecurringDefinitions" xml:space="preserve"><value>Planningen en herkenning beheren</value></data>
   <data name="RecurringStatusExpected" xml:space="preserve"><value>Verwacht</value></data>
@@ -1577,8 +1581,7 @@ Bedragen, bankteksten, saldi, aflossingen en importgeschiedenis blijven behouden
   <data name="RecognitionRowsApplied" xml:space="preserve"><value>Herkenning toegepast op {0} geselecteerde boekingen.</value></data>
   <data name="DeleteRecognitionQuestion" xml:space="preserve"><value>Deze herkenning verwijderen? Bestaande herkende namen, categorieën en bankboekingen blijven behouden.</value></data>
   <data name="RecognitionCategorizeHelp" xml:space="preserve"><value>Gebruik ‘Herkennen als…’ om de naam en optionele categorie voor volgende imports te onthouden.</value></data>
-  <data name="ManagePlanning" xml:space="preserve"><value>Planningen beheren</value></data>
-  <data name="SharedRecognitionHelp" xml:space="preserve"><value>Dit zijn de planningsinstellingen, geen tweede set herkenningsregels. Bewerken opent dezelfde gedeelde instelling.</value></data>
+  <data name="ManagePlanning" xml:space="preserve"><value>Planningen</value></data>
   <data name="MoreActions" xml:space="preserve"><value>Meer acties</value></data>
   <data name="ActionsFor" xml:space="preserve"><value>Acties voor {0}</value></data>
   <data name="CalendarTitle" xml:space="preserve"><value>Financiële kalender</value></data>

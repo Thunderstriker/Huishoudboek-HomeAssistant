@@ -2,34 +2,67 @@
 @attribute [Authorize]
 @inherits EditPageBase
 <PageTitle>@L["RecurringPayments"] · Huishoudboek</PageTitle>
-<h1>@L["RecurringIncomeBills"]</h1>
-@{ var allCandidates = RecurringSchedule.Candidates(State.Data, State.Today); }
-<div class="actions"><button class="primary" @onclick="() => Draft = EditorDraft.Recurring(State)">+ @L["RecurringPayment"]</button><a class="button" href="herkenning">@L["ManageRecognition"]</a><a class="button" href="abonnementen">@L["ContractsTitle"]</a></div>
-<p class="muted">@L["RecurringPlanningNote"] <a href="#koppelen">@L["MatchBankEntries"]</a> @L["AvoidDuplicateEstimates"]</p>
-<section class="card" id="payment-status"><h2>@L["MonthlyPaymentStatus"] · @(new DateTime(State.Year, State.Month, 1).ToString("MMMM yyyy", UiCulture.Culture))</h2>
-    <p class="muted">@L["RecurringStatusNote"] <a href="beheer">@L["ConfirmExistingStatementPeriods"]</a></p>
-    @foreach (var account in State.Data.Accounts.Where(a => State.Scope.Contains(a.Id)))
-    {
-        var waiting = State.Data.RecurringPayments.Where(r => r.AccountId == account.Id && RecurringSchedule.Occurrence(r, State.Year, State.Month) is { } due &&
-            due >= account.OpeningDate && RecurringSchedule.Status(State.Data, r, due, State.Today, allCandidates) == RecurringPaymentStatus.AwaitingBankData).Count();
-        @if (waiting > 0) { <p class="notice" role="status">@account.Name · @L["LatestImportedBankDate", FirstWeek.ImportedThrough(State.Data, account.Id, State.Today)?.ToString("dd-MM-yyyy") ?? L["Unknown"].Value]<br />@L["RecurringAwaitingSummary", waiting] <a href="importeren">@L["ImportExcelCsv"]</a></p> }
-    }
-    <div class="table-scroll"><table><thead><tr><th>@L["Name"]</th><th>@L["Account"]</th><th>@L["PlannedPaymentDate"]</th><th class="money">@L["Planned"]</th><th class="money">@L["Actual"]</th><th>@L["Status"]</th><th></th></tr></thead><tbody>
-    @foreach (var r in State.Data.RecurringPayments.Where(r => State.Scope.Contains(r.AccountId)))
-    {
-        @if (RecurringSchedule.Occurrence(r, State.Year, State.Month) is { } scheduledDue && scheduledDue >= State.Data.Accounts.Single(a => a.Id == r.AccountId).OpeningDate)
+<h1>@L["RecurringPayments"]</h1>
+<nav class="actions recurring-views" aria-label="@L["RecurringPayments"]">
+    <a class="button" href="vaste-posten" aria-current="@(ShowPlans ? null : "page")">@L["MonthlyPaymentStatus"]</a>
+    <a class="button" href="@UiNavigation.RecurringPlansPath" aria-current="@(ShowPlans ? "page" : null)">@L["ManagePlanning"]</a>
+</nav>
+@{ var payments = State.Data.RecurringPayments.Where(r => State.Scope.Contains(r.AccountId)).ToList(); }
+@if (ShowPlans)
+{
+    <section class="card" id="payment-plans">
+        <h2>@L["ManagePlanning"]</h2>
+        <p>@L["RecurringPlanningNote"]</p>
+        <div class="actions">
+            <button class="primary" @onclick="() => Draft = EditorDraft.Recurring(State)">+ @L["RecurringPayment"]</button>
+            <a class="button" href="herkenning">@L["ManageRecognition"]</a>
+            <a class="button" href="abonnementen">@L["ContractsTitle"]</a>
+        </div>
+        @if (payments.Count == 0) { <p class="muted">@L["NoRecurringPlans"]</p> }
+        else
         {
-            var status = RecurringSchedule.Status(State.Data, r, scheduledDue, State.Today, allCandidates);
-            var linkedEntry = State.Data.Transactions.FirstOrDefault(t => t.RecurringPaymentId == r.Id && RecurringSchedule.LinkedDate(r, t) == scheduledDue);
-            <tr @key="r.Id"><td>@r.Name<LinkedContract RecurringPaymentId="r.Id" /></td><td>@State.AccountName(r.AccountId)</td><td>@scheduledDue.ToString("dd-MM-yyyy")</td><td class="money">@Money(r.Amount)</td><td class="money">@(linkedEntry != null ? Money(linkedEntry.Amount) : "—") @if (linkedEntry != null) { <small>@linkedEntry.Date.ToString("dd-MM-yyyy")</small> }</td><td><span class="badge">@L[$"RecurringStatus{status}"]</span></td><td><div class="actions">@if (status == RecurringPaymentStatus.NeedsReview) { <a href="#koppelen">@L["ReviewRecurringMatches"]</a> }<button @onclick="() => Draft = EditorDraft.Recurring(State, r)">@L["Edit"]</button></div></td></tr>
+            <div class="table-scroll"><table><thead><tr><th>@L["Name"]</th><th>@L["Account"]</th><th class="money">@L["AmountPerPayment"]</th><th>@L["FrequencyDay"]</th><th>@L["Category"]</th><th>@L["Period"]</th><th></th></tr></thead><tbody>
+            @foreach (var r in payments)
+            {
+                <tr @key="r.Id"><td>@r.Name @if (r.IsMortgage) { <span class="badge">@L["Mortgage"]</span> }<LinkedContract RecurringPaymentId="r.Id" /></td><td>@State.AccountName(r.AccountId)</td><td class="money">@Money(r.Amount)</td><td>@EditorDraft.Frequency(r.Frequency) @(r.Frequency == PaymentFrequency.Once ? "" : L["PaymentDay", r.DayOfMonth].Value)</td><td>@State.CategoryName(r.CategoryId)</td><td>@r.StartDate.ToString("dd-MM-yyyy") – @(r.EndDate?.ToString("dd-MM-yyyy") ?? L[r.Frequency == PaymentFrequency.Once ? "Once" : "Ongoing"].Value)</td><td><div class="actions"><button @onclick="() => Draft = EditorDraft.Recurring(State, r)">@L["Edit"]</button><button @onclick="() => AskDelete(r)">@L["Delete"]</button></div></td></tr>
+            }
+            </tbody></table></div>
         }
+    </section>
+}
+else
+{
+    var allCandidates = RecurringSchedule.Candidates(State.Data, State.Today);
+    var monthlyPayments = new List<(RecurringPayment Payment, DateOnly Due, RecurringPaymentStatus Status)>();
+    foreach (var r in payments)
+    {
+        if (RecurringSchedule.Occurrence(r, State.Year, State.Month) is not { } scheduledDue ||
+            scheduledDue < State.Data.Accounts.Single(a => a.Id == r.AccountId).OpeningDate) continue;
+        var status = RecurringSchedule.Status(State.Data, r, scheduledDue, State.Today, allCandidates);
+        monthlyPayments.Add((r, scheduledDue, status));
     }
-    </tbody></table></div>
-</section>
-<section class="card"><details><summary>@L["ManagePlanning"]</summary><p class="muted">@L["SharedRecognitionHelp"] <a href="herkenning">@L["ManageRecognition"]</a></p><div class="table-scroll"><table><thead><tr><th>@L["Name"]</th><th>@L["Account"]</th><th class="money">@L["AmountPerPayment"]</th><th>@L["FrequencyDay"]</th><th>@L["Category"]</th><th>@L["Period"]</th><th></th></tr></thead><tbody>
-@foreach (var r in State.Data.RecurringPayments.Where(r => State.Scope.Contains(r.AccountId)))
-{ <tr><td>@r.Name @if (r.IsMortgage) { <span class="badge">@L["Mortgage"]</span> }<LinkedContract RecurringPaymentId="r.Id" /></td><td>@State.AccountName(r.AccountId)</td><td class="money">@Money(r.Amount)</td><td>@EditorDraft.Frequency(r.Frequency) @(r.Frequency == PaymentFrequency.Once ? "" : L["PaymentDay", r.DayOfMonth].Value)</td><td>@State.CategoryName(r.CategoryId)</td><td>@r.StartDate.ToString("dd-MM-yyyy") – @(r.EndDate?.ToString("dd-MM-yyyy") ?? L[r.Frequency == PaymentFrequency.Once ? "Once" : "Ongoing"].Value)</td><td><div class="actions"><button @onclick="() => Draft = EditorDraft.Recurring(State, r)">@L["Edit"]</button><button @onclick="() => AskDelete(r)">@L["Delete"]</button></div></td></tr> }
-</tbody></table></div></details></section>
+
+    <section class="card" id="payment-status">
+        <h2>@L["MonthlyPaymentStatus"] · @(new DateTime(State.Year, State.Month, 1).ToString("MMMM yyyy", UiCulture.Culture))</h2>
+        <p>@L["RecurringMonthIntro"] <a href="vaste-posten#koppelen">@L["MatchBankEntries"]</a> @L["AvoidDuplicateEstimates"]</p>
+        <p class="muted">@L["RecurringStatusNote"] <a href="beheer">@L["ConfirmExistingStatementPeriods"]</a></p>
+        @foreach (var account in State.Data.Accounts.Where(a => State.Scope.Contains(a.Id)))
+        {
+            var waiting = monthlyPayments.Count(p => p.Payment.AccountId == account.Id && p.Status == RecurringPaymentStatus.AwaitingBankData);
+            @if (waiting > 0) { <p class="notice" role="status">@account.Name · @L["LatestImportedBankDate", FirstWeek.ImportedThrough(State.Data, account.Id, State.Today)?.ToString("dd-MM-yyyy") ?? L["Unknown"].Value]<br />@L["RecurringAwaitingSummary", waiting] <a href="importeren">@L["ImportExcelCsv"]</a></p> }
+        }
+        @if (monthlyPayments.Count == 0) { <p class="muted">@L["NoMonthlyPayments"]</p> }
+        else
+        {
+            <div class="table-scroll"><table><thead><tr><th>@L["Name"]</th><th>@L["Account"]</th><th>@L["PlannedPaymentDate"]</th><th class="money">@L["Planned"]</th><th class="money">@L["Actual"]</th><th>@L["Status"]</th><th></th></tr></thead><tbody>
+            @foreach (var (r, scheduledDue, status) in monthlyPayments)
+            {
+                var linkedEntry = State.Data.Transactions.FirstOrDefault(t => t.RecurringPaymentId == r.Id && RecurringSchedule.LinkedDate(r, t) == scheduledDue);
+                <tr @key="r.Id"><td>@r.Name<LinkedContract RecurringPaymentId="r.Id" /></td><td>@State.AccountName(r.AccountId)</td><td>@scheduledDue.ToString("dd-MM-yyyy")</td><td class="money">@Money(r.Amount)</td><td class="money">@(linkedEntry != null ? Money(linkedEntry.Amount) : "—") @if (linkedEntry != null) { <small>@linkedEntry.Date.ToString("dd-MM-yyyy")</small> }</td><td><span class="badge">@L[$"RecurringStatus{status}"]</span></td><td>@if (status == RecurringPaymentStatus.NeedsReview) { <a href="vaste-posten#koppelen">@L["ReviewRecurringMatches"]</a> }</td></tr>
+            }
+            </tbody></table></div>
+        }
+    </section>
 <section class="card" id="koppelen"><h2>@L["MatchScheduledPayment"]</h2>
     <p class="muted">@L["RecurringMatchNote"]</p>
     <p class="muted">@L["RecurringBatchExistingNote"]</p>
@@ -73,8 +106,11 @@
         </tbody></table></div><p class="muted">@L["VisibleMatchesNote", linked.Count]</p>
     </details>
 </section>
+}
 <EditDialogs Page="this" />
 @code {
+    [SupplyParameterFromQuery(Name = UiNavigation.RecurringViewParameter)] public string? View { get; set; }
+    private bool ShowPlans => UiNavigation.IsRecurringPlans(View);
     private string search = "", lastRevision = "";
     private Guid? transactionId, paymentId;
     private DateOnly? dueDate;

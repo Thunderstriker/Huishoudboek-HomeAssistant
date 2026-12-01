@@ -1,7 +1,7 @@
 @inherits EditPageBase
 @{ var forecast = CashFlow.Project(State.Data, State.Today, State.Scope, minimumDays: 90); var selected = forecast.Accounts.FirstOrDefault(a => a.Account.Id == accountId) ?? forecast.Accounts.FirstOrDefault(); }
 <section class="card" id="bestedingsruimte">
-    <div class="page-heading"><h2>@L["SafeSpendingTitle"]</h2><a class="button" href="vaste-posten">@L["PlanIncomeBills"]</a></div>
+    <div class="page-heading"><h2>@L["SafeSpendingTitle"]</h2><a class="button" href="@UiNavigation.RecurringPlansPath">@L["PlanIncomeBills"]</a></div>
     <p class="muted">@L["SafeSpendingNote", State.Today.ToString("dd-MM-yyyy")]</p>
     @if (selected == null)
     {

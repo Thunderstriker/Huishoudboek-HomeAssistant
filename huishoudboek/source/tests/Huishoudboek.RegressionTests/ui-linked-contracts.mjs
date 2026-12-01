@@ -59,9 +59,8 @@ try {
     await open("vaste-posten");
     const monthly = page.locator("#payment-status");
     await link(monthly).waitFor();
-    const planning = page.locator("section > details").filter({ has: page.getByText("Planningen beheren", { exact: true }) });
-    await planning.locator(":scope > summary").click();
-    await follow(link(planning));
+    await page.locator(".recurring-views").getByRole("link", { name: "Planningen", exact: true }).click();
+    await follow(link(page.locator("#payment-plans")));
 
     await open("transacties?allDates=true");
     const desktop = page.locator(".desktop-transactions");

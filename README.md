@@ -34,6 +34,8 @@ Dit is een **Home Assistant-app/add-on**, geen HACS-integratie.
   onder **Meer**; **Te controleren** op het dashboard opent de wekelijkse controle.
 - **Licht mobiel gebruik:** snelle uitgave-/inkomsteninvoer en een telefoonvriendelijke
   transactielijst met uitklapbare bankgegevens en acties; desktop behoudt de tabel.
+- **Alle pagina’s:** open **Meer** voor een volledig overzicht, ook van pagina’s die al
+  rechtstreeks in het hoofdmenu staan, zoals **Vaste posten**.
 - **Maandoverzicht:** inkomsten, lasten, netto opzijgezet en het bedrag dat overblijft,
   direct bovenaan, met een compacte doughnutgrafiek per categorie en een budgettabel
   met overschrijdingen. Geen startchecklist of bestedingsplanner boven de cijfers.

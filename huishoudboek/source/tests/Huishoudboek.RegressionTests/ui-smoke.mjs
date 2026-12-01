@@ -60,10 +60,51 @@ try {
         await page.waitForURL(base);
         await page.locator('.dashboard-quick-actions').waitFor();
         assert.equal(await page.locator('.dashboard-quick-actions a[href="weekcontrole"]').count(), 0);
+        await page.locator(".app-shell > .sidebar").getByRole("link", { name: "Meer", exact: true }).click();
+        const index = page.locator(".feature-index");
+        await index.getByRole("link", { name: "Wekelijkse controle", exact: true }).waitFor();
+        await index.getByRole("link", { name: "Dashboard", exact: true }).click();
+        await page.waitForURL(base);
         await ready("beheer");
         await page.getByLabel("Te controleren verbergen op het dashboard").uncheck();
         await ready();
         await page.locator('.dashboard-quick-actions a[href="weekcontrole"]').waitFor();
+    });
+    await check("Recurring payment status and schedule management are distinct views", async () => {
+        await ready();
+        const sidebar = page.locator(".app-shell > .sidebar");
+        const recurring = sidebar.getByRole("link", { name: "Vaste posten", exact: true });
+        const monthly = page.locator("#payment-status");
+        const planning = page.locator("#payment-plans");
+        const views = page.locator(".recurring-views");
+        await recurring.click();
+        await monthly.getByText("Demo energie", { exact: true }).waitFor();
+        assert.equal(await recurring.getAttribute("aria-current"), "page");
+        assert.equal(await planning.count(), 0);
+        await monthly.locator('a[href="vaste-posten#koppelen"]').click();
+        await page.waitForURL(/vaste-posten#koppelen$/);
+        await page.locator("#koppelen").waitFor();
+
+        const year = page.locator(".period-controls .year");
+        await year.fill("2000");
+        await year.press("Tab");
+        await monthly.getByText(/Geen betalingen gepland voor deze maand/).waitFor();
+        const plansLink = views.getByRole("link", { name: "Planningen", exact: true });
+        await plansLink.click();
+        await planning.getByText("Demo energie", { exact: true }).waitFor();
+        assert.equal(await plansLink.getAttribute("aria-current"), "page");
+        assert.equal(await page.locator(".period-controls, #payment-status, #koppelen").count(), 0);
+        await planning.getByRole("button", { name: "+ Vaste post", exact: true }).click();
+        await page.getByRole("button", { name: "Annuleren", exact: true }).click();
+        await page.goBack();
+        await monthly.getByText(/Geen betalingen gepland voor deze maand/).waitFor();
+        assert.equal(await year.inputValue(), "2000");
+        await page.getByRole("button", { name: "Huidige maand", exact: true }).click();
+        await monthly.getByText("Demo energie", { exact: true }).waitFor();
+
+        await sidebar.getByRole("link", { name: "Vooruitblik", exact: true }).click();
+        await page.locator(".outlook-links").getByRole("link", { name: "Vaste posten", exact: true }).click();
+        await monthly.waitFor();
     });
     await check("Page-aware date controls", async () => {
         for (const path of ["kalender", "categorietrends", "inzichten", "rekeningen"] ) {
@@ -161,7 +202,16 @@ try {
         await page.locator(".drawer-nav").getByRole("link", { name: "Financiële kalender", exact: true }).click();
         await page.waitForSelector(".cash-calendar"); await noOverflow(); await screenshot("calendar-mobile-dark");
         await page.locator(".mobile-bottom-nav").getByRole("link", { name: "Meer", exact: true }).click();
-        await page.locator(".feature-index").waitFor(); await noOverflow();
+        const index = page.locator(".feature-index");
+        await index.waitFor(); await noOverflow();
+        await index.getByRole("link", { name: "Vaste posten", exact: true }).click();
+        await page.locator("#payment-status").waitFor(); await noOverflow();
+        await page.locator(".recurring-views").getByRole("link", { name: "Planningen", exact: true }).click();
+        await page.locator("#payment-plans").waitFor(); await noOverflow();
+        await page.locator(".mobile-bottom-nav").getByRole("link", { name: "Vooruitblik", exact: true }).click();
+        await page.locator(".mobile-menu-toggle").click();
+        await page.locator(".drawer-nav").getByRole("link", { name: "Vaste posten", exact: true }).click();
+        await page.locator("#payment-status").waitFor(); await noOverflow();
         await page.locator(".mobile-bottom-nav").getByRole("link", { name: "Uitgave toevoegen", exact: true }).click();
         await page.waitForSelector("dialog[open] #amount");
         await page.getByRole("button", { name: "Annuleren", exact: true }).click();

@@ -25,6 +25,7 @@ beleggingen bewaren ook hun handelsvaluta. Optionele koersaanvragen vereisen int
   Budgetten en overschrijdingen staan in de bijbehorende tabel.
 - **Instellen en wekelijkse controle:** Instellen staat onder **Meer**. Open de
   wekelijkse controle via **Te controleren** op het dashboard; de link is per browser te verbergen.
+- **Meer:** alle app-pagina’s op één plek, ook op mobiel.
 - **Financiële vooruitblik:** maanduitleg en bestedingsruimte tot het volgende inkomen,
   komende betalingen over 7/30 dagen en dagelijkse saldi per betaalrekening. Met
   minimale cashbuffer, aankoopcontrole, laagste saldo/datum en waarschuwingen bij oude imports.
@@ -36,10 +37,10 @@ beleggingen bewaren ook hun handelsvaluta. Optionele koersaanvragen vereisen int
    Kies de ramingscategorieën (standaard Voeding en Medische kosten); uitgesloten
    categorieën tellen ook niet mee in de dagelijkse reserve.
   Zie [Financiële kalender](DOCS.md#financiële-kalender-en-geleerde-bestedingen).
-- **Vaste posten:** maand-, kwartaal-, jaar- en eenmalige inkomsten/lasten vooraf
-  plannen, met vaste of wisselende bedragen. Koppelen of een vaste post maken kan
-  direct vanuit een bankboeking; historische voorstellen zijn samen te controleren.
-  De maandlijst onderscheidt wachten op bankgegevens van betalingen die controle vragen.
+- **Vaste posten:** rechtstreeks in het hoofdmenu. Gebruik **Planningen** voor maand-,
+  kwartaal-, jaar- en eenmalige inkomsten/lasten. **Betalingen per maand** toont de
+  verwachte bedragen en gekoppelde bankboekingen en onderscheidt wachten op
+  bankgegevens van betalingen die controle vragen.
 - **Jaaroverzicht:** een inkomsten-en-lastentrend, een uitgavendoughnut en een
   spaarritmegrafiek met maandbijdragen en het totaal sinds januari, geen rekeningsaldo.
   Tabellen met exacte bedragen en jaarbudgetten zijn uitklapbaar.

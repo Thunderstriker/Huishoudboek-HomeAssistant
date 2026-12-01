@@ -4,13 +4,36 @@
 @inject WebHostSettings HostSettings
 <PageTitle>@L["NavigationMore"] · Huishoudboek</PageTitle>
 <h1>@L["NavigationMore"]</h1>
-<div class="feature-index">
+<p id="all-pages-label">@L["AllPages"]</p>
+<nav class="feature-index" aria-labelledby="all-pages-label">
     <section class="card">
-        <h2>@L["MoreAccounts"]</h2>
+        <h2>@L["NavigationOverviews"]</h2>
         <ul>
-            <li><a href="rekeningen">@L["AccountsOwners"]</a></li>
-            <li><a href="beleggingen">@L["InvestmentsTitle"]</a></li>
-            <li><a href="hypotheek">@L["Mortgage"]</a></li>
+            <li><a href="./">@L["StartDashboard"]</a></li>
+            <li><a href="kalender">@L["CalendarTitle"]</a></li>
+            <li><a href="maand">@L["MonthlyOverview"]</a></li>
+            <li><a href="jaar">@L["AnnualOverview"]</a></li>
+            <li><a href="categorietrends">@L["CategoryTrends"]</a></li>
+            <li><a href="inzichten">@L["FinancialInsights"]</a></li>
+            <li><a href="weekcontrole">@L["WeeklyReviewTitle"]</a></li>
+        </ul>
+    </section>
+    <section class="card">
+        <h2>@L["NavigationBanking"]</h2>
+        <ul>
+            <li><a href="transacties">@L["Transactions"]</a></li>
+            <li><a href="importeren">@L["ImportBankStatement"]</a></li>
+            <li><a href="categoriseren">@L["Categorize"]</a></li>
+            <li><a href="herkenning">@L["TransactionRecognition"]</a></li>
+            <li><a href="overboekingen">@L["LegacyTransferHistory"]</a></li>
+        </ul>
+    </section>
+    <section class="card">
+        <h2>@L["NavigationPlanning"]</h2>
+        <ul>
+            <li><a href="vooruitblik">@L["NavigationOutlook"]</a></li>
+            <li><a href="vaste-posten">@L["RecurringPayments"]</a></li>
+            <li><a href="budgetten">@L["Budgets"]</a></li>
         </ul>
     </section>
     <section class="card">
@@ -23,6 +46,14 @@
         </ul>
     </section>
     <section class="card">
+        <h2>@L["MoreAccounts"]</h2>
+        <ul>
+            <li><a href="rekeningen">@L["AccountsOwners"]</a></li>
+            <li><a href="beleggingen">@L["InvestmentsTitle"]</a></li>
+            <li><a href="hypotheek">@L["Mortgage"]</a></li>
+        </ul>
+    </section>
+    <section class="card">
         <h2>@L["NavigationAdministration"]</h2>
         <ul>
             <li><a href="instellen">@L["SetupTitle"]</a></li>
@@ -32,4 +63,4 @@
             { <li><a href="beheer#dashboardkaarten">@L["CardSetupTitle"]</a></li> }
         </ul>
     </section>
-</div>
+</nav>
