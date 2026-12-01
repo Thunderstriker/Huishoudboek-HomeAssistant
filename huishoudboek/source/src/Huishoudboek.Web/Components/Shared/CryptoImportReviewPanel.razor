@@ -1,0 +1,32 @@
+<div class="notice" role="region" aria-label="@L["CryptoReview"]">
+    <p><strong>@Review.Series.Symbol · @Review.Series.Source</strong> — @L["CryptoImportCount", Review.NewCount]</p>
+    <p>@L["CryptoCoverage", Review.Coverage.Count, Date(Review.Coverage.From), Date(Review.Coverage.Through)]</p>
+    @if (Review.Coverage.Gaps.Length > 0)
+    {
+        <details>
+            <summary>@L["CryptoGapCount", Review.Coverage.Gaps.Length]</summary>
+            <ul>@foreach (var gap in Review.Coverage.Gaps.Take(50)) { <li>@Date(gap.From) – @Date(gap.Through)</li> }</ul>
+            @if (Review.Coverage.Gaps.Length > 50) { <p>@L["CryptoFirst50"]</p> }
+        </details>
+    }
+    @if (Review.Issues.Length > 0)
+    {
+        <ul>
+            @foreach (var issue in Review.Issues.GroupBy(i => i.Kind).OrderBy(g => g.Key))
+            { <li>@L[$"CryptoIssue{issue.Key}"]: @issue.Count()</li> }
+        </ul>
+        <details>
+            <summary>@L["CryptoRowDetails"]</summary>
+            <ul>@foreach (var issue in Review.Issues.Take(50)) { <li>@L["CryptoRow", issue.Line, Date(issue.Day)] · @L[$"CryptoIssue{issue.Kind}"]</li> }</ul>
+            @if (Review.Issues.Length > 50) { <p>@L["CryptoFirst50"]</p> }
+        </details>
+    }
+    <button type="button" class="primary" disabled="@(Busy || Review.NewCount == 0)" @onclick="OnImport">@L["CryptoImportValid"]</button>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public CryptoImportReview Review { get; set; } = null!;
+    [Parameter] public bool Busy { get; set; }
+    [Parameter] public EventCallback OnImport { get; set; }
+    private static string Date(DateOnly? day) => day?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "—";
+}

@@ -173,9 +173,9 @@ internal static class UxTests
             True(weekly.Contains($"href=\"rekeningen#balance-checks-{account:D}\""));
             True(weekly.Contains("href=\"categoriseren?inbox=true\""));
         }));
-        yield return ("More links directly to every other app page exactly once in both languages", () => WithCultures(() =>
+        yield return ("More links directly to every available app page exactly once in both languages", () => WithCultures(() =>
         {
-            var html = WebUtility.HtmlDecode(Render<More>(Fixture()));
+            var html = WebUtility.HtmlDecode(Render<More>(Fixture(), cryptoEnabled: true));
             var links = Regex.Matches(html, "href=\"([^\"]*)\"").Select(match => match.Groups[1].Value).ToArray();
             var routes = typeof(More).Assembly.GetTypes().Where(type => type != typeof(More))
                 .SelectMany(type => type.GetCustomAttributes(typeof(RouteAttribute), inherit: false).Cast<RouteAttribute>())
@@ -184,6 +184,8 @@ internal static class UxTests
             Equal(string.Join(", ", routes), string.Join(", ", destinations));
             True(html.Contains(UiCulture.Text("AllPages"))); True(html.Contains(UiCulture.Text("NavigationBanking")));
             True(links.Contains("beheer#importgeschiedenis")); True(links.Contains("beheer#dashboardkaarten"));
+            var defaultIndex = Render<More>(Fixture());
+            True(defaultIndex.Contains("href=\"instellingen\"")); True(!defaultIndex.Contains("href=\"cryptomonitor\""));
         }));
         yield return ("The default recurring view lists only payments due for the selected month and links to matching", () => WithCultures(() =>
         {
@@ -210,11 +212,12 @@ internal static class UxTests
         s.Data.Categories.Clear(); s.Data.Categories.AddRange([new() { Name = "Food", MonthlyBudget = 1000 }, new() { Name = "Other" }]);
         return s;
     }
-    internal static string Render<T>(WebState state, IDictionary<string, object?>? parameters = null) where T : IComponent
+    internal static string Render<T>(WebState state, IDictionary<string, object?>? parameters = null, bool cryptoEnabled = false) where T : IComponent
     {
         var services = new ServiceCollection(); services.AddLogging(); services.AddLocalization(); services.AddSingleton(state); services.AddSingleton(new WebHostSettings(LocalPreview: true));
         services.AddSingleton<IInvestmentAdministration>(new NoInvestments());
         services.AddSingleton<IReceiptAdministration>(new NoReceipts());
+        services.AddSingleton<ICryptoAdministration>(new TestCrypto(cryptoEnabled));
         services.AddSingleton<IJSRuntime>(new NoJs()); services.AddSingleton<UiPreferences>(); services.AddSingleton<NavigationManager>(new TestNavigation());
         using var provider = services.BuildServiceProvider(); return Run().GetAwaiter().GetResult();
         async Task<string> Run()
@@ -248,6 +251,18 @@ internal static class UxTests
         public Task TestAmznAsync() => throw new NotSupportedException();
         public Task RefreshAsync() => throw new NotSupportedException();
         public Task<IReadOnlyList<InvestmentSymbol>> SearchAsync(string keywords) => throw new NotSupportedException();
+    }
+    private sealed class TestCrypto(bool enabled) : ICryptoAdministration
+    {
+        public Task<bool> EnabledAsync() => Task.FromResult(enabled);
+        public Task SetEnabledAsync(bool value) => throw new NotSupportedException();
+        public Task<CryptoSyncSettings> SyncSettingsAsync() => Task.FromResult(new CryptoSyncSettings(enabled, false, []));
+        public Task<CryptoSyncSettings> SetSyncEnabledAsync(bool value) => throw new NotSupportedException();
+        public Task<CryptoCatalog?> CatalogAsync() => throw new NotSupportedException();
+        public Task<CryptoImportDraft> ReviewAsync(CryptoSeries series, Stream source, CancellationToken token) => throw new NotSupportedException();
+        public Task<int> ImportAsync(Guid id) => throw new NotSupportedException();
+        public Task<CryptoRun> RunAsync(CryptoReplayRequest request) => throw new NotSupportedException();
+        public Task<CryptoRun> ReadRunAsync(Guid id) => throw new NotSupportedException();
     }
     private static void WithCultures(Action run)
     {

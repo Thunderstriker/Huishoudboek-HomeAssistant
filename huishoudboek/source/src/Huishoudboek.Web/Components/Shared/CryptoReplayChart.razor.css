@@ -1,0 +1,10 @@
+.crypto-chart { margin: 1rem 0; }
+.crypto-chart svg { display: block; width: 100%; max-height: 25rem; }
+.axis, .price { stroke: currentColor; }
+.axis { opacity: .35; }
+.price { stroke-width: 1.25; opacity: .75; }
+.price-dot { fill: currentColor; }
+.bottom { --marker: #128357; }
+.top { --marker: #d3523c; }
+.bottom, .top { stroke: var(--marker); stroke-width: 1.5; fill: none; }
+.confirmed { fill: var(--marker); }

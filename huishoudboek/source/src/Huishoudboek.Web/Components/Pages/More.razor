@@ -2,6 +2,7 @@
 @attribute [Authorize]
 @inherits PageBase
 @inject WebHostSettings HostSettings
+@inject ICryptoAdministration Crypto
 <PageTitle>@L["NavigationMore"] · Huishoudboek</PageTitle>
 <h1>@L["NavigationMore"]</h1>
 <p id="all-pages-label">@L["AllPages"]</p>
@@ -50,6 +51,7 @@
         <ul>
             <li><a href="rekeningen">@L["AccountsOwners"]</a></li>
             <li><a href="beleggingen">@L["InvestmentsTitle"]</a></li>
+            @if (cryptoEnabled) { <li><a href="cryptomonitor">@L["CryptoTitle"]</a></li> }
             <li><a href="hypotheek">@L["Mortgage"]</a></li>
         </ul>
     </section>
@@ -57,6 +59,7 @@
         <h2>@L["NavigationAdministration"]</h2>
         <ul>
             <li><a href="instellen">@L["SetupTitle"]</a></li>
+            <li><a href="instellingen">@L["SettingsTitle"]</a></li>
             <li><a href="beheer">@L["MoreRecords"]</a></li>
             <li><a href="beheer#importgeschiedenis">@L["ImportHistory"]</a></li>
             @if (HostSettings.HomeAssistant || HostSettings.LocalPreview)
@@ -64,3 +67,12 @@
         </ul>
     </section>
 </nav>
+
+@code {
+    private bool cryptoEnabled;
+    protected override async Task OnInitializedAsync()
+    {
+        try { cryptoEnabled = await Crypto.EnabledAsync(); }
+        catch (UnauthorizedAccessException) { cryptoEnabled = false; }
+    }
+}

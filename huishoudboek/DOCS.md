@@ -1,5 +1,148 @@
 # Installeren en gebruiken
 
+## Cryptomonitor (historische analyse)
+
+Zet **Meer → Instellingen → Cryptomonitor inschakelen** aan en open de monitor.
+De instelling geldt voor de administratie, niet per persoon. De monitor staat
+standaard uit. Uitschakelen stopt ook de automatische import maar wist niets.
+Dit is een volglijst voor mogelijke omkeringen over meerdere weken, geen
+handelsadvies of realtime koersdienst. De app koppelt geen beursaccounts,
+portefeuilles of wallets, converteert geen valuta en stuurt geen meldingen.
+
+### Automatisch importeren (optioneel)
+
+Zet onder **Instellingen → Automatische crypto-import** de aparte schakelaar aan.
+De taak start doorgaans binnen een minuut zolang Huishoudboek draait. Zonder deze
+instelling doet de module geen externe verzoeken. De app stuurt alleen het paar
+en de gevraagde periode naar de openbare beurs-API's, geen API-sleutel of
+huishoudgegevens. De beurzen zien wel het IP-adres van de installatie.
+
+- **Bitstamp** (`bitstamp:api`) vult de lange geschiedenis eenmalig aan: BTC/USD
+  vanaf 18 augustus 2011 en ETH/USD vanaf 16 augustus 2017, tot en met de laatste
+  beschikbare afgesloten dag bij de eerste poging voor elk paar. Deze startdatums
+  zijn gecontroleerd op 1 december 2026. Daarna werkt de app Bitstamp niet dagelijks
+  bij. De [publieke OHLC-API](https://www.bitstamp.net/api/#tag/Market-info/operation/GetOHLCData)
+  levert maximaal 1.000 dagkoersen per aanvraag; ontbrekende pagina's worden later
+  opnieuw opgevraagd. Bitstamp publiceert limieten van 400 aanvragen per seconde en
+  10.000 per 10 minuten; deze functie vraagt pagina's één voor één op. Voor [commercieel
+  gebruik van de beursgegevens](https://www.bitstamp.net/api/#section/Request-limits/Commercial-Use-of-Bitstamp's-Exchange-Data)
+  is een aparte datalicentie nodig. Er worden geen beursgegevens met de app meegeleverd.
+- **Kraken** (`kraken:api`) begint met maximaal 719 afgesloten dagen per paar.
+  De [publieke OHLC-API](https://docs.kraken.com/api/docs/rest-api/get-ohlc-data/)
+  levert maximaal 720 regels inclusief de nog lopende dag, die niet wordt opgeslagen.
+  Vanaf 00:15 UTC vraagt de app dagelijks nieuwe en ontbrekende dagen op. Kraken
+  adviseert [niet meer dan één openbaar verzoek per seconde](https://support.kraken.com/articles/206548367-what-are-the-api-rate-limits-);
+  de app houdt de twee verzoeken gescheiden. Bekijk ook de [Kraken-voorwaarden](https://www.kraken.com/legal).
+- Na uitval haalt de app ontbrekende Kraken-dagen binnen het venster zo ver mogelijk
+  in. Oudere gaten worden gemeld, niet aangevuld met Bitstamp of fictieve prijzen.
+  De status toont per beurs en paar de laatst opgeslagen koersdag, ontbrekende dagen,
+  laatste geslaagde import en de volgende controle. Bij fouten volgt een nieuwe poging
+  na een uur of later als de beurs langer uitstel vraagt. Een herstart maakt geen
+  dubbels; de app overschrijft eerder opgeslagen dagkoersen niet.
+- **Koersreeksen vernieuwen** toont beschikbare reeksen op de monitorpagina; voer
+  daarna zelf een nieuwe herhaling uit. Nieuwe koersen veranderen bestaande
+  herhalingen niet. Automatische import voert geen signaalanalyse of meldingen uit.
+- Back-ups bevatten de opgehaalde koersen en de importstatus. Na databaseherstel
+  blijft automatisch importeren uit totdat u het op die installatie weer inschakelt.
+
+### Dagkoersen handmatig voorbereiden en importeren
+
+- Gebruik echte **BTC/USD- of ETH/USD-spotkoersen**. Controleer de bron, beurs,
+  beschikbare datums, definitie van dag/volume en gebruiksrechten van de export.
+  De app kan de herkomst van de CSV niet verifiëren. Gebruik geen USDT/USDC,
+  derivaten of omgerekende koersen en voeg geen beurzen samen. Kies per bestand één
+  paar en een vaste broncode (zoals `voorbeeldbeurs-spot`); dezelfde broncode en
+  hetzelfde paar vormen één reeks. Bewaar bij de export de bron en voorwaarden.
+- Gebruik betrouwbare historie over verschillende marktperiodes: liefst 8–12 jaar
+  voor BTC/USD als beschikbaar, en de betrouwbaar beschikbare historie voor
+  ETH/USD, zonder dezelfde startdatum af te dwingen. Volume is het verhandelde
+  basisvolume (BTC of ETH) op die beurs; gebruik overal dezelfde eenheid. Als de
+  export geen betrouwbaar volume levert, laat de cel leeg. `0` betekent gemeten nul.
+- Gebruik UTF-8, kommagescheiden velden zonder aanhalingstekens, een decimale punt,
+  maximaal acht decimalen en onderstaande kopregel. Per bestand maximaal 2 MiB en
+  25.000 regels. Een datum is het **begin** van een volledige UTC-dag (00:00 tot
+  00:00 de volgende dag). Normaliseer dit alleen als de data echte UTC-dagkoersen
+  oplevert, niet door lokale dagkoersen simpelweg te hernoemen. Vandaag (UTC) en
+  toekomstige dagen worden geweigerd. Bijvoorbeeld (fictieve waarden):
+
+  ```csv
+  date,open,high,low,close,volume
+  2024-01-01,42000,43500,41800,43300,123.45
+  2024-01-02,43300,44000,43000,43900,
+  ```
+
+- **CSV controleren** toont de verwachte dekking, gaten, laatste bruikbare dag
+  en overgeslagen regels. **Nieuwe geldige koersen importeren** bewaart alleen
+  nieuwe geldige datums. Identieke dubbels worden genegeerd; bij tegenstrijdige
+  waarden binnen het bestand wordt de hele datum overgeslagen. Een conflict met
+  een opgeslagen koers overschrijft die koers niet. Controleer een gecorrigeerde
+  export vóór import; als een reeds opgeslagen reeks moet worden vervangen voor
+  onderzoek, importeer de volledige gecorrigeerde reeks onder een afzonderlijke
+  broncode. Niets wordt aangevuld of automatisch verwijderd. De automatische
+  reeksen `bitstamp:api` en `kraken:api` kunnen niet worden gewijzigd via CSV.
+
+### Herhalen en beoordelen
+
+Kies een koersreeks en voer een **Historische herhaling** uit. De grafiek en lijst
+onderscheiden een vroegsignaal, technische bevestiging, ongeldigheid, verloop en
+afsluiting na een gegevensgat. Selecteer **Details** voor de niveaus in USD,
+ondersteunende en tegenstrijdige aanwijzingen en beschikbare uitkomsten. De
+volglijst toont vroegsignalen die aan het einde van die herhaling nog open waren.
+Een technische bevestiging met gemengde aanwijzingen is geen kansschatting of
+garantie. De instellingen van de regels, de datarevisie, de signalen en de uitkomsten
+worden vastgelegd. Een later bijgewerkte reeks wijzigt oude herhalingen niet. Schema
+26 neemt de cryptogegevens en importstatus op in volledige databaseback-ups (niet in de transactie-CSV)
+en maakt vóór migratie een veiligheidskopie.
+
+De eerste, niet-gevalideerde regels (v1):
+
+- Beide strategieën hebben minimaal zes aaneengesloten volledige weken (maandag–zondag)
+  en 28 voorafgaande aaneengesloten dagkoersen nodig. Een week of kalendermaand met
+  een ontbrekende dag telt niet. Koersen en schommelpunten zijn pas zichtbaar na
+  het vereiste dagslot of periodeslot; een schommelpunt moet strikt hoger of lager
+  zijn dan zijn twee buren (één per kant).
+- De omkeermonitor vereist een beweging van ten minste 8% tussen de laatste
+  beschikbare weeksluiting en die van drie weken eerder. De laatste maximaal 26
+  aaneengesloten weken leveren schommelniveaus. Dichtbij elkaar liggende niveaus
+  worden gegroepeerd met een marge van 0,75 maal het gemiddelde dagbereik van de
+  vorige 14 dagen, begrensd tot 1–5% van het huidige dagslot. Na een daling telt
+  een aanraking of herovering van steun; na een stijging een mislukte uitbraak:
+  de dag bereikt weerstand, maar sluit onder de laagste van de bovenste zonegrens
+  en het daghoogtepunt, en onder de openingsprijs.
+- Een later dagslot moet het laatste duidelijke, bevestigde dagschommelpunt uit
+  de vorige 21 dagen passeren. Bij een bodem moet dit eerder bereikte hoogtepunt
+  boven het dagslot van het vroegsignaal liggen, bij een top het eerdere dieptepunt
+  eronder (in beide gevallen minstens een halve zonemarge). Ontbreekt dit niveau,
+  dan is er geen bevestiging. Een slot voorbij de zone of het daguiterste van het
+  vroegsignaal (het ruimste niveau, plus één marge), een gegevensgat of 28 verstreken
+  dagen zonder bevestiging beëindigt het vroegsignaal. Beide strategieën wachten na beëindiging of
+  een basissignaal 14 dagen voordat dezelfde richting weer in aanmerking komt.
+- Extra aanwijzingen veranderen het basissignaal niet: 7-daags momentum,
+  opeenvolgende volledige maandsloten en voor ETH ook 7-daags ETH-rendement min
+  BTC-rendement op gelijke dagen op dezelfde bron (richting vanaf 2% of 2
+  procentpunten). Hoog relatief volume (minstens 1,25× het gemiddelde van de
+  voorafgaande 14 dagen) wordt beoordeeld naar de richting van het dagslot t.o.v.
+  de opening. Een dagbereik van minstens 2,5× het gemiddelde van de vorige 14
+  dagen geldt als tegenstrijdige aanwijzing. Onbeschikbare gegevens blijven onbekend.
+
+De eenvoudige basisregel gebruikt een slot boven het hoogste of onder het laagste
+punt van de voorgaande 28 dagen. Vergelijk met de omkeermonitor op dezelfde dagen,
+per paar en richting. Rapporteer aantallen, gemiddelde richtingrendementen en de
+grootste ongunstige koersbeweging bij 2, 4 en 8 weken. Een daling telt in het
+voordeel van een topsignaal. Het dagslot is een referentie, geen uitvoerbare orderprijs. De ongunstige
+beweging gebruikt de dagelijkse uitersten na de signaaldag. Onvoltooide en door
+gaten onderbroken uitkomsten zijn geen winsten of verliezen.
+
+Kies vooraf oudere datums voor **Verkenning**, latere niet-overlappende periodes
+voor **Vooruit testen** en de nieuwste periode uitsluitend voor de **Afzonderlijke
+eindtest**. De geselecteerde einddatum sluit uitkomsten uit die pas later eindigen;
+zo kan een uitkomst uit de verkenning niet in een latere testperiode vallen. De app
+vergrendelt de datums niet: voer geen verkenning uit over het apart gehouden stuk.
+Bekijk verschillende rally's, dalingen en zijwaartse periodes (ook per signaaljaar)
+en vergelijk pas bij voldoende uitkomsten en vergelijkbare signaalaantallen. De
+app gebruikt geen vaste cryptocyclus en claimt geen voorspellende waarde. Er zijn
+nog geen criteria voor valse alarmen of gemiste bewegingen vastgesteld.
+
 ## Categorieën en subcategorieën
 
 Open **Budgetten & categorieën** en gebruik **+ Subcategorie** bij een bestaande

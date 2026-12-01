@@ -52,6 +52,10 @@ public static class ServiceApplication
         builder.Services.AddScoped<IReceiptAdministration, ReceiptAdministration>();
         builder.Services.AddSingleton<BelgianMarketClient>();
         builder.Services.AddScoped<IEnergyAdministration, EnergyAdministration>();
+        builder.Services.AddScoped<ICryptoAdministration, CryptoAdministration>();
+        builder.Services.AddSingleton(_ => new CryptoFeedClient(new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false })));
+        builder.Services.AddSingleton<CryptoSyncService>();
+        builder.Services.AddHostedService<CryptoImportWorker>();
         builder.Services.AddScoped<WebState>();
         builder.Services.AddScoped<UiPreferences>();
         builder.Services.AddSingleton(_ => new AdministrationCoordinator(options.DataDirectory, initialize, claim, allowUpgrade: homeAssistant.Enabled));

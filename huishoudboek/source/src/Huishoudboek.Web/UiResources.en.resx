@@ -1964,4 +1964,147 @@ Amounts, bank text, balances, principal repayments and import history are preser
   <data name="EnergyPriceFailed" xml:space="preserve"><value>The price source is unavailable or returned an unusable response. Saved prices remain available.</value></data>
   <data name="EnergySaved" xml:space="preserve"><value>Electricity data saved.</value></data>
   <data name="EnergyLoadFailed" xml:space="preserve"><value>Could not load the electricity data.</value></data>
+  <data name="SettingsTitle" xml:space="preserve"><value>Settings</value></data>
+  <data name="CryptoTitle" xml:space="preserve"><value>Crypto trend monitor</value></data>
+  <data name="CryptoSettingHelp" xml:space="preserve"><value>Analyze BTC/USD and ETH/USD spot history. Manual CSV import works offline. Turning the monitor off also turns automatic import off, but keeps your imported history and replays. The monitor sends no notifications.</value></data>
+  <data name="CryptoEnable" xml:space="preserve"><value>Enable the crypto trend monitor</value></data>
+  <data name="CryptoSettingSaved" xml:space="preserve"><value>Crypto monitor setting saved.</value></data>
+  <data name="CryptoOpen" xml:space="preserve"><value>Open crypto monitor</value></data>
+  <data name="CryptoDisabled" xml:space="preserve"><value>The crypto monitor is off. You can enable it in Settings.</value></data>
+  <data name="CryptoIntro" xml:space="preserve"><value>Review possible multi-week reversals using imported history. These are historical observations, not live alerts, trade orders, or a prediction of returns.</value></data>
+  <data name="CryptoImport" xml:space="preserve"><value>Import daily USD spot candles</value></data>
+  <data name="CryptoCsvHelp" xml:space="preserve"><value>Use a UTF-8 comma-separated CSV (up to 2 MiB) with this header. Use YYYY-MM-DD for the day that starts at 00:00 UTC, a decimal point, and up to 8 decimal places. Leave missing volume blank, not zero.</value></data>
+  <data name="CryptoProvenance" xml:space="preserve"><value>Use one source or venue and pair per file. Verify that prices are for spot in USD, not stablecoins or derivatives. The file itself does not identify the market.</value></data>
+  <data name="CryptoSource" xml:space="preserve"><value>Source or venue ID</value></data>
+  <data name="CryptoPair" xml:space="preserve"><value>Pair</value></data>
+  <data name="CryptoReview" xml:space="preserve"><value>Review CSV</value></data>
+  <data name="CryptoCsvInvalid" xml:space="preserve"><value>Could not read the CSV. Check the format, header, and 2 MiB / 25,000-line limit.</value></data>
+  <data name="CryptoSourceInvalid" xml:space="preserve"><value>Use 1–60 characters for the venue ID: start with a letter or digit and use only A–Z, 0–9, dots, hyphens or underscores.</value></data>
+  <data name="CryptoReviewExpired" xml:space="preserve"><value>This import review has expired. Review the CSV again.</value></data>
+  <data name="CryptoImportCount" xml:space="preserve"><value>{0} new completed candles ready to import.</value></data>
+  <data name="CryptoCoverage" xml:space="preserve"><value>After import: {0} candles, from {1} through {2} (last usable UTC day).</value></data>
+  <data name="CryptoGapCount" xml:space="preserve"><value>Gaps in coverage: {0}</value></data>
+  <data name="CryptoFirst50" xml:space="preserve"><value>Showing the first 50 entries; the counts include all entries.</value></data>
+  <data name="CryptoIssueInvalid" xml:space="preserve"><value>Invalid rows</value></data>
+  <data name="CryptoIssueUnfinished" xml:space="preserve"><value>Unfinished or future UTC days</value></data>
+  <data name="CryptoIssueDuplicate" xml:space="preserve"><value>Identical duplicates skipped</value></data>
+  <data name="CryptoIssueFileConflict" xml:space="preserve"><value>Conflicting values in file; date excluded</value></data>
+  <data name="CryptoIssueStoredConflict" xml:space="preserve"><value>Conflicts with saved values; saved candle kept</value></data>
+  <data name="CryptoRowDetails" xml:space="preserve"><value>Review skipped rows</value></data>
+  <data name="CryptoRow" xml:space="preserve"><value>Line {0} ({1})</value></data>
+  <data name="CryptoImportValid" xml:space="preserve"><value>Import new valid candles</value></data>
+  <data name="CryptoImported" xml:space="preserve"><value>{0} new daily candles imported.</value></data>
+  <data name="CryptoReplay" xml:space="preserve"><value>Historical replay</value></data>
+  <data name="CryptoWindowHelp" xml:space="preserve"><value>Use older data for exploration, later non-overlapping windows for forward tests, and reserve the newest window for one final check. An end date excludes outcomes that extend beyond it. Earlier candles are used for warm-up.</value></data>
+  <data name="CryptoNoSeries" xml:space="preserve"><value>Import a CSV before running a replay.</value></data>
+  <data name="CryptoSeries" xml:space="preserve"><value>Market series</value></data>
+  <data name="CryptoWindow" xml:space="preserve"><value>Evaluation window</value></data>
+  <data name="CryptoWindowExploration" xml:space="preserve"><value>Exploration</value></data>
+  <data name="CryptoWindowForwardTest" xml:space="preserve"><value>Forward test</value></data>
+  <data name="CryptoWindowHoldout" xml:space="preserve"><value>Final holdout</value></data>
+  <data name="CryptoFrom" xml:space="preserve"><value>From (UTC)</value></data>
+  <data name="CryptoThrough" xml:space="preserve"><value>Through (UTC)</value></data>
+  <data name="CryptoWindowInvalid" xml:space="preserve"><value>Choose a valid date range with imported, completed candles. Forward tests and holdouts need both dates.</value></data>
+  <data name="CryptoRunReplay" xml:space="preserve"><value>Run replay</value></data>
+  <data name="CryptoSavedRuns" xml:space="preserve"><value>Saved replays</value></data>
+  <data name="CryptoChooseRun" xml:space="preserve"><value>Choose a replay</value></data>
+  <data name="CryptoOpenRun" xml:space="preserve"><value>Open replay</value></data>
+  <data name="CryptoHistoricalResults" xml:space="preserve"><value>Historical signals</value></data>
+  <data name="CryptoRunMeta" xml:space="preserve"><value>Rules v{0} · data revision {1} · {2} eligible days</value></data>
+  <data name="CryptoWarmupMissing" xml:space="preserve"><value>No eligible days. Both strategies need {0} complete weeks in a row and {1} preceding daily candles without gaps.</value></data>
+  <data name="CryptoFilterSignals" xml:space="preserve"><value>Show signals</value></data>
+  <data name="CryptoFilterReversals" xml:space="preserve"><value>All reversal events</value></data>
+  <data name="CryptoFilterActive" xml:space="preserve"><value>Setups still open at the end of replay</value></data>
+  <data name="CryptoFilterConfirmed" xml:space="preserve"><value>Confirmed reversals</value></data>
+  <data name="CryptoFilterBaseline" xml:space="preserve"><value>Baseline alerts</value></data>
+  <data name="CryptoNoSignals" xml:space="preserve"><value>No historical signals match this view.</value></data>
+  <data name="CryptoSignalList" xml:space="preserve"><value>Historical signal list</value></data>
+  <data name="CryptoDirection" xml:space="preserve"><value>Direction</value></data>
+  <data name="CryptoDirectionBottom" xml:space="preserve"><value>Possible bottom</value></data>
+  <data name="CryptoDirectionTop" xml:space="preserve"><value>Possible top</value></data>
+  <data name="CryptoStageSetup" xml:space="preserve"><value>Watchlist setup</value></data>
+  <data name="CryptoStageConfirmed" xml:space="preserve"><value>Technically confirmed</value></data>
+  <data name="CryptoStageInvalidated" xml:space="preserve"><value>Invalidated</value></data>
+  <data name="CryptoStageExpired" xml:space="preserve"><value>Expired</value></data>
+  <data name="CryptoStageDataGap" xml:space="preserve"><value>Closed due to data gap</value></data>
+  <data name="CryptoMixed" xml:space="preserve"><value>Mixed evidence</value></data>
+  <data name="CryptoClose" xml:space="preserve"><value>Close (USD)</value></data>
+  <data name="CryptoTrigger" xml:space="preserve"><value>Trigger (USD)</value></data>
+  <data name="CryptoSignalDetails" xml:space="preserve"><value>Details</value></data>
+  <data name="CryptoDetailsFor" xml:space="preserve"><value>Details: {0}, {1}, {2}</value></data>
+  <data name="CryptoPrevious" xml:space="preserve"><value>Previous</value></data>
+  <data name="CryptoNext" xml:space="preserve"><value>Next</value></data>
+  <data name="CryptoPage" xml:space="preserve"><value>Page {0} of {1}</value></data>
+  <data name="CryptoDetailClose" xml:space="preserve"><value>Daily close: {0}</value></data>
+  <data name="CryptoKnownAt" xml:space="preserve"><value>Known when the candle closed: {0} at 00:00 UTC.</value></data>
+  <data name="CryptoSetupDates" xml:space="preserve"><value>Setup on {0}; valid through {1} if not invalidated.</value></data>
+  <data name="CryptoZone" xml:space="preserve"><value>Zone at setup: {0} to {1}.</value></data>
+  <data name="CryptoInvalidBelow" xml:space="preserve"><value>Invalidated by a close below {0} or a data gap.</value></data>
+  <data name="CryptoInvalidAbove" xml:space="preserve"><value>Invalidated by a close above {0} or a data gap.</value></data>
+  <data name="CryptoTriggerAbove" xml:space="preserve"><value>Trigger: a close above {0}.</value></data>
+  <data name="CryptoTriggerBelow" xml:space="preserve"><value>Trigger: a close below {0}.</value></data>
+  <data name="CryptoNoTrigger" xml:space="preserve"><value>No clear trigger was available at setup; this stays on the watchlist until it ends.</value></data>
+  <data name="CryptoEvidence" xml:space="preserve"><value>Evidence known on this day</value></data>
+  <data name="CryptoSideSupports" xml:space="preserve"><value>supports</value></data>
+  <data name="CryptoSideOpposes" xml:space="preserve"><value>opposes</value></data>
+  <data name="CryptoSideNeutral" xml:space="preserve"><value>neutral</value></data>
+  <data name="CryptoSideUnknown" xml:space="preserve"><value>unknown</value></data>
+  <data name="CryptoEvidenceWeeklyMove" xml:space="preserve"><value>Prior multi-week move</value></data>
+  <data name="CryptoEvidenceZoneTest" xml:space="preserve"><value>Support zone tested or reclaimed</value></data>
+  <data name="CryptoEvidenceFailedHigh" xml:space="preserve"><value>Failed high near resistance</value></data>
+  <data name="CryptoEvidenceDailyBreak" xml:space="preserve"><value>Daily close crossed the setup trigger</value></data>
+  <data name="CryptoEvidenceRangeBreak" xml:space="preserve"><value>Daily close broke the prior range</value></data>
+  <data name="CryptoEvidenceMomentum" xml:space="preserve"><value>7-day momentum</value></data>
+  <data name="CryptoEvidenceVolume" xml:space="preserve"><value>Volume vs. prior 14 days at this venue</value></data>
+  <data name="CryptoEvidenceVolatility" xml:space="preserve"><value>Daily range vs. prior 14 days</value></data>
+  <data name="CryptoEvidenceMonthlyMove" xml:space="preserve"><value>Change between completed monthly closes</value></data>
+  <data name="CryptoEvidenceRelativeStrength" xml:space="preserve"><value>7-day ETH return minus aligned BTC return at this venue</value></data>
+  <data name="CryptoReasonInvalidated" xml:space="preserve"><value>Price closed beyond the invalidation level.</value></data>
+  <data name="CryptoReasonExpired" xml:space="preserve"><value>The setup did not confirm before expiry.</value></data>
+  <data name="CryptoReasonDataGap" xml:space="preserve"><value>A missing daily candle interrupted the setup.</value></data>
+  <data name="CryptoOutcome" xml:space="preserve"><value>Forward outcomes from the signal close</value></data>
+  <data name="CryptoWeeks" xml:space="preserve"><value>{0} weeks</value></data>
+  <data name="CryptoOutcomeValues" xml:space="preserve"><value>Directional return {0}; largest adverse move {1}.</value></data>
+  <data name="CryptoOutcomeAwaitingCandles" xml:space="preserve"><value>Awaiting more imported candles</value></data>
+  <data name="CryptoOutcomeMissingData" xml:space="preserve"><value>Unavailable: missing daily candles</value></data>
+  <data name="CryptoOutcomeOutsideWindow" xml:space="preserve"><value>Unavailable: ends outside the evaluation window</value></data>
+  <data name="CryptoChartTitle" xml:space="preserve"><value>Historical daily closes and signal markers in USD</value></data>
+  <data name="CryptoChartRange" xml:space="preserve"><value>{0} – {1} (UTC) · Close range: {2} – {3}.</value></data>
+  <data name="CryptoChartHelp" xml:space="preserve"><value>Gaps break the price line. Green marks possible bottoms, red possible tops. Filled markers are confirmations. See the table for exact values.</value></data>
+  <data name="CryptoComparison" xml:space="preserve"><value>Compare with the range baseline</value></data>
+  <data name="CryptoComparisonHelp" xml:space="preserve"><value>The baseline flags closes beyond the prior {0}-day range on the same eligible days. A price fall counts in favor of a top signal. The signal close is a reference, not a fill.</value></data>
+  <data name="CryptoSummaryPeriod" xml:space="preserve"><value>Summarize by signal year</value></data>
+  <data name="CryptoWholeWindow" xml:space="preserve"><value>Whole evaluation window</value></data>
+  <data name="CryptoComparisonCaption" xml:space="preserve"><value>Confirmed signals only; incomplete outcomes are excluded from return and adverse-move calculations.</value></data>
+  <data name="CryptoStrategy" xml:space="preserve"><value>Rules</value></data>
+  <data name="CryptoStrategyReversal" xml:space="preserve"><value>Reversal monitor</value></data>
+  <data name="CryptoStrategyBaseline" xml:space="preserve"><value>Range baseline</value></data>
+  <data name="CryptoHorizon" xml:space="preserve"><value>Horizon</value></data>
+  <data name="CryptoAlertCount" xml:space="preserve"><value>Alerts</value></data>
+  <data name="CryptoCompleteCount" xml:space="preserve"><value>Complete outcomes</value></data>
+  <data name="CryptoMeanReturn" xml:space="preserve"><value>Mean directional return</value></data>
+  <data name="CryptoWorstAdverse" xml:space="preserve"><value>Worst adverse move</value></data>
+  <data name="CryptoSparse" xml:space="preserve"><value>Limited evidence: fewer than ten complete {0}-week outcomes in at least one group, or alerts span fewer than three calendar years.</value></data>
+  <data name="CryptoEvaluationLimits" xml:space="preserve"><value>Compare alert counts before interpreting the returns. Check several different market periods; a single year can dominate the result. Overlapping signals and correlated coins are not independent evidence.</value></data>
+  <data name="CryptoSyncTitle" xml:space="preserve"><value>Automatic crypto import</value></data>
+  <data name="CryptoSyncEnable" xml:space="preserve"><value>Enable automatic crypto import</value></data>
+  <data name="CryptoSyncHelp" xml:space="preserve"><value>Fetch long-term history from Bitstamp once and keep a separate Kraken series up to date from 00:15 UTC. This uses the exchanges’ public USD spot data; no API key or household information is sent.</value></data>
+  <data name="CryptoSyncRequiresMonitor" xml:space="preserve"><value>Enable the crypto monitor first.</value></data>
+  <data name="CryptoSyncSettingSaved" xml:space="preserve"><value>Automatic crypto import setting saved.</value></data>
+  <data name="CryptoSyncPaused" xml:space="preserve"><value>Automatic import is off. The table shows the last known status.</value></data>
+  <data name="CryptoSyncStatusCaption" xml:space="preserve"><value>Automatic import status by exchange and pair (UTC)</value></data>
+  <data name="CryptoSyncLatest" xml:space="preserve"><value>Latest imported day</value></data>
+  <data name="CryptoSyncLastSuccess" xml:space="preserve"><value>Last successful import</value></data>
+  <data name="CryptoSyncNext" xml:space="preserve"><value>Next scheduled check</value></data>
+  <data name="CryptoSyncStatusPending" xml:space="preserve"><value>Waiting for first import</value></data>
+  <data name="CryptoSyncStatusCurrent" xml:space="preserve"><value>Complete through the target day</value></data>
+  <data name="CryptoSyncStatusIncomplete" xml:space="preserve"><value>Incomplete; will retry</value></data>
+  <data name="CryptoSyncStatusOutsideKrakenHistory" xml:space="preserve"><value>Recent days complete; older gap remains</value></data>
+  <data name="CryptoSyncStatusRateLimited" xml:space="preserve"><value>Provider rate limit; waiting to retry</value></data>
+  <data name="CryptoSyncStatusUnavailable" xml:space="preserve"><value>Provider unavailable; will retry</value></data>
+  <data name="CryptoSyncStatusInvalidResponse" xml:space="preserve"><value>Provider data rejected; will retry</value></data>
+  <data name="CryptoSyncMissing" xml:space="preserve"><value>{0} missing days through {1}</value></data>
+  <data name="CryptoSyncBeyond" xml:space="preserve"><value>{0} older days are beyond Kraken’s API window.</value></data>
+  <data name="CryptoSyncReloadStatus" xml:space="preserve"><value>Refresh import status</value></data>
+  <data name="CryptoReloadSeries" xml:space="preserve"><value>Refresh available series</value></data>
 </root>

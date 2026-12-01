@@ -1,0 +1,55 @@
+@using static Huishoudboek.Web.CryptoDisplay
+
+<section class="card">
+    <h2>@L["CryptoComparison"]</h2>
+    <p>@L["CryptoComparisonHelp", Run.Info.Rules.RangeDays]</p>
+    <div class="filters">
+        <label>@L["CryptoSummaryPeriod"] <select @bind="year">
+            <option value="0">@L["CryptoWholeWindow"]</option>
+            @for (var y = Run.Replay.From.Year; y <= Run.Replay.Through.Year; y++) { <option value="@y">@y</option> }
+        </select></label>
+    </div>
+    @{ var rows = Compare().ToArray(); }
+    @{ var longest = Run.Replay.OutcomeDays.Max(); }
+    @if (rows.Any(r => r.Days == longest && r.Completed < 10) || alerts.Select(a => a.Signal.Day.Year).Distinct().Count() < 3)
+    { <p class="notice">@L["CryptoSparse", longest / 7]</p> }
+    <div class="table-scroll">
+        <table>
+            <caption>@L["CryptoComparisonCaption"]</caption>
+            <thead><tr>
+                <th scope="col">@L["CryptoStrategy"]</th><th scope="col">@L["CryptoDirection"]</th><th scope="col">@L["CryptoHorizon"]</th>
+                <th scope="col">@L["CryptoAlertCount"]</th><th scope="col">@L["CryptoCompleteCount"]</th><th scope="col">@L["CryptoMeanReturn"]</th><th scope="col">@L["CryptoWorstAdverse"]</th>
+            </tr></thead>
+            <tbody>
+                @foreach (var row in rows)
+                {
+                    <tr><td>@L[$"CryptoStrategy{row.Strategy}"]</td><td>@L[$"CryptoDirection{row.Direction}"]</td><td>@L["CryptoWeeks", row.Days / 7]</td>
+                        <td>@row.Alerts</td><td>@row.Completed</td><td>@Percent(row.Mean)</td><td>@Percent(row.Worst)</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    <p class="muted">@L["CryptoEvaluationLimits"]</p>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public CryptoRun Run { get; set; } = null!;
+    private int year;
+    private CryptoObservation[] alerts = [];
+    private sealed record Summary(CryptoStrategy Strategy, CryptoDirection Direction, int Days, int Alerts, int Completed, decimal? Mean, decimal? Worst);
+
+    protected override void OnParametersSet() => alerts = Run.Replay.Observations.Where(o => o.Signal.Stage == CryptoStage.Confirmed).ToArray();
+    private IEnumerable<Summary> Compare()
+    {
+        foreach (var direction in Enum.GetValues<CryptoDirection>())
+        foreach (var strategy in Enum.GetValues<CryptoStrategy>())
+        {
+            var group = alerts.Where(o => o.Signal.Strategy == strategy && o.Signal.Direction == direction && (year == 0 || o.Signal.Day.Year == year)).ToArray();
+            foreach (var days in Run.Replay.OutcomeDays)
+            {
+                var completed = group.SelectMany(o => o.Outcomes).Where(o => o.Days == days && o.State == CryptoOutcomeState.Complete).ToArray();
+                yield return new(strategy, direction, days, group.Length, completed.Length, completed.Average(o => o.DirectionalReturn), completed.Max(o => o.AdverseMove));
+            }
+        }
+    }
+}

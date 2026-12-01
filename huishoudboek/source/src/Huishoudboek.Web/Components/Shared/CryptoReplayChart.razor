@@ -1,0 +1,53 @@
+@using static Huishoudboek.Web.CryptoDisplay
+
+@if (Bars.Length > 0)
+{
+    <figure class="crypto-chart">
+        <svg viewBox="0 0 760 220" role="img" aria-labelledby="crypto-chart-title" aria-describedby="crypto-chart-description">
+            <title id="crypto-chart-title">@L["CryptoChartTitle"]</title>
+            <desc id="crypto-chart-description">@L["CryptoChartHelp"]</desc>
+            <path d="M 12 12 V 208 H 748" fill="none" class="axis" />
+            <path d="@path" fill="none" class="price" />
+            @foreach (var bar in isolated) { <circle cx="@X(bar.Day)" cy="@Y(bar.Close)" r="2" class="price-dot" /> }
+            @foreach (var row in Signals)
+            {
+                var s = row.Signal;
+                <circle cx="@X(s.Day)" cy="@Y(s.Close)" r="@(s.Stage == CryptoStage.Confirmed ? 4 : 3)"
+                        class="@(s.Direction == CryptoDirection.Bottom ? "bottom" : "top") @(s.Stage == CryptoStage.Confirmed ? "confirmed" : "")">
+                    <title>@Date(s.Day) · @L[$"CryptoDirection{s.Direction}"] · @L[$"CryptoStage{s.Stage}"] · @Price(s.Close)</title>
+                </circle>
+            }
+        </svg>
+        <figcaption class="muted">@L["CryptoChartRange", Date(Bars[0].Day), Date(Bars[^1].Day), Price(min), Price(max)] @L["CryptoChartHelp"]</figcaption>
+    </figure>
+}
+
+@code {
+    [Parameter, EditorRequired] public CryptoCandle[] Bars { get; set; } = [];
+    [Parameter, EditorRequired] public CryptoObservation[] Signals { get; set; } = [];
+    private decimal min, max;
+    private string path = "";
+    private CryptoCandle[] isolated = [];
+
+    protected override void OnParametersSet()
+    {
+        if (Bars.Length == 0) return;
+        min = Bars.Min(b => b.Close);
+        max = Bars.Max(b => b.Close);
+        var points = new System.Text.StringBuilder();
+        var dots = new List<CryptoCandle>();
+        for (var i = 0; i < Bars.Length; i++)
+        {
+            var bar = Bars[i];
+            var connected = i > 0 && Bars[i - 1].Day.AddDays(1) == bar.Day;
+            if (!connected && (i == Bars.Length - 1 || bar.Day.AddDays(1) != Bars[i + 1].Day)) dots.Add(bar);
+            points.Append(connected ? " L " : " M ").Append(X(bar.Day)).Append(' ').Append(Y(bar.Close));
+        }
+        path = points.ToString();
+        isolated = dots.ToArray();
+    }
+
+    private string X(DateOnly day) => Number(12 + 736m * (day.DayNumber - Bars[0].Day.DayNumber) / Math.Max(1, Bars[^1].Day.DayNumber - Bars[0].Day.DayNumber));
+    private string Y(decimal value) => Number(min == max ? 110 : 208 - 196 * (value - min) / (max - min));
+    private static string Number(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+}

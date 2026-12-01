@@ -1,0 +1,60 @@
+@page "/instellingen"
+@attribute [Authorize]
+@inherits PageBase
+@inject ICryptoAdministration Crypto
+
+<PageTitle>@L["SettingsTitle"] · Huishoudboek</PageTitle>
+<h1>@L["SettingsTitle"]</h1>
+<section class="card">
+    <h2>@L["CryptoTitle"]</h2>
+    <p id="crypto-setting-help">@L["CryptoSettingHelp"]</p>
+    @if (settings is { } current)
+    {
+        <label><input type="checkbox" checked="@current.MonitorEnabled" disabled="@State.Busy" aria-describedby="crypto-setting-help" @onchange="Toggle" /> @L["CryptoEnable"]</label>
+        @if (current.MonitorEnabled) { <p><a class="button" href="cryptomonitor">@L["CryptoOpen"] →</a></p> }
+    }
+    else if (initialLoading || State.Busy) { <p role="status">@L["LoadingRecords"]</p> }
+    else { <button type="button" @onclick="Load">@L["Refresh"]</button> }
+</section>
+@if (settings is { } sync)
+{
+    <section class="card">
+        <h2>@L["CryptoSyncTitle"]</h2>
+        <p id="crypto-sync-help">@L["CryptoSyncHelp"]</p>
+        <label><input type="checkbox" checked="@sync.AutomaticEnabled" disabled="@(State.Busy || !sync.MonitorEnabled)" aria-describedby="crypto-sync-help" @onchange="ToggleSync" /> @L["CryptoSyncEnable"]</label>
+        @if (!sync.MonitorEnabled) { <p class="muted">@L["CryptoSyncRequiresMonitor"]</p> }
+        @if (sync.AutomaticEnabled || sync.Reports.Any(r => r.LastAttempt != null))
+        {
+            @if (!sync.AutomaticEnabled) { <p class="muted">@L["CryptoSyncPaused"]</p> }
+            <CryptoSyncStatusPanel Reports="sync.Reports" Active="sync.AutomaticEnabled" />
+            <button type="button" disabled="@State.Busy" @onclick="Load">@L["CryptoSyncReloadStatus"]</button>
+        }
+    </section>
+}
+
+@code {
+    private CryptoSyncSettings? settings;
+    private bool initialLoading = true;
+    protected override async Task OnInitializedAsync()
+    {
+        try { await ReadSettings(); }
+        catch (Exception) { /* Offer a retry with the standard error handler. */ }
+        finally { initialLoading = false; }
+    }
+    private async Task ReadSettings() => settings = await Crypto.SyncSettingsAsync();
+    private Task Load() => State.RunAsync(ReadSettings);
+    private async Task Toggle(ChangeEventArgs args)
+    {
+        await State.RunAsync(async () =>
+        {
+            var value = args.Value is true;
+            await Crypto.SetEnabledAsync(value);
+            await ReadSettings();
+        }, L["CryptoSettingSaved"]);
+    }
+
+    private async Task ToggleSync(ChangeEventArgs args)
+    {
+        await State.RunAsync(async () => settings = await Crypto.SetSyncEnabledAsync(args.Value is true), L["CryptoSyncSettingSaved"]);
+    }
+}

@@ -1,0 +1,31 @@
+@using static Huishoudboek.Web.CryptoDisplay
+
+<div class="table-scroll">
+    <table>
+        <caption>@L["CryptoSyncStatusCaption"]</caption>
+        <thead><tr>
+            <th scope="col">@L["CryptoSeries"]</th><th scope="col">@L["Status"]</th><th scope="col">@L["CryptoSyncLatest"]</th>
+            <th scope="col">@L["CryptoSyncLastSuccess"]</th><th scope="col">@L["CryptoSyncNext"]</th>
+        </tr></thead>
+        <tbody>
+            @foreach (var report in Reports)
+            {
+                <tr>
+                    <th scope="row">@(report.Series.Source == CryptoFeeds.Bitstamp ? "Bitstamp" : "Kraken") · @report.Series.Symbol</th>
+                    <td>
+                        @L[$"CryptoSyncStatus{report.Status}"]
+                        @if (report.MissingDays > 0) { <div>@L["CryptoSyncMissing", report.MissingDays, Date(report.Target)]</div> }
+                        @if (report.BeyondWindowDays > 0) { <div>@L["CryptoSyncBeyond", report.BeyondWindowDays]</div> }
+                    </td>
+                    <td>@Date(report.Latest)</td><td>@Time(report.LastSuccess)</td><td>@Time(Active ? report.NextAttempt : null)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<CryptoSyncReport> Reports { get; set; } = [];
+    [Parameter] public bool Active { get; set; }
+    private static string Time(DateTimeOffset? time) => time?.UtcDateTime.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) ?? "—";
+}

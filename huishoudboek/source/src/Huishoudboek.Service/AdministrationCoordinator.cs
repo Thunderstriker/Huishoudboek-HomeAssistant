@@ -151,6 +151,8 @@ public sealed partial class AdministrationCoordinator : IDisposable
             _store.Restore(uploadPath);
             _data = restored;
             _energyRevision = NewRevision();
+            _cryptoRevision = NewRevision();
+            _cryptoSyncGeneration = NewRevision();
             _revision = revision;
             return _revision;
         }

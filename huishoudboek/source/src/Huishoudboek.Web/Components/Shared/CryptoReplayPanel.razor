@@ -1,0 +1,106 @@
+@using static Huishoudboek.Web.CryptoDisplay
+
+<section class="card">
+    <h2>@L["CryptoHistoricalResults"] · @Run.Info.Request.Series.Symbol · @Run.Info.Request.Series.Source</h2>
+    <p>@L[$"CryptoWindow{Run.Info.Request.Window}"] · @Date(Run.Replay.From) – @Date(Run.Replay.Through) (UTC)</p>
+    <p class="muted">@L["CryptoRunMeta", Run.Info.RuleVersion, Run.Info.DataRevision, Run.Replay.EvaluatedDays]</p>
+    @if (Run.Replay.EvaluatedDays == 0) { <p class="notice">@L["CryptoWarmupMissing", Run.Info.Rules.WarmupWeeks, Run.Info.Rules.RangeDays]</p> }
+    <div class="filters">
+        <label>@L["CryptoFilterSignals"] <select @bind="filter" @bind:after="ResetList">
+            @foreach (var value in Enum.GetValues<SignalFilter>()) { <option value="@value">@L[$"CryptoFilter{value}"]</option> }
+        </select></label>
+    </div>
+    <CryptoReplayChart Bars="Run.Chart" Signals="visible" />
+    @if (visible.Length == 0) { <p>@L["CryptoNoSignals"]</p> }
+    else
+    {
+        <div class="table-scroll">
+            <table>
+                <caption>@L["CryptoSignalList"]</caption>
+                <thead><tr><th scope="col">@L["Date"] (UTC)</th><th scope="col">@L["CryptoDirection"]</th><th scope="col">@L["Status"]</th><th scope="col">@L["CryptoClose"]</th><th scope="col">@L["CryptoTrigger"]</th><th scope="col">@L["CryptoSignalDetails"]</th></tr></thead>
+                <tbody>
+                    @foreach (var row in visible.Skip(page * PageSize).Take(PageSize))
+                    {
+                        var signal = row.Signal;
+                        <tr>
+                            <td>@Date(signal.Day)</td><td>@L[$"CryptoDirection{signal.Direction}"]</td>
+                            <td>@L[$"CryptoStage{signal.Stage}"] @if (Mixed(signal)) { <span class="badge">@L["CryptoMixed"]</span> }</td>
+                            <td>@Price(signal.Close)</td><td>@Price(signal.Trigger)</td>
+                            <td><button type="button" aria-pressed="@(Selected == row ? "true" : "false")" @onclick="() => Selected = row" aria-label="@L["CryptoDetailsFor", Date(signal.Day), L[$"CryptoDirection{signal.Direction}"], L[$"CryptoStage{signal.Stage}"]]">@L["CryptoSignalDetails"]</button></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="actions">
+            <button type="button" disabled="@(page == 0)" @onclick="() => page--">@L["CryptoPrevious"]</button>
+            <span>@L["CryptoPage", page + 1, (visible.Length + PageSize - 1) / PageSize]</span>
+            <button type="button" disabled="@((page + 1) * PageSize >= visible.Length)" @onclick="() => page++">@L["CryptoNext"]</button>
+        </div>
+    }
+    @if (Selected is { } detail)
+    {
+        var s = detail.Signal;
+        <section class="notice" role="region" aria-labelledby="crypto-signal-details">
+            <h3 id="crypto-signal-details">@Date(s.Day) · @L[$"CryptoDirection{s.Direction}"] · @L[$"CryptoStage{s.Stage}"]</h3>
+            <p>@L["CryptoKnownAt", Date(s.Day.AddDays(1))]</p>
+            <p>@L["CryptoDetailClose", Price(s.Close)] · @L[$"CryptoStrategy{s.Strategy}"]</p>
+            @if (s.Strategy == CryptoStrategy.Reversal)
+            {
+                <p>@L["CryptoSetupDates", Date(s.SetupDay), Date(s.Expires)]</p>
+                @if (s.Zone is { } zone) { <p>@L["CryptoZone", Price(zone.Low), Price(zone.High)]</p> }
+                <p>@(s.Invalidation == null ? "" : L[s.Direction == CryptoDirection.Bottom ? "CryptoInvalidBelow" : "CryptoInvalidAbove", Price(s.Invalidation)])</p>
+            }
+            <p>@(s.Trigger == null ? L["CryptoNoTrigger"] : L[s.Direction == CryptoDirection.Bottom ? "CryptoTriggerAbove" : "CryptoTriggerBelow", Price(s.Trigger)])</p>
+            @if (s.Evidence.Length > 0)
+            {
+                <h4>@L["CryptoEvidence"]</h4>
+                <ul>
+                    @foreach (var e in s.Evidence)
+                    { <li>@L[$"CryptoEvidence{e.Kind}"]: @L[$"CryptoSide{e.Side}"] @(e.Value == null ? "" : $"({EvidenceValue(e)})")</li> }
+                </ul>
+            }
+            else { <p>@L[$"CryptoReason{s.Stage}"]</p> }
+            @if (detail.Outcomes.Length > 0)
+            {
+                <h4>@L["CryptoOutcome"]</h4>
+                <ul>
+                    @foreach (var o in detail.Outcomes)
+                    {
+                        <li>@L["CryptoWeeks", o.Days / 7] —
+                            @(o.State == CryptoOutcomeState.Complete ? L["CryptoOutcomeValues", Percent(o.DirectionalReturn), Percent(o.AdverseMove)] : L[$"CryptoOutcome{o.State}"])
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+    }
+</section>
+<CryptoEvaluation Run="Run" />
+
+@code {
+    [Parameter, EditorRequired] public CryptoRun Run { get; set; } = null!;
+    private enum SignalFilter { Reversals, Active, Confirmed, Baseline }
+    private const int PageSize = 25;
+    private SignalFilter filter;
+    private int page;
+    private CryptoObservation? Selected;
+    private CryptoObservation[] visible = [];
+
+    protected override void OnParametersSet() => UpdateList();
+    private static bool Mixed(CryptoSignal s) => s.Evidence.Any(e => e.Side == CryptoEvidenceSide.Opposes);
+    private void ResetList() { page = 0; Selected = null; UpdateList(); }
+    private void UpdateList()
+    {
+        var observations = Run.Replay.Observations;
+        IEnumerable<CryptoObservation> rows = filter switch
+        {
+            SignalFilter.Active => observations.Where(o => o.Signal.Strategy == CryptoStrategy.Reversal)
+                .GroupBy(o => (o.Signal.Direction, o.Signal.SetupDay)).Select(g => g.Last()).Where(o => o.Signal.Stage == CryptoStage.Setup),
+            SignalFilter.Confirmed => observations.Where(o => o.Signal is { Strategy: CryptoStrategy.Reversal, Stage: CryptoStage.Confirmed }),
+            SignalFilter.Baseline => observations.Where(o => o.Signal.Strategy == CryptoStrategy.Baseline),
+            _ => observations.Where(o => o.Signal.Strategy == CryptoStrategy.Reversal)
+        };
+        visible = rows.OrderByDescending(o => o.Signal.Day).ToArray();
+    }
+}

@@ -14,7 +14,7 @@
 <p class="notice warning">@L["DatabaseRestoreWarning"]</p>
 <label>@L["DatabaseFile"]<InputFile id="restoreFile" OnChange="SelectBackup" accept=".db" /></label><button disabled="@(restoreFile == null)" @onclick="() => restoreConfirm = true">@L["ImportDatabase"]…</button></details></section>
 <section class="card"><h2>@L["SetupAndNavigation"]</h2>
-    <div class="actions"><a class="button" href="instellen">@L["SetupTitle"]</a><a class="button" href="weekcontrole">@L["WeeklyReviewTitle"]</a></div>
+    <div class="actions"><a class="button" href="instellen">@L["SetupTitle"]</a><a class="button" href="instellingen">@L["SettingsTitle"]</a><a class="button" href="weekcontrole">@L["WeeklyReviewTitle"]</a></div>
     <WeeklyReviewVisibility />
 </section>
 @if (HostSettings.HomeAssistant || HostSettings.LocalPreview)

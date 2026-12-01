@@ -70,6 +70,14 @@ afzonderlijke budgetten, hernoemen en veilig omhoog schuiven bij verwijderen.
 Nederlandse/Engelse invoer, categoriepaden, transactiezoektermen, schema-18-migratie,
 veiligheidskopieën, oud/nieuw databaseherstel en revisieconflicten worden eveneens getest.
 
+De cryptomonitor gebruikt synthetische dagelijkse USD-spotkoersen zonder live
+gegevensbron. Tests controleren importconflicten, gesloten UTC-periodes, koersgaten,
+steun en weerstand, geen vooruitkijken, onvolledige uitkomsten, herhaalbaarheid,
+opt-in, datarevisies en schema-25-migratie en herstel.
+Automatische import gebruikt gesimuleerde Bitstamp- en Kraken-antwoorden, met
+controle op strikt gescheiden reeksen, dagsluiting, beperkte historie, ontbrekende
+dagen, herstart, API-limieten, uitschakelen en schema-26-herstel zonder netwerktoestemming.
+
 ## Optionele browsercontroles
 
 Gebruik uitsluitend een **aparte, tijdelijke lokale previewadministratie**. De
@@ -96,6 +104,7 @@ node huishoudboek/source/tests/Huishoudboek.RegressionTests/ui-smoke.mjs
 node huishoudboek/source/tests/Huishoudboek.RegressionTests/ui-import-duplicates.mjs
 node huishoudboek/source/tests/Huishoudboek.RegressionTests/ui-category-hierarchy.mjs
 node huishoudboek/source/tests/Huishoudboek.RegressionTests/ui-linked-contracts.mjs
+node huishoudboek/source/tests/Huishoudboek.RegressionTests/ui-crypto.mjs
 node huishoudboek/source/tests/Huishoudboek.RegressionTests/ui-accessibility.mjs
 ```
 
@@ -113,6 +122,9 @@ van categorie-id's/budgetten en verwijdert een ouder met behoud van haar kindere
 Dit gebeurt in het Nederlands op desktop en in het Engels op mobiel.
 De contractcontrole volgt de koppelingen vanuit Vaste posten en bankboekingen op
 desktop en mobiel, ook nadat het gekoppelde democontract is opgezegd.
+De cryptocontrole doorloopt Instellingen, de CSV-controle, koersgrafiek en
+signaaldetails en controleert dat een herhaling na uit- en inschakelen bewaard blijft.
+De browsertest laat automatische import uitgeschakeld; de tests doen geen live verzoeken.
 De aanvullende toegankelijkheidscontrole toetst 18 pagina's en weergaven in beide thema's op
 tekstcontrast, veldlabels en geldige ARIA-waarden. Alleen die diagnostische browsercontext
 omzeilt CSP om axe te injecteren; de appbeveiliging en normale UI-test blijven ongewijzigd.

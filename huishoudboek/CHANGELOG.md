@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5
+
+- Optionele cryptomonitor via Instellingen: importeer BTC/USD- en ETH/USD-spotdagkoersen
+  uit CSV en bekijk mogelijke toppen en bodems met koersgrafiek en signaaluitleg.
+  Vergelijk historische signalen met een basisregel over 2, 4 en 8 weken.
+- Automatische crypto-import staat apart uit: eenmalig lange Bitstamp-historie
+  ophalen en een afzonderlijke Kraken-reeks dagelijks aanvullen. Instellingen toont
+  de laatste koersdag, ontbrekende dagen en uitgestelde nieuwe pogingen.
+- Databaseschema 26 bewaart koersen, herhalingen en importstatus in volledige back-ups.
+  Na herstel staat automatische import uit. Handmatige import werkt offline;
+  de monitor stuurt geen meldingen.
+- App- en containerversie bijgewerkt naar 0.5.
+
 ## 0.4.4
 
 - Meer toont alle app-pagina’s in één overzicht, ook op mobiel. Vaste posten is

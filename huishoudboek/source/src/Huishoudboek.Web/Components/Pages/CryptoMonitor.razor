@@ -1,0 +1,149 @@
+@page "/cryptomonitor"
+@attribute [Authorize]
+@inherits PageBase
+@inject ICryptoAdministration Crypto
+
+<PageTitle>@L["CryptoTitle"] · Huishoudboek</PageTitle>
+<h1>@L["CryptoTitle"]</h1>
+
+@if (!loaded)
+{
+    @if (initialLoading || State.Busy) { <p role="status">@L["LoadingRecords"]</p> }
+    else { <button type="button" @onclick="Load">@L["Refresh"]</button> }
+}
+else if (catalog == null)
+{
+    <p>@L["CryptoDisabled"]</p><a class="button" href="instellingen">@L["SettingsTitle"] →</a>
+}
+else
+{
+    <p class="muted">@L["CryptoIntro"]</p>
+    <section class="card">
+        <h2>@L["CryptoImport"]</h2>
+        <p id="crypto-csv-help">@L["CryptoCsvHelp"] <code>@CryptoCsv.Header</code></p>
+        <div class="filters">
+            <label>@L["CryptoSource"] <input maxlength="60" placeholder="venue-name" disabled="@State.Busy" @bind="sourceName" @bind:after="ClearDraft" /></label>
+            <label>@L["CryptoPair"] <select disabled="@State.Busy" @bind="pair" @bind:after="ClearDraft"><option value="BtcUsd">BTC/USD</option><option value="EthUsd">ETH/USD</option></select></label>
+            <label>CSV <InputFile OnChange="ChooseFile" accept=".csv,text/csv" disabled="@State.Busy" aria-describedby="crypto-csv-help" /></label>
+        </div>
+        <p class="muted">@L["CryptoProvenance"]</p>
+        <button type="button" disabled="@(State.Busy || file == null)" @onclick="Review">@L["CryptoReview"]</button>
+        @if (draft is { } pending)
+        {
+            <CryptoImportReviewPanel Review="pending.Review" Busy="State.Busy" OnImport="Import" />
+        }
+    </section>
+    <section class="card">
+        <h2>@L["CryptoReplay"]</h2>
+        <p>@L["CryptoWindowHelp"]</p>
+        <div class="actions">
+            <button type="button" disabled="@State.Busy" @onclick="Load">@L["CryptoReloadSeries"]</button>
+            <a class="button" href="instellingen">@L["CryptoSyncTitle"] →</a>
+        </div>
+        @if (catalog.Series.Length == 0) { <p>@L["CryptoNoSeries"]</p> }
+        else
+        {
+            <div class="filters">
+                <label>@L["CryptoSeries"] <select disabled="@State.Busy" @bind="seriesIndex">
+                    @for (var i = 0; i < catalog.Series.Length; i++)
+                    { var series = catalog.Series[i]; <option value="@i">@series.Symbol · @series.Source</option> }
+                </select></label>
+                <label>@L["CryptoWindow"] <select disabled="@State.Busy" @bind="window">
+                    @foreach (var value in Enum.GetValues<CryptoWindow>()) { <option value="@value">@L[$"CryptoWindow{value}"]</option> }
+                </select></label>
+                <label>@L["CryptoFrom"] <input type="date" min="2009-01-03" max="@LastClosed" disabled="@State.Busy" @bind="from" /></label>
+                <label>@L["CryptoThrough"] <input type="date" min="2009-01-03" max="@LastClosed" disabled="@State.Busy" @bind="through" /></label>
+            </div>
+            <button type="button" class="primary" disabled="@(State.Busy || window != CryptoWindow.Exploration && (from == null || through == null))" @onclick="Replay">@L["CryptoRunReplay"]</button>
+        }
+        @if (catalog.Runs.Length > 0)
+        {
+            <hr />
+            <div class="filters">
+                <label>@L["CryptoSavedRuns"] <select disabled="@State.Busy" @bind="savedId">
+                    <option value="">@L["CryptoChooseRun"]</option>
+                    @foreach (var previous in catalog.Runs)
+                    {
+                        <option value="@previous.Id">@previous.Request.Series.Symbol · @previous.Request.Series.Source · @L[$"CryptoWindow{previous.Request.Window}"] · @Date(previous.Request.From) – @Date(previous.Request.Through) · r@previous.DataRevision</option>
+                    }
+                </select></label>
+                <button type="button" disabled="@(State.Busy || savedId == null)" @onclick="OpenRun">@L["CryptoOpenRun"]</button>
+            </div>
+        }
+    </section>
+    @if (run is { } result) { <CryptoReplayPanel @key="result.Info.Id" Run="result" /> }
+}
+
+@code {
+    private bool loaded;
+    private bool initialLoading = true;
+    private CryptoCatalog? catalog;
+    private int seriesIndex;
+    private CryptoPair pair;
+    private CryptoWindow window;
+    private DateOnly? from, through;
+    private Guid? savedId;
+    private CryptoRun? run;
+    private CryptoImportDraft? draft;
+    private IBrowserFile? file;
+    private string sourceName = "";
+    private static string LastClosed => Date(DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-1));
+    private static string Date(DateOnly? day) => day?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "—";
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { await ReadCatalog(); }
+        catch (Exception) { /* Offer a retry with the standard error handler. */ }
+        finally { initialLoading = false; }
+    }
+    private async Task ReadCatalog()
+    {
+        var selected = catalog?.Series.ElementAtOrDefault(seriesIndex);
+        catalog = await Crypto.CatalogAsync();
+        seriesIndex = catalog != null && selected != null ? Math.Max(0, Array.IndexOf(catalog.Series, selected)) : 0;
+        loaded = true;
+    }
+    private Task Load() => State.RunAsync(ReadCatalog);
+    private void ClearDraft() => draft = null;
+    private void ChooseFile(InputFileChangeEventArgs args) { file = args.File; ClearDraft(); }
+    private async Task Review()
+    {
+        ClearDraft();
+        if (file is not { } current) return;
+        await State.RunAsync(async () =>
+        {
+            if (current.Size > CryptoCsv.MaximumBytes) throw new InvalidDataException(L["CryptoCsvInvalid"]);
+            await using var stream = current.OpenReadStream(CryptoCsv.MaximumBytes);
+            draft = await Crypto.ReviewAsync(new(sourceName, pair), stream, CancellationToken.None);
+        });
+    }
+
+    private async Task Import()
+    {
+        if (draft is not { } pending) return;
+        ClearDraft();
+        await State.RunAsync(async () =>
+        {
+            var imported = await Crypto.ImportAsync(pending.Id);
+            await ReadCatalog();
+            if (catalog != null) seriesIndex = Math.Max(0, Array.IndexOf(catalog.Series, pending.Review.Series));
+            State.Message = L["CryptoImported", imported];
+        });
+    }
+
+    private async Task Replay()
+    {
+        if (catalog == null || seriesIndex >= catalog.Series.Length) return;
+        await State.RunAsync(async () =>
+        {
+            run = await Crypto.RunAsync(new(catalog.Series[seriesIndex], window, from, through));
+            savedId = run.Info.Id;
+            await ReadCatalog();
+        });
+    }
+
+    private async Task OpenRun()
+    {
+        if (savedId is { } id) await State.RunAsync(async () => run = await Crypto.ReadRunAsync(id));
+    }
+}

@@ -1964,4 +1964,147 @@ Bedragen, bankteksten, saldi, aflossingen en importgeschiedenis blijven behouden
   <data name="EnergyPriceFailed" xml:space="preserve"><value>De prijsbron is niet bereikbaar of gaf geen bruikbare reactie. Opgeslagen prijzen blijven beschikbaar.</value></data>
   <data name="EnergySaved" xml:space="preserve"><value>Energiegegevens opgeslagen.</value></data>
   <data name="EnergyLoadFailed" xml:space="preserve"><value>De energiegegevens konden niet worden geladen.</value></data>
+  <data name="SettingsTitle" xml:space="preserve"><value>Instellingen</value></data>
+  <data name="CryptoTitle" xml:space="preserve"><value>Cryptomonitor</value></data>
+  <data name="CryptoSettingHelp" xml:space="preserve"><value>Analyseer historische BTC/USD- en ETH/USD-spotkoersen. Handmatige CSV-import werkt offline. Als u de monitor uitschakelt, stopt ook de automatische import; koersen en herhalingen blijven bewaard. De monitor stuurt geen meldingen.</value></data>
+  <data name="CryptoEnable" xml:space="preserve"><value>Cryptomonitor inschakelen</value></data>
+  <data name="CryptoSettingSaved" xml:space="preserve"><value>Instelling voor de cryptomonitor opgeslagen.</value></data>
+  <data name="CryptoOpen" xml:space="preserve"><value>Cryptomonitor openen</value></data>
+  <data name="CryptoDisabled" xml:space="preserve"><value>De cryptomonitor staat uit. Zet hem aan bij Instellingen.</value></data>
+  <data name="CryptoIntro" xml:space="preserve"><value>Bekijk mogelijke omkeringen over meerdere weken op basis van geïmporteerde koersen. Dit zijn historische waarnemingen, geen live meldingen, handelsorders of rendementsvoorspellingen.</value></data>
+  <data name="CryptoImport" xml:space="preserve"><value>Spotdagkoersen in USD importeren</value></data>
+  <data name="CryptoCsvHelp" xml:space="preserve"><value>Gebruik een kommagescheiden UTF-8-CSV (maximaal 2 MiB) met deze kolommen. Gebruik JJJJ-MM-DD voor de dag die om 00:00 UTC begint, een decimale punt en maximaal 8 decimalen. Laat ontbrekend volume leeg, gebruik daarvoor geen nul.</value></data>
+  <data name="CryptoProvenance" xml:space="preserve"><value>Gebruik één bron of beurs en één paar per bestand. Controleer of het om USD-spotkoersen gaat, niet om stablecoins of derivaten. Het bestand zelf identificeert de markt niet.</value></data>
+  <data name="CryptoSource" xml:space="preserve"><value>Naamcode van bron of beurs</value></data>
+  <data name="CryptoPair" xml:space="preserve"><value>Paar</value></data>
+  <data name="CryptoReview" xml:space="preserve"><value>CSV controleren</value></data>
+  <data name="CryptoCsvInvalid" xml:space="preserve"><value>De CSV kon niet worden gelezen. Controleer het formaat, de kolommen en de limiet van 2 MiB of 25.000 regels.</value></data>
+  <data name="CryptoSourceInvalid" xml:space="preserve"><value>Gebruik 1–60 tekens voor de broncode: begin met een letter of cijfer en gebruik alleen A–Z, 0–9, punten, koppeltekens of underscores.</value></data>
+  <data name="CryptoReviewExpired" xml:space="preserve"><value>Deze importcontrole is verlopen. Controleer de CSV opnieuw.</value></data>
+  <data name="CryptoImportCount" xml:space="preserve"><value>{0} nieuwe afgesloten dagkoersen klaar voor import.</value></data>
+  <data name="CryptoCoverage" xml:space="preserve"><value>Na import: {0} dagkoersen, van {1} t/m {2} (laatste bruikbare UTC-dag).</value></data>
+  <data name="CryptoGapCount" xml:space="preserve"><value>Gaten in de reeks: {0}</value></data>
+  <data name="CryptoFirst50" xml:space="preserve"><value>De eerste 50 worden getoond; de tellingen bevatten alle resultaten.</value></data>
+  <data name="CryptoIssueInvalid" xml:space="preserve"><value>Ongeldige regels</value></data>
+  <data name="CryptoIssueUnfinished" xml:space="preserve"><value>Niet-afgesloten of toekomstige UTC-dagen</value></data>
+  <data name="CryptoIssueDuplicate" xml:space="preserve"><value>Identieke dubbels overgeslagen</value></data>
+  <data name="CryptoIssueFileConflict" xml:space="preserve"><value>Tegenstrijdige waarden in bestand; dag uitgesloten</value></data>
+  <data name="CryptoIssueStoredConflict" xml:space="preserve"><value>Anders dan opgeslagen; opgeslagen koers behouden</value></data>
+  <data name="CryptoRowDetails" xml:space="preserve"><value>Overgeslagen regels bekijken</value></data>
+  <data name="CryptoRow" xml:space="preserve"><value>Regel {0} ({1})</value></data>
+  <data name="CryptoImportValid" xml:space="preserve"><value>Nieuwe geldige koersen importeren</value></data>
+  <data name="CryptoImported" xml:space="preserve"><value>{0} nieuwe dagkoersen geïmporteerd.</value></data>
+  <data name="CryptoReplay" xml:space="preserve"><value>Historische herhaling</value></data>
+  <data name="CryptoWindowHelp" xml:space="preserve"><value>Gebruik oudere gegevens voor verkenning en latere, niet-overlappende periodes om vooruit te testen. Houd de nieuwste periode apart voor één eindtest. Uitkomsten na de einddatum tellen niet mee. Eerdere koersen dienen als aanloop.</value></data>
+  <data name="CryptoNoSeries" xml:space="preserve"><value>Importeer eerst een CSV om een historische herhaling uit te voeren.</value></data>
+  <data name="CryptoSeries" xml:space="preserve"><value>Koersreeks</value></data>
+  <data name="CryptoWindow" xml:space="preserve"><value>Evaluatieperiode</value></data>
+  <data name="CryptoWindowExploration" xml:space="preserve"><value>Verkenning</value></data>
+  <data name="CryptoWindowForwardTest" xml:space="preserve"><value>Vooruit testen</value></data>
+  <data name="CryptoWindowHoldout" xml:space="preserve"><value>Afzonderlijke eindtest</value></data>
+  <data name="CryptoFrom" xml:space="preserve"><value>Vanaf (UTC)</value></data>
+  <data name="CryptoThrough" xml:space="preserve"><value>T/m (UTC)</value></data>
+  <data name="CryptoWindowInvalid" xml:space="preserve"><value>Kies een geldig bereik met geïmporteerde, afgesloten koersdagen. Voor testen zijn beide datums nodig.</value></data>
+  <data name="CryptoRunReplay" xml:space="preserve"><value>Herhaling uitvoeren</value></data>
+  <data name="CryptoSavedRuns" xml:space="preserve"><value>Bewaarde herhalingen</value></data>
+  <data name="CryptoChooseRun" xml:space="preserve"><value>Kies een herhaling</value></data>
+  <data name="CryptoOpenRun" xml:space="preserve"><value>Herhaling openen</value></data>
+  <data name="CryptoHistoricalResults" xml:space="preserve"><value>Historische signalen</value></data>
+  <data name="CryptoRunMeta" xml:space="preserve"><value>Regels v{0} · datarevisie {1} · {2} beoordeelbare dagen</value></data>
+  <data name="CryptoWarmupMissing" xml:space="preserve"><value>Geen beoordeelbare dagen. Beide strategieën hebben {0} volledige aaneengesloten weken en {1} voorafgaande dagen zonder gaten nodig.</value></data>
+  <data name="CryptoFilterSignals" xml:space="preserve"><value>Signalen tonen</value></data>
+  <data name="CryptoFilterReversals" xml:space="preserve"><value>Alle omkeersignalen</value></data>
+  <data name="CryptoFilterActive" xml:space="preserve"><value>Vroegsignalen nog open aan het einde</value></data>
+  <data name="CryptoFilterConfirmed" xml:space="preserve"><value>Bevestigde omkeersignalen</value></data>
+  <data name="CryptoFilterBaseline" xml:space="preserve"><value>Signalen van basisregel</value></data>
+  <data name="CryptoNoSignals" xml:space="preserve"><value>Geen historische signalen in deze weergave.</value></data>
+  <data name="CryptoSignalList" xml:space="preserve"><value>Lijst met historische signalen</value></data>
+  <data name="CryptoDirection" xml:space="preserve"><value>Richting</value></data>
+  <data name="CryptoDirectionBottom" xml:space="preserve"><value>Mogelijke bodem</value></data>
+  <data name="CryptoDirectionTop" xml:space="preserve"><value>Mogelijke top</value></data>
+  <data name="CryptoStageSetup" xml:space="preserve"><value>Vroegsignaal op volglijst</value></data>
+  <data name="CryptoStageConfirmed" xml:space="preserve"><value>Technisch bevestigd</value></data>
+  <data name="CryptoStageInvalidated" xml:space="preserve"><value>Ongeldig geworden</value></data>
+  <data name="CryptoStageExpired" xml:space="preserve"><value>Verlopen</value></data>
+  <data name="CryptoStageDataGap" xml:space="preserve"><value>Afgesloten door ontbrekende gegevens</value></data>
+  <data name="CryptoMixed" xml:space="preserve"><value>Gemengde aanwijzingen</value></data>
+  <data name="CryptoClose" xml:space="preserve"><value>Slot (USD)</value></data>
+  <data name="CryptoTrigger" xml:space="preserve"><value>Bevestigingsniveau (USD)</value></data>
+  <data name="CryptoSignalDetails" xml:space="preserve"><value>Details</value></data>
+  <data name="CryptoDetailsFor" xml:space="preserve"><value>Details: {0}, {1}, {2}</value></data>
+  <data name="CryptoPrevious" xml:space="preserve"><value>Vorige</value></data>
+  <data name="CryptoNext" xml:space="preserve"><value>Volgende</value></data>
+  <data name="CryptoPage" xml:space="preserve"><value>Pagina {0} van {1}</value></data>
+  <data name="CryptoDetailClose" xml:space="preserve"><value>Dagslot: {0}</value></data>
+  <data name="CryptoKnownAt" xml:space="preserve"><value>Bekend bij het dagslot: {0} om 00:00 UTC.</value></data>
+  <data name="CryptoSetupDates" xml:space="preserve"><value>Vroegsignaal op {0}; geldig t/m {1}, tenzij het eerder ongeldig wordt.</value></data>
+  <data name="CryptoZone" xml:space="preserve"><value>Zone bij vroegsignaal: {0} tot {1}.</value></data>
+  <data name="CryptoInvalidBelow" xml:space="preserve"><value>Ongeldig na een dagslot onder {0} of een gat in de gegevens.</value></data>
+  <data name="CryptoInvalidAbove" xml:space="preserve"><value>Ongeldig na een dagslot boven {0} of een gat in de gegevens.</value></data>
+  <data name="CryptoTriggerAbove" xml:space="preserve"><value>Bevestiging bij een dagslot boven {0}.</value></data>
+  <data name="CryptoTriggerBelow" xml:space="preserve"><value>Bevestiging bij een dagslot onder {0}.</value></data>
+  <data name="CryptoNoTrigger" xml:space="preserve"><value>Bij het vroegsignaal was er geen duidelijk bevestigingsniveau; het blijft op de volglijst tot het vervalt.</value></data>
+  <data name="CryptoEvidence" xml:space="preserve"><value>Op die dag bekende aanwijzingen</value></data>
+  <data name="CryptoSideSupports" xml:space="preserve"><value>ondersteunt</value></data>
+  <data name="CryptoSideOpposes" xml:space="preserve"><value>spreekt tegen</value></data>
+  <data name="CryptoSideNeutral" xml:space="preserve"><value>neutraal</value></data>
+  <data name="CryptoSideUnknown" xml:space="preserve"><value>onbekend</value></data>
+  <data name="CryptoEvidenceWeeklyMove" xml:space="preserve"><value>Voorafgaande beweging over meerdere weken</value></data>
+  <data name="CryptoEvidenceZoneTest" xml:space="preserve"><value>Steunzone getest of heroverd</value></data>
+  <data name="CryptoEvidenceFailedHigh" xml:space="preserve"><value>Mislukte uitbraak bij weerstand</value></data>
+  <data name="CryptoEvidenceDailyBreak" xml:space="preserve"><value>Dagslot passeerde het bevestigingsniveau</value></data>
+  <data name="CryptoEvidenceRangeBreak" xml:space="preserve"><value>Dagslot brak uit het voorgaande bereik</value></data>
+  <data name="CryptoEvidenceMomentum" xml:space="preserve"><value>Momentum over 7 dagen</value></data>
+  <data name="CryptoEvidenceVolume" xml:space="preserve"><value>Volume t.o.v. de voorgaande 14 dagen op deze beurs</value></data>
+  <data name="CryptoEvidenceVolatility" xml:space="preserve"><value>Dagbereik t.o.v. de voorgaande 14 dagen</value></data>
+  <data name="CryptoEvidenceMonthlyMove" xml:space="preserve"><value>Verandering tussen afgesloten maandsloten</value></data>
+  <data name="CryptoEvidenceRelativeStrength" xml:space="preserve"><value>7-daags ETH-rendement min het BTC-rendement op dezelfde dagen en beurs</value></data>
+  <data name="CryptoReasonInvalidated" xml:space="preserve"><value>Het dagslot passeerde het niveau waarop het signaal ongeldig wordt.</value></data>
+  <data name="CryptoReasonExpired" xml:space="preserve"><value>Het vroegsignaal werd niet bevestigd vóór de vervaldatum.</value></data>
+  <data name="CryptoReasonDataGap" xml:space="preserve"><value>Een ontbrekende dagkoers onderbrak het vroegsignaal.</value></data>
+  <data name="CryptoOutcome" xml:space="preserve"><value>Uitkomsten vanaf het dagslot van het signaal</value></data>
+  <data name="CryptoWeeks" xml:space="preserve"><value>{0} weken</value></data>
+  <data name="CryptoOutcomeValues" xml:space="preserve"><value>Rendement in signaalrichting {0}; grootste ongunstige beweging {1}.</value></data>
+  <data name="CryptoOutcomeAwaitingCandles" xml:space="preserve"><value>Wacht op meer geïmporteerde dagkoersen</value></data>
+  <data name="CryptoOutcomeMissingData" xml:space="preserve"><value>Niet beschikbaar: dagkoersen ontbreken</value></data>
+  <data name="CryptoOutcomeOutsideWindow" xml:space="preserve"><value>Niet beschikbaar: eindigt buiten de evaluatieperiode</value></data>
+  <data name="CryptoChartTitle" xml:space="preserve"><value>Historische dagsloten en signaalmarkeringen in USD</value></data>
+  <data name="CryptoChartRange" xml:space="preserve"><value>{0} – {1} (UTC) · Slotkoersen: {2} – {3}.</value></data>
+  <data name="CryptoChartHelp" xml:space="preserve"><value>Bij ontbrekende koersen is de lijn onderbroken. Groen markeert mogelijke bodems, rood mogelijke toppen. Gevulde markeringen zijn bevestigingen. De tabel toont de precieze waarden.</value></data>
+  <data name="CryptoComparison" xml:space="preserve"><value>Vergelijk met de eenvoudige basisregel</value></data>
+  <data name="CryptoComparisonHelp" xml:space="preserve"><value>De basisregel markeert een dagslot buiten het bereik van de vorige {0} dagen, op dezelfde beoordeelbare dagen. Een prijsdaling telt mee in het voordeel van een topsignaal. Het dagslot is een referentie, geen uitvoeringsprijs.</value></data>
+  <data name="CryptoSummaryPeriod" xml:space="preserve"><value>Samenvatten per signaaljaar</value></data>
+  <data name="CryptoWholeWindow" xml:space="preserve"><value>Volledige evaluatieperiode</value></data>
+  <data name="CryptoComparisonCaption" xml:space="preserve"><value>Alleen bevestigde signalen. Onvolledige uitkomsten tellen niet mee voor het rendement of de ongunstige beweging.</value></data>
+  <data name="CryptoStrategy" xml:space="preserve"><value>Regels</value></data>
+  <data name="CryptoStrategyReversal" xml:space="preserve"><value>Omkeermonitor</value></data>
+  <data name="CryptoStrategyBaseline" xml:space="preserve"><value>Basisregel voor koersbereik</value></data>
+  <data name="CryptoHorizon" xml:space="preserve"><value>Horizon</value></data>
+  <data name="CryptoAlertCount" xml:space="preserve"><value>Signalen</value></data>
+  <data name="CryptoCompleteCount" xml:space="preserve"><value>Volledige uitkomsten</value></data>
+  <data name="CryptoMeanReturn" xml:space="preserve"><value>Gemiddeld rendement in signaalrichting</value></data>
+  <data name="CryptoWorstAdverse" xml:space="preserve"><value>Grootste ongunstige beweging</value></data>
+  <data name="CryptoSparse" xml:space="preserve"><value>Beperkt bewijs: minstens één groep heeft minder dan tien volledige uitkomsten na {0} weken, of de signalen vallen in minder dan drie kalenderjaren.</value></data>
+  <data name="CryptoEvaluationLimits" xml:space="preserve"><value>Vergelijk eerst de signaalaantallen voordat je rendementen beoordeelt. Controleer meerdere verschillende marktperiodes; één jaar kan de uitkomst domineren. Overlappende signalen en gecorreleerde munten zijn geen onafhankelijk bewijs.</value></data>
+  <data name="CryptoSyncTitle" xml:space="preserve"><value>Automatische crypto-import</value></data>
+  <data name="CryptoSyncEnable" xml:space="preserve"><value>Automatische crypto-import inschakelen</value></data>
+  <data name="CryptoSyncHelp" xml:space="preserve"><value>Haal één keer lange historie op bij Bitstamp en werk een aparte Kraken-reeks dagelijks bij vanaf 00:15 UTC. De app gebruikt openbare USD-spotkoersen en verstuurt geen API-sleutel of huishoudgegevens.</value></data>
+  <data name="CryptoSyncRequiresMonitor" xml:space="preserve"><value>Schakel eerst de cryptomonitor in.</value></data>
+  <data name="CryptoSyncSettingSaved" xml:space="preserve"><value>Instelling voor automatische crypto-import opgeslagen.</value></data>
+  <data name="CryptoSyncPaused" xml:space="preserve"><value>Automatische import staat uit. De tabel toont de laatst bekende toestand.</value></data>
+  <data name="CryptoSyncStatusCaption" xml:space="preserve"><value>Status van automatische import per beurs en paar (UTC)</value></data>
+  <data name="CryptoSyncLatest" xml:space="preserve"><value>Laatste geïmporteerde dag</value></data>
+  <data name="CryptoSyncLastSuccess" xml:space="preserve"><value>Laatste geslaagde import</value></data>
+  <data name="CryptoSyncNext" xml:space="preserve"><value>Volgende geplande controle</value></data>
+  <data name="CryptoSyncStatusPending" xml:space="preserve"><value>Wacht op de eerste import</value></data>
+  <data name="CryptoSyncStatusCurrent" xml:space="preserve"><value>Compleet t/m de beoogde dag</value></data>
+  <data name="CryptoSyncStatusIncomplete" xml:space="preserve"><value>Onvolledig; probeert het opnieuw</value></data>
+  <data name="CryptoSyncStatusOutsideKrakenHistory" xml:space="preserve"><value>Recente dagen compleet; ouder gat blijft</value></data>
+  <data name="CryptoSyncStatusRateLimited" xml:space="preserve"><value>Limiet van de bron bereikt; wacht met opnieuw proberen</value></data>
+  <data name="CryptoSyncStatusUnavailable" xml:space="preserve"><value>Bron niet beschikbaar; probeert het opnieuw</value></data>
+  <data name="CryptoSyncStatusInvalidResponse" xml:space="preserve"><value>Koersgegevens afgekeurd; probeert het opnieuw</value></data>
+  <data name="CryptoSyncMissing" xml:space="preserve"><value>{0} ontbrekende dagen t/m {1}</value></data>
+  <data name="CryptoSyncBeyond" xml:space="preserve"><value>{0} oudere dagen vallen buiten het bereik van de Kraken-API.</value></data>
+  <data name="CryptoSyncReloadStatus" xml:space="preserve"><value>Importstatus vernieuwen</value></data>
+  <data name="CryptoReloadSeries" xml:space="preserve"><value>Koersreeksen vernieuwen</value></data>
 </root>

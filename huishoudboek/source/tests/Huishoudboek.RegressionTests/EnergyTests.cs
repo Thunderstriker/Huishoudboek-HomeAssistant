@@ -11,7 +11,7 @@ using Microsoft.Data.Sqlite;
 
 internal static class EnergyTests
 {
-    private const string RemoveSchema24RatesAndPeaks = "DROP TABLE EnergySurchargeRates; DROP TABLE EnergyMonthlyPeak;";
+    private const string RemoveSchema24RatesAndPeaks = CryptoTests.RemoveSchema25Tables + "DROP TABLE EnergySurchargeRates; DROP TABLE EnergyMonthlyPeak;";
     internal const string RemoveSchema23Charges = RemoveSchema24RatesAndPeaks + "DROP TABLE EnergyMonthlyCharge;";
     internal const string RemoveSchema20Tables = RemoveSchema23Charges + "DROP TABLE EnergyContract; DROP TABLE EnergyTariff; DROP TABLE EnergyIndexValue; DROP TABLE EnergyReading; DROP TABLE EnergyMarketPrice; DROP TABLE energy_tariff_documents;";
     internal const string RemoveSchema22Resolution = "DROP INDEX ix_energy_reading_slot; ALTER TABLE EnergyReading DROP COLUMN Resolution; " +
@@ -511,7 +511,7 @@ internal static class EnergyTests
             Sql(path, RemoveSchema24RatesAndPeaks + "PRAGMA user_version=23;");
             using var coordinator = new AdministrationCoordinator(directory, claim: true, allowUpgrade: true);
             var store = new SqliteHouseholdStore(path, allowCreate: false);
-            var old = Directory.GetFiles(directory, "*.voor-versie-24-*.db").Single();
+            var old = Directory.GetFiles(directory, $"*.voor-versie-{SqliteHouseholdStore.SchemaVersion}-*.db").Single();
             var view = coordinator.ReadEnergy(c.Id, November, November.AddMonths(1));
             Equal(manual, view.Settings.MonthlyCharges.Single());
             var rate = new EnergySurchargeRates { Ean = Ean, From = November, Through = November.AddMonths(1), SupplierPerKwh = .0156m, Source = "Synthetic" };

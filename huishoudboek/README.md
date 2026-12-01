@@ -13,6 +13,11 @@ beleggingen bewaren ook hun handelsvaluta. Optionele koersaanvragen vereisen int
   betaalde sleutel. Dagelijks als standaard, met gedeelde blijvende API-budgetten.
   Portefeuilleschattingen blijven apart van bankboekingen en handmatige waarderingen.
   Zie [Beleggingen en Alpha Vantage](DOCS.md#beleggingen-en-alpha-vantage).
+- **Cryptomonitor:** optioneel via **Meer → Instellingen**. Importeer historische
+  BTC/USD- of ETH/USD-spotdagkoersen en beoordeel mogelijke toppen en bodems naast
+  een eenvoudige basisregel. CSV werkt offline; optionele automatische import
+  houdt de Bitstamp-historie en dagelijkse Kraken-koersen gescheiden. Geen meldingen.
+  Zie [Cryptomonitor](DOCS.md#cryptomonitor-historische-analyse).
 - **Dashboard:** financiële momentopname met een centraal maandresultaat, compacte
   rekeningsaldi van vandaag en één gerichte volgende stap. Uitgaven staan in leesbare
   categoriebalken naast de komende betalingen; budgetten en recente boekingen volgen eronder.
