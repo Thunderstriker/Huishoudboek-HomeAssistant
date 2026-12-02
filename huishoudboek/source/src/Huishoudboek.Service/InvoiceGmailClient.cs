@@ -57,17 +57,23 @@ internal sealed class InvoiceGmailClient(HttpClient http)
         var list = await GetAsync<JsonElement>("labels", access, 256 * 1024, token);
         if (list.TryGetProperty("labels", out var labels))
         {
-            var existing = labels.Deserialize<GmailLabel[]>(Json)?.FirstOrDefault(l => l.Type == "user" && l.Name == label);
+            var existing = labels.Deserialize<GmailLabel[]>(Json)?.FirstOrDefault(l => l.Type == "user" &&
+                string.Equals(l.Name, label, StringComparison.OrdinalIgnoreCase));
             if (existing != null) return existing.Id;
         }
         return (await PostAsync<GmailLabel>("labels", access, new { name = label }, 32768, token)).Id;
     }
 
-    public Task<JsonElement> ModifyAsync(string access, string message, string? add, bool markRead, CancellationToken token) =>
-        PostAsync<JsonElement>("messages/" + Uri.EscapeDataString(message) + "/modify", access, new
+    public async Task ModifyAsync(string access, string message, string? add, bool markRead, CancellationToken token)
+    {
+        var updated = await PostAsync<GmailMessage>("messages/" + Uri.EscapeDataString(message) + "/modify?fields=id,labelIds", access, new
         {
             addLabelIds = add == null ? Array.Empty<string>() : [add], removeLabelIds = markRead ? new[] { "UNREAD" } : []
         }, 65536, token);
+        if (updated.Id != message || add != null && updated.LabelIds?.Contains(add) != true ||
+            markRead && updated.LabelIds?.Contains("UNREAD") == true)
+            throw new InvalidDataException("Gmail heeft de wijziging van het bericht niet bevestigd.");
+    }
 
     private async Task<T> GetAsync<T>(string path, string access, int max, CancellationToken token)
     {

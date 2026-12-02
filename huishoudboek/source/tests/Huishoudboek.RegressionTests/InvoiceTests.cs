@@ -133,6 +133,19 @@ internal static class InvoiceTests
             Equal(tx.Id, PayableInvoices.BankMatches([bill], household).Confirmed[bill.Id]);
             var ambiguous = PayableInvoices.BankMatches([bill, bill with { Id = Guid.NewGuid() }], household);
             Equal(0, ambiguous.Confirmed.Count); Equal(2, ambiguous.Ambiguous.Count);
+            var linked = PayableInvoices.BankMatches([bill, bill with { Id = Guid.NewGuid(), BankTransactionId = tx.Id, Reference = "" }], household);
+            Equal(tx.Id, linked.Confirmed.Single().Value); Equal(false, linked.Confirmed.ContainsKey(bill.Id));
+        });
+        yield return ("Invoice amount entry preserves cents with a comma or period and rejects extra precision", () =>
+        {
+            var draft = InvoiceDraft.Empty();
+            draft.Amount.Text = "2,96";
+            Equal(2.96m, draft.ToInvoice().Amount);
+            draft.Amount.Text = "2.96";
+            Equal(2.96m, draft.ToInvoice().Amount);
+            draft.Amount.Text = "2,964";
+            Equal(false, draft.Amount.IsValid);
+            Equal(0m, draft.ToInvoice().Amount);
         });
         yield return ("Invoice menu uses the configured warning window and prioritizes unpaid invoices due today or earlier", () =>
         {
@@ -199,6 +212,7 @@ internal static class InvoiceTests
         fixture.Messages.Add("read", (CreateMail(signer, "A-100", Forwarder), false));
         fixture.Messages.Add("repeat", (CreateMail(signer, "A-100", Forwarder), true));
         fixture.Messages.Add("new", (CreateMail(signer, "A-101", Forwarder), true));
+        fixture.MissingRawLabels = "new";
         fixture.Messages.Add("untrusted", (CreateMail(signer, "A-102", "other@example.test"), true));
         fixture.Messages.Add("spoofed", (CreateMail(null, "A-103", Forwarder), true));
         fixture.Messages.Add("general", (CreateMail(signer, "G-1", Forwarder, "unknown@example.net", $"""
@@ -257,6 +271,7 @@ internal static class InvoiceTests
             });
             var pending = state.Messages.Single(m => m.MessageId == "untrusted");
             await administration.SaveAsync(generation, [pending.Proposals.Single().Invoice with { DueDate = null }], pending.Mailbox, pending.MessageId, false);
+            Equal(false, fixture.Messages["untrusted"].Unread);
             Equal(true, await administration.MarkViewedAsync(shown));
             Equal(false, await administration.MarkViewedAsync(shown));
             var latest = await administration.ReadAsync();
@@ -287,6 +302,52 @@ internal static class InvoiceTests
             var count = fixture.Modifications.Count;
             await gmail.RunAsync(true, CancellationToken.None);
             Equal(count, fixture.Modifications.Count);
+
+            var reminders = new InvoiceReminders(writer, home, http);
+            var sessions = new WebsiteSessions(new() { Enabled = true }, new() { DataDirectory = directory, EditorToken = "test-editor", ReaderToken = "test-reader" });
+            var administration = new InvoiceAdministration(writer, recognition, gmail, reminders, new TestAuth(sessions.Create(false)), sessions);
+            var overview = await administration.ReadAsync();
+            var bill = overview.Data.Invoices.Single(i => i.Number == "A-102");
+            var owner = new Owner { Name = "Testgebruiker" };
+            var account = new Account { Name = "Testrekening", OwnerIds = [owner.Id], OpeningDate = new(2026, 1, 1) };
+            var batch = new ImportBatch { AccountId = account.Id, FileName = "synthetic.csv" };
+            var payment = new Transaction { Description = "Betaling A-102", Amount = -13.40m, Date = new(2026, 12, 1), AccountId = account.Id, ImportBatchId = batch.Id };
+            writer.Update(writer.Read().Revision, data =>
+            {
+                data.Owners.Add(owner);
+                data.Accounts.Add(account);
+                data.ImportBatches.Add(batch);
+                data.Transactions.Add(payment);
+            });
+            var generation = overview.Generation;
+            await administration.LinkBankPaymentAsync(generation, bill, payment.Id);
+            overview = await administration.ReadAsync();
+            Equal(payment.Id, overview.Bank.Confirmed[bill.Id]);
+            Equal(payment.Date, overview.Data.Invoices.Single(i => i.Id == bill.Id).PaidOn);
+            Equal("Paid", overview.Data.Messages.Single(m => m.MessageId == "untrusted").PaidLabelApplied);
+
+            var first = overview.Data.Invoices.Single(i => i.Number == "A-100");
+            var second = overview.Data.Invoices.Single(i => i.Number == "A-101");
+            await administration.DeletePaidAsync(generation, first.Id);
+            overview = await administration.ReadAsync();
+            Equal(second.Id, overview.Data.Messages.Single(m => m.MessageId == "new").InvoiceIds.Single());
+
+            count = fixture.Modifications.Count;
+            await administration.DeletePaidAsync(generation, bill.Id);
+            overview = await administration.ReadAsync();
+            Equal(false, overview.Data.Invoices.Any(i => i.Id == bill.Id));
+            Equal(payment, writer.Read().Data.Transactions.Single());
+            var toReview = overview.Data.Messages.Single(m => m.MessageId == "untrusted");
+            Equal(false, toReview.Registered);
+            Equal(0, toReview.InvoiceIds.Count);
+            Equal(count, fixture.Modifications.Count);
+            var retry = toReview.Proposals.Single().Invoice;
+            Equal<DateOnly?>(null, retry.PaidOn);
+            Equal<Guid?>(null, retry.BankTransactionId);
+            await administration.SaveAsync(generation, [retry], toReview.Mailbox, toReview.MessageId, false);
+            Equal(("untrusted", false, true), fixture.Modifications.Last());
+            await administration.MarkPaidAsync(generation, retry.Id);
+            Equal(("untrusted", true, false), fixture.Modifications.Last());
         }
     }
 
@@ -413,6 +474,7 @@ internal static class InvoiceTests
         public Dictionary<string, (string Raw, bool Unread)> Messages { get; } = [];
         public List<(string Id, bool Paid, bool Read)> Modifications { get; } = [];
         public bool FailPaid { get; set; }
+        public string? MissingRawLabels { get; set; }
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
         {
             var uri = request.RequestUri!;
@@ -421,16 +483,23 @@ internal static class InvoiceTests
             var path = uri.AbsolutePath.Split('/');
             if (path[^1] == "profile") return Reply(new { emailAddress = GmailAddress });
             if (path[^1] == "messages") return Reply(new { messages = Messages.Keys.Select(id => new { id }) });
-            if (path[^1] == "labels") return Reply(new { labels = new[] { new { id = "label-paid", name = "Paid", type = "user" } } });
+            if (path[^1] == "labels") return Reply(new { labels = new[] { new { id = "label-paid", name = "paid", type = "user" } } });
             if (path[^1] == "modify")
             {
                 using var payload = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(token));
                 var paid = payload.RootElement.GetProperty("addLabelIds").EnumerateArray().Any(v => v.GetString() == "label-paid");
                 var read = payload.RootElement.GetProperty("removeLabelIds").EnumerateArray().Any(v => v.GetString() == "UNREAD");
                 Modifications.Add((path[^2], paid, read));
-                return paid && FailPaid ? new(HttpStatusCode.ServiceUnavailable) : Reply(new { id = path[^2] });
+                if (paid && FailPaid) return new(HttpStatusCode.ServiceUnavailable);
+                var previous = Messages[path[^2]];
+                Messages[path[^2]] = (previous.Raw, previous.Unread && !read);
+                var labels = new List<string> { "INBOX" };
+                if (paid) labels.Add("label-paid");
+                if (Messages[path[^2]].Unread) labels.Add("UNREAD");
+                return Reply(new { id = path[^2], labelIds = labels });
             }
             var message = Messages[path[^1]];
+            if (path[^1] == MissingRawLabels) return Reply(new { id = path[^1], raw = message.Raw });
             return Reply(new { id = path[^1], raw = message.Raw, labelIds = message.Unread ? new[] { "INBOX", "UNREAD" } : ["INBOX"] });
         }
 

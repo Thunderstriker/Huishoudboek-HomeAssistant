@@ -55,10 +55,20 @@ internal sealed class InvoiceReminders(AdministrationCoordinator coordinator, Ho
                 if (index < 0) throw new InvalidOperationException("Alleen een open factuur kan worden gewijzigd.");
                 var current = data.Invoices[index];
                 if (previous with { IsNew = current.IsNew } != current) throw new AdministrationConflictException();
-                data.Invoices[index] = PayableInvoices.Confirm(data, invoice with { PaidOn = null, DocumentHash = previous.DocumentHash }) with
+                data.Invoices[index] = PayableInvoices.Confirm(data, invoice with { PaidOn = null, BankTransactionId = null, DocumentHash = previous.DocumentHash }) with
                 { RegisteredOn = previous.RegisteredOn, IsNew = current.IsNew };
                 return true;
             });
+        }
+        finally { _delivery.Release(); }
+    }
+
+    public async Task LinkBankPaymentAsync(Guid generation, PayableInvoice previous, Guid? transactionId)
+    {
+        await _delivery.WaitAsync();
+        try
+        {
+            if (!coordinator.LinkInvoicePayment(generation, previous, transactionId)) throw new AdministrationConflictException();
         }
         finally { _delivery.Release(); }
     }

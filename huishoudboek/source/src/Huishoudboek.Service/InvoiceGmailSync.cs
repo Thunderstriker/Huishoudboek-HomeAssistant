@@ -183,6 +183,28 @@ internal sealed class InvoiceGmailSync(AdministrationCoordinator coordinator, Re
         finally { _gate.Release(); }
     }
 
+    public async Task SyncPendingAsync(Guid generation, Func<InvoiceMailItem, bool> filter)
+    {
+        if (!host.Enabled || !await _gate.WaitAsync(0)) return;
+        try
+        {
+            var snapshot = coordinator.ReadInvoices();
+            var settings = snapshot.Data.Mail;
+            if (snapshot.Generation != generation || !settings.Enabled) return;
+            var pending = PendingUpdates(snapshot.Data, settings, filter).ToArray();
+            if (pending.Length == 0) return;
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            var connection = LoadConnection();
+            if (connection == null || connection.Mailbox != settings.Mailbox) throw new InvalidOperationException("Koppel de facturenmailbox opnieuw.");
+            var access = await client.AuthenticateAsync(connection.Credentials, settings.Mailbox, timeout.Token);
+            await ApplyUpdatesAsync(generation, settings, access, pending, timeout.Token);
+        }
+        catch (AdministrationConflictException) { }
+        catch (GmailRequestException ex) { Error = ex.Message; }
+        catch (Exception) { Error = "Gmail kon niet direct worden bijgewerkt. Huishoudboek probeert het opnieuw bij de volgende scan."; }
+        finally { _gate.Release(); }
+    }
+
     public async Task RecheckAsync(Guid generation, string mailbox, string messageId, CancellationToken token)
     {
         EnsureHomeAssistant();
@@ -216,6 +238,7 @@ internal sealed class InvoiceGmailSync(AdministrationCoordinator coordinator, Re
         catch (Exception ex) when (UnreadableMessage(ex))
         { throw new InvalidOperationException("Het bericht kon niet volledig worden gelezen. Open het origineel in Gmail."); }
         finally { _gate.Release(); }
+        await SyncPendingAsync(generation, m => m.Mailbox == mailbox && m.MessageId == messageId);
     }
 
     private async Task ScanAsync(Guid generation, InvoiceData data, string access, CancellationToken token)
@@ -255,7 +278,7 @@ internal sealed class InvoiceGmailSync(AdministrationCoordinator coordinator, Re
         using var raw = new MemoryStream(InvoiceGmailClient.Decode(result.Raw ?? ""));
         var message = await MimeMessage.LoadAsync(raw, token);
         var outer = InvoiceForwarding.OuterSender(message);
-        var unread = result.LabelIds?.Contains("UNREAD") == true;
+        var alreadyRead = result.LabelIds is { } labels && !labels.Contains("UNREAD");
         var plain = message.TextBody;
         var body = plain ?? (message.HtmlBody is { } html ? TextFromHtml(html) : "");
         var (original, text) = InvoiceForwarding.ForwardedBody(body[..Math.Min(body.Length, ReceiptTextParser.MaximumTextLength)]);
@@ -295,7 +318,7 @@ internal sealed class InvoiceGmailSync(AdministrationCoordinator coordinator, Re
             plain == null && pdfs.Length == 0 && provider == null ? "Deze e-mail bevat alleen HTML en heeft geen herkend betaalportaal. Controleer de betaalgegevens." :
             proposals.Select(PaymentReviewReason).FirstOrDefault(r => r.Length > 0) ?? "";
         var subject = new string((message.Subject ?? "Gmail-bericht").Where(c => !char.IsControl(c)).Take(180).ToArray());
-        return new(data.Mail.Mailbox, result.Id, subject, outer, original, reason, proposals, []) { ReadApplied = !unread };
+        return new(data.Mail.Mailbox, result.Id, subject, outer, original, reason, proposals, []) { ReadApplied = alreadyRead };
     }
 
     private static string TextFromHtml(string html)
@@ -378,35 +401,63 @@ internal sealed class InvoiceGmailSync(AdministrationCoordinator coordinator, Re
         return true;
     }
 
-    private async Task UpdateGmailAsync(Guid generation, InvoiceMailSettings settings, string access, CancellationToken token)
+    private Task UpdateGmailAsync(Guid generation, InvoiceMailSettings settings, string access, CancellationToken token)
     {
         var snapshot = coordinator.ReadInvoices();
         if (snapshot.Generation != generation) throw new AdministrationConflictException();
-        var paid = snapshot.Data.Invoices.Where(i => i.PaidOn != null).Select(i => i.Id).ToHashSet();
-        string? paidLabel = null;
-        foreach (var message in snapshot.Data.Messages.Where(m => m.Mailbox == settings.Mailbox && m.Registered))
+        return ApplyUpdatesAsync(generation, settings, access, PendingUpdates(snapshot.Data, settings), token);
+    }
+
+    private static IEnumerable<(InvoiceMailItem Message, bool Label)> PendingUpdates(InvoiceData data, InvoiceMailSettings settings,
+        Func<InvoiceMailItem, bool>? filter = null)
+    {
+        var paid = data.Invoices.Where(i => i.PaidOn != null).Select(i => i.Id).ToHashSet();
+        foreach (var message in data.Messages.Where(m => m.Mailbox == settings.Mailbox && m.Registered))
         {
-            var read = !message.ReadApplied;
             var label = message.PaidLabelApplied.Length == 0 && message.InvoiceIds.All(paid.Contains);
-            if (!read && !label) continue;
-            if (coordinator.ReadInvoices().Generation != generation) throw new AdministrationConflictException();
+            if ((!message.ReadApplied || label) && (filter == null || filter(message))) yield return (message, label);
+        }
+    }
+
+    private async Task ApplyUpdatesAsync(Guid generation, InvoiceMailSettings settings, string access,
+        IEnumerable<(InvoiceMailItem Message, bool Label)> pending, CancellationToken token)
+    {
+        string? paidLabel = null;
+        foreach (var (message, label) in pending)
+        {
+            var current = coordinator.ReadInvoices();
+            if (current.Generation != generation) throw new AdministrationConflictException();
+            if (!current.Data.Messages.Any(m => SameRegistration(m, message))) continue;
             try
             {
-                if (label) paidLabel ??= await client.PaidLabelAsync(access, settings.PaidLabel, token);
-                await client.ModifyAsync(access, message.MessageId, label ? paidLabel : null, read, token);
-                Change(generation, data =>
+                // A failed label lookup or creation must not prevent Gmail from being marked read.
+                if (!message.ReadApplied)
                 {
-                    var index = data.Messages.FindIndex(m => m.Mailbox == message.Mailbox && m.MessageId == message.MessageId);
-                    if (index < 0) return false;
-                    var current = data.Messages[index];
-                    data.Messages[index] = current with { ReadApplied = current.ReadApplied || read, PaidLabelApplied = label ? settings.PaidLabel : current.PaidLabelApplied };
-                    return true;
-                });
+                    await client.ModifyAsync(access, message.MessageId, null, markRead: true, token);
+                    RecordUpdate(generation, message, m => m with { ReadApplied = true });
+                }
+                if (label)
+                {
+                    paidLabel ??= await client.PaidLabelAsync(access, settings.PaidLabel, token);
+                    await client.ModifyAsync(access, message.MessageId, paidLabel, markRead: false, token);
+                    RecordUpdate(generation, message, m => m with { PaidLabelApplied = settings.PaidLabel });
+                }
             }
             catch (GmailRequestException ex) when (ex.Status is HttpStatusCode.NotFound or HttpStatusCode.Forbidden or HttpStatusCode.BadRequest)
             { Error = "Een Gmail-bericht kon niet bijgewerkt worden. De factuurstatus blijft lokaal bewaard (HTTP " + (int)ex.Status + ")."; }
         }
     }
+
+    private static bool SameRegistration(InvoiceMailItem current, InvoiceMailItem message) => current.Registered &&
+        current.Mailbox == message.Mailbox && current.MessageId == message.MessageId && current.InvoiceIds.SequenceEqual(message.InvoiceIds);
+
+    private void RecordUpdate(Guid generation, InvoiceMailItem message, Func<InvoiceMailItem, InvoiceMailItem> update) => Change(generation, data =>
+    {
+        var index = data.Messages.FindIndex(m => SameRegistration(m, message));
+        if (index < 0) return false;
+        data.Messages[index] = update(data.Messages[index]);
+        return true;
+    });
 
     private Connection? LoadConnection() => HasCredentials ? JsonSerializer.Deserialize<Connection>(File.ReadAllBytes(CredentialPath), Json) : null;
 

@@ -1,7 +1,7 @@
 <div class="form-grid">
     <label>Factuurafzender <input @bind="Draft.Issuer" maxlength="200" /></label>
     <label>Factuurnummer <input @bind="Draft.Number" maxlength="140" /></label>
-    <label>Bedrag in euro <input type="number" min="0.01" max="999999999" step="0.01" @bind="Draft.Amount" /></label>
+    <label>Bedrag in euro <input type="text" inputmode="decimal" @bind="Draft.Amount.Text" @bind:event="oninput" aria-invalid="@(!Draft.Amount.IsValid ? "true" : null)" /></label>
     <label>Factuurdatum <input type="date" @bind="Draft.InvoiceDate" /></label>
     <label>Bevestigde vervaldatum <input type="date" @bind="Draft.DueDate" /></label>
     <label>Betaalportaal

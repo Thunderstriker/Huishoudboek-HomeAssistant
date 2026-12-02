@@ -92,13 +92,15 @@ internal sealed class InvoiceAdministration(AdministrationCoordinator coordinato
         {
             var index = messageId == null ? -1 : PendingMessage(data, mailbox!, messageId);
             var ids = invoices.Select(i => Register(data, i, keepSeparate)).Distinct().ToList();
-            if (index >= 0) data.Messages[index] = data.Messages[index] with { Registered = true, Proposals = [], InvoiceIds = ids, ReviewReason = "", IsNew = false };
+            if (index >= 0) data.Messages[index] = data.Messages[index] with
+            { Registered = true, Proposals = [], InvoiceIds = ids, ReviewReason = "", IsNew = false, ReadApplied = false };
         });
+        if (messageId != null) await gmail.SyncPendingAsync(generation, m => m.Mailbox == mailbox && m.MessageId == messageId);
     }
 
     internal static Guid Register(InvoiceData data, PayableInvoice proposal, bool keepSeparate = false)
     {
-        var invoice = PayableInvoices.Confirm(data, proposal);
+        var invoice = PayableInvoices.Confirm(data, proposal with { PaidOn = null, BankTransactionId = null });
         var previous = data.Invoices.FirstOrDefault(i => i.Id == invoice.Id);
         if (previous != null) return previous.Id;
         var matches = data.Invoices.Where(i => PayableInvoices.SameIdentity(i, invoice)).ToArray();
@@ -138,6 +140,38 @@ internal sealed class InvoiceAdministration(AdministrationCoordinator coordinato
     {
         await AuthorizeAsync();
         await reminders.MarkPaidAsync(generation, id);
+        await gmail.SyncPendingAsync(generation, m => m.InvoiceIds.Contains(id));
+    }
+
+    public async Task LinkBankPaymentAsync(Guid generation, PayableInvoice previous, Guid? transactionId)
+    {
+        await AuthorizeAsync();
+        await reminders.LinkBankPaymentAsync(generation, previous, transactionId);
+        if (transactionId != null) await gmail.SyncPendingAsync(generation, m => m.InvoiceIds.Contains(previous.Id));
+    }
+
+    public async Task DeletePaidAsync(Guid generation, Guid id)
+    {
+        await AuthorizeAsync();
+        Change(generation, data =>
+        {
+            var invoice = data.Invoices.FirstOrDefault(i => i.Id == id && i.PaidOn != null)
+                ?? throw new InvalidOperationException("Alleen een betaalde factuur kan worden verwijderd.");
+            data.Invoices.Remove(invoice);
+            data.ReminderMarks.RemoveAll(m => m.InvoiceId == id);
+            for (var index = 0; index < data.Messages.Count; index++)
+            {
+                var message = data.Messages[index];
+                if (!message.InvoiceIds.Contains(id)) continue;
+                var remaining = message.InvoiceIds.Where(invoiceId => invoiceId != id).ToList();
+                data.Messages[index] = remaining.Count > 0 ? message with { InvoiceIds = remaining } : message with
+                {
+                    InvoiceIds = [], Registered = false, IsNew = true, ReadApplied = false, PaidLabelApplied = "",
+                    ReviewReason = "De gekoppelde factuur is verwijderd. Controleer het bericht om het opnieuw te registreren.",
+                    Proposals = [new(invoice with { Id = Guid.NewGuid(), PaidOn = null, BankTransactionId = null, IsNew = false }, [])]
+                };
+            }
+        });
     }
 
     public async Task SaveProviderAsync(Guid generation, InvoiceProvider provider)

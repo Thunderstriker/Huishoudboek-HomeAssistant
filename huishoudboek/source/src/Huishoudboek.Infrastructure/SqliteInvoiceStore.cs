@@ -19,7 +19,10 @@ public sealed partial class SqliteHouseholdStore
             var data = JsonSerializer.Deserialize<InvoiceData>(json) ?? throw new InvalidDataException("Factuurgegevens ontbreken.");
             var invoiceIds = data.Invoices.Select(i => i.Id).ToHashSet();
             var providerIds = data.Providers.Select(p => p.Id).ToHashSet();
+            var bankLinks = data.Invoices.Where(i => i.BankTransactionId != null).ToArray();
             if (invoiceIds.Count != data.Invoices.Count || providerIds.Count != data.Providers.Count ||
+                bankLinks.Any(i => i.PaidOn == null || i.BankTransactionId == Guid.Empty) ||
+                bankLinks.Select(i => i.BankTransactionId).Distinct().Count() != bankLinks.Length ||
                 data.Messages.Select(m => (m.Mailbox, m.MessageId)).Distinct().Count() != data.Messages.Count ||
                 data.Providers.Any(p => !PayableInvoices.ValidPortal(p.Portal) || string.IsNullOrWhiteSpace(p.Name)) ||
                 data.Messages.Any(m => m.InvoiceIds.Any(id => !invoiceIds.Contains(id)) || m.Registered && (m.Ignored || m.InvoiceIds.Count == 0)) ||

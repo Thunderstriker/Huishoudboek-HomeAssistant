@@ -23,6 +23,7 @@ public sealed record PayableInvoice
     public DateOnly? InvoiceDate { get; init; }
     public DateOnly? DueDate { get; init; }
     public DateOnly? PaidOn { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Guid? BankTransactionId { get; init; }
     public DateOnly RegisteredOn { get; init; }
     public string DocumentHash { get; init; } = "";
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool IsNew { get; init; }
@@ -144,12 +145,19 @@ public static partial class PayableInvoices
         first.DueDate == second.DueDate && first.ProviderId == second.ProviderId && first.Iban == second.Iban && first.Reference == second.Reference &&
         (first.Beneficiary.Length == 0 || second.Beneficiary.Length == 0 || string.Equals(first.Beneficiary, second.Beneficiary, StringComparison.OrdinalIgnoreCase));
 
+    public static bool IsBankPayment(Transaction transaction) =>
+        transaction.ImportBatchId != null && transaction.Kind == TransactionKind.Normal && transaction.Amount < 0;
+
     public static InvoiceBankEvidence BankMatches(IEnumerable<PayableInvoice> invoices, HouseholdData household)
     {
-        var debits = household.Transactions.Where(tx => tx.ImportBatchId != null && tx.Kind == TransactionKind.Normal && tx.Amount < 0)
-            .ToLookup(tx => -tx.Amount);
-        var matches = (from invoice in invoices
-                       where invoice.PaidOn != null && invoice.Reference.Length > 0 && invoice.Iban.Length > 0
+        var bills = invoices.ToArray();
+        var bankPayments = household.Transactions.Where(IsBankPayment).ToDictionary(tx => tx.Id);
+        var linked = bills.Where(i => i.BankTransactionId is { } id && bankPayments.ContainsKey(id))
+            .ToDictionary(i => i.Id, i => i.BankTransactionId!.Value);
+        var reserved = linked.Values.ToHashSet();
+        var debits = bankPayments.Values.Where(tx => !reserved.Contains(tx.Id)).ToLookup(tx => -tx.Amount);
+        var matches = (from invoice in bills
+                       where invoice.PaidOn != null && invoice.BankTransactionId == null && invoice.Reference.Length > 0 && invoice.Iban.Length > 0
                        let paidOn = invoice.PaidOn.GetValueOrDefault()
                        let reference = BankReferences.Normalize(invoice.Reference)
                        where reference.Length >= 6
@@ -158,9 +166,9 @@ public static partial class PayableInvoices
                        where ContainsBankIdentifier(tx.Description, reference) && (Structured(invoice.Reference) || ContainsBankIdentifier(tx.Description, invoice.Iban))
                        select (Invoice: invoice.Id, Transaction: tx.Id)).ToArray();
         var uniqueTransactions = matches.GroupBy(m => m.Transaction).Where(g => g.Count() == 1).Select(g => g.Key).ToHashSet();
-        var confirmed = matches.GroupBy(m => m.Invoice).Where(g => g.Count() == 1 && uniqueTransactions.Contains(g.First().Transaction))
-            .ToDictionary(g => g.Key, g => g.First().Transaction);
-        return new(confirmed, matches.Select(m => m.Invoice).Where(id => !confirmed.ContainsKey(id)).ToHashSet());
+        foreach (var group in matches.GroupBy(m => m.Invoice).Where(g => g.Count() == 1 && uniqueTransactions.Contains(g.First().Transaction)))
+            linked.Add(group.Key, group.First().Transaction);
+        return new(linked, matches.Select(m => m.Invoice).Where(id => !linked.ContainsKey(id)).ToHashSet());
     }
 
     private static bool ContainsBankIdentifier(string description, string identifier)

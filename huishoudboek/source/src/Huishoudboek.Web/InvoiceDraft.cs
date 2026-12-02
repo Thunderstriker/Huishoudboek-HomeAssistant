@@ -11,12 +11,13 @@ public sealed class InvoiceDraft(InvoiceProposal proposal)
     public string Beneficiary { get; set; } = proposal.Invoice.Beneficiary;
     public string Iban { get; set; } = proposal.Invoice.Iban;
     public string Reference { get; set; } = proposal.Invoice.Reference;
-    public decimal? Amount { get; set; } = proposal.Invoice.Amount > 0 ? proposal.Invoice.Amount : null;
+    public ReceiptNumberDraft Amount { get; } = new(proposal.Invoice.Amount > 0 ? proposal.Invoice.Amount : null,
+        UiCulture.Culture, minimum: 0.01m, maximum: 999_999_999m);
     public DateOnly? InvoiceDate { get; set; } = proposal.Invoice.InvoiceDate;
     public DateOnly? DueDate { get; set; } = proposal.Invoice.DueDate;
 
     public PayableInvoice ToInvoice() => Proposal.Invoice with { ProviderId = ProviderId, Issuer = Issuer, Number = Number,
-        Beneficiary = Beneficiary, Iban = Iban, Reference = Reference, Amount = Amount ?? 0, InvoiceDate = InvoiceDate, DueDate = DueDate };
+        Beneficiary = Beneficiary, Iban = Iban, Reference = Reference, Amount = Amount.Value ?? 0, InvoiceDate = InvoiceDate, DueDate = DueDate };
 
     public static InvoiceDraft Empty() => new(new(new(), []));
 }

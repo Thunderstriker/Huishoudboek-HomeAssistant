@@ -4,6 +4,7 @@
 @inherits PageBase
 @inject IInvoiceAdministration Administration
 @inject IJSRuntime JS
+@inject NavigationManager Navigation
 
 <PageTitle>@L["PayableInvoicesTitle"] · Huishoudboek</PageTitle>
 <h1>@L["PayableInvoicesTitle"]</h1>
@@ -30,10 +31,53 @@ else if (BillId is { } id)
                 @if (bill.Beneficiary.Length > 0) { <dt>Rekeninghouder</dt><dd>@bill.Beneficiary</dd> }
             </dl>
             @if (current.Bank.Confirmed.TryGetValue(id, out var tx))
-            { <p><a href="@UiNavigation.Transactions(transaction: tx)">Bankbetaling bevestigd · Open boeking</a></p> }
+            { <p>@(bill.BankTransactionId == null ? "Bankbetaling bevestigd" : "Bankboeking gekoppeld") · <a href="@UiNavigation.Transactions(transaction: tx)">Open boeking</a></p> }
+            else if (bill.BankTransactionId != null) { <p class="notice">De gekoppelde bankboeking is niet meer beschikbaar.</p> }
             else if (current.Bank.Ambiguous.Contains(id)) { <p class="notice">Meerdere mogelijke bankkoppelingen. Controleer je bankboekingen.</p> }
             @foreach (var message in current.Data.Messages.Where(m => m.InvoiceIds.Contains(id)))
             { <p><a href="@message.Link" target="_blank" rel="noopener noreferrer">Open origineel in Gmail</a></p> }
+            @if (bankLinkInvoiceId == id)
+            {
+                var reserved = current.Data.Invoices.Where(i => i.Id != id).Select(i => i.BankTransactionId).ToHashSet();
+                var choices = ReceiptBankSearch.Find(State.Data.Transactions.Where(t => PayableInvoices.IsBankPayment(t) && !reserved.Contains(t.Id)),
+                    bankSearch, bankTransactionId).ToArray();
+                <fieldset>
+                    <legend>Bankboeking koppelen</legend>
+                    <p class="muted">Kies een geïmporteerde afschrijving. Je kunt zoeken op bedrag, datum of omschrijving.</p>
+                    <div class="form-grid">
+                        <label>Zoeken <input type="search" @bind="bankSearch" @bind:event="oninput" /></label>
+                        <label>Bankboeking <select @bind="bankTransactionId">
+                            <option value="">Kies bankboeking</option>
+                            @foreach (var entry in choices) { <option value="@entry.Id">@BankLabel(entry)</option> }
+                        </select></label>
+                    </div>
+                    @if (choices.Length == 0) { <p>Geen passende afschrijvingen. Pas de zoekopdracht aan of wis die.</p> }
+                    @if (choices.FirstOrDefault(t => t.Id == bankTransactionId) is { } selected && -selected.Amount != bill.Amount)
+                    { <p class="notice warning">De afschrijving (@Money(-selected.Amount)) wijkt af van het factuurbedrag (@Money(bill.Amount)). Koppel alleen als dit de juiste betaling is.</p> }
+                    <div class="actions">
+                        <button type="button" class="primary" disabled="@(State.Busy || !choices.Any(t => t.Id == bankTransactionId) || bankTransactionId == bill.BankTransactionId)" @onclick="() => SaveBankLink(bill, bankTransactionId)">@(bill.PaidOn == null ? "Koppelen en markeren als betaald" : "Bankboeking koppelen")</button>
+                        @if (bill.BankTransactionId != null)
+                        { <button type="button" disabled="@State.Busy" @onclick="() => SaveBankLink(bill, null)">Koppeling verwijderen (factuur blijft betaald)</button> }
+                        <button type="button" disabled="@State.Busy" @onclick="() => bankLinkInvoiceId = null">Annuleren</button>
+                    </div>
+                </fieldset>
+            }
+            else if (deleteInvoiceId == id)
+            {
+                <p class="notice warning">Deze betaalde factuur verwijderen? De bankboeking en het Gmail-bericht blijven bewaard.</p>
+                <div class="actions">
+                    <button type="button" disabled="@State.Busy" @onclick="() => DeletePaid(id)">Verwijder betaalde factuur</button>
+                    <button type="button" disabled="@State.Busy" @onclick="() => deleteInvoiceId = null">Annuleren</button>
+                </div>
+            }
+            else if (edit?.Proposal.Invoice.Id != id)
+            {
+                <div class="actions">
+                    <button type="button" disabled="@State.Busy" @onclick="() => StartBankLink(bill)">@(bill.BankTransactionId == null ? "Bankboeking koppelen" : "Bankkoppeling aanpassen")</button>
+                    @if (bill.PaidOn != null)
+                    { <button type="button" disabled="@State.Busy" @onclick="() => deleteInvoiceId = id">Factuur verwijderen</button> }
+                </div>
+            }
             @if (bill.PaidOn == null)
             {
                 @if (provider != null && PayableInvoices.ValidPortal(provider.Portal))
@@ -55,7 +99,7 @@ else if (BillId is { } id)
                     <div class="actions"><button type="button" class="primary" disabled="@State.Busy" @onclick="SaveEdit">Wijzigingen opslaan</button>
                         <button type="button" @onclick="() => edit = null">Annuleren</button></div>
                 }
-                else
+                else if (bankLinkInvoiceId != id)
                 {
                     <div class="actions">
                         <button type="button" class="primary" disabled="@State.Busy" @onclick="() => MarkPaid(id)">Betaling uitgevoerd</button>
@@ -83,11 +127,11 @@ else
                 <label>Aanbieder <select @bind="draft.ProviderId"><option value="">Kies aanbieder</option>
                     @foreach (var provider in current.Data.Providers) { <option value="@provider.Id">@provider.Name</option> }
                 </select></label>
-                <label>Bedrag in euro <input type="number" min="0.01" step="0.01" @bind="draft.Amount" /></label>
+                <label>Bedrag in euro <input type="text" inputmode="decimal" @bind="draft.Amount.Text" @bind:event="oninput" aria-invalid="@(!draft.Amount.IsValid ? "true" : null)" /></label>
                 <label>Vervaldatum <input type="date" @bind="draft.DueDate" /></label>
             </div>
             <p class="muted">Dit bewaart één afschrift. Voor een volgende afrekening voeg je een nieuwe factuur toe.</p>
-            <button type="button" class="primary" disabled="@(State.Busy || draft.ProviderId == null || draft.Amount is not > 0 || draft.DueDate == null)" @onclick="SaveDraft">Factuur registreren</button>
+            <button type="button" class="primary" disabled="@(State.Busy || draft.ProviderId == null || draft.Amount.Value == null || draft.DueDate == null)" @onclick="SaveDraft">Factuur registreren</button>
         </section>
     }
     @if (mode is "scan" or "manual")
@@ -162,7 +206,13 @@ else
     {
         <section class="card"><h2>Betaalde facturen</h2><ul>
             @foreach (var bill in current.Data.Invoices.Where(i => i.PaidOn != null).OrderByDescending(i => i.PaidOn))
-            { <li><a href="facturen/@bill.Id">@bill.Name</a> · @Money(bill.Amount) · betaald op @bill.PaidOn?.ToString("dd-MM-yyyy") @if (current.Bank.Confirmed.ContainsKey(bill.Id)) { <span>· bankbetaling bevestigd</span> } else if (current.Bank.Ambiguous.Contains(bill.Id)) { <span>· bankbetaling te controleren</span> }</li> }
+            {
+                <li>
+                    <a href="facturen/@bill.Id">@bill.Name</a> · @Money(bill.Amount) · betaald op @bill.PaidOn?.ToString("dd-MM-yyyy")
+                    @if (current.Bank.Confirmed.ContainsKey(bill.Id)) { <span>· @(bill.BankTransactionId == null ? "bankbetaling bevestigd" : "bankboeking gekoppeld")</span> }
+                    else if (bill.BankTransactionId != null || current.Bank.Ambiguous.Contains(bill.Id)) { <span>· bankbetaling te controleren</span> }
+                </li>
+            }
         </ul></section>
     }
     <section class="card" id="aanbieders">
@@ -187,6 +237,10 @@ else
     private string mode = "";
     private InvoiceDraft draft = InvoiceDraft.Empty();
     private InvoiceDraft? edit;
+    private Guid? bankLinkInvoiceId;
+    private Guid? bankTransactionId;
+    private string bankSearch = "";
+    private Guid? deleteInvoiceId;
     private readonly List<InvoiceScan> scans = [];
     private InvoiceMailItem? reviewMessage;
     private List<InvoiceDraft> reviewDrafts = [];
@@ -199,6 +253,9 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
+        bankLinkInvoiceId = null;
+        deleteInvoiceId = null;
+        edit = null;
         // The layout can still be loading the bank administration when a direct invoice link opens.
         try { await Load(); }
         catch (Exception) { overview = null; }
@@ -261,6 +318,32 @@ else
     }, "Factuur bijgewerkt.");
 
     private Task MarkPaid(Guid id) => State.RunAsync(async () => { await Administration.MarkPaidAsync(overview!.Generation, id); await Load(); }, "Betaling geregistreerd.");
+
+    private Task StartBankLink(PayableInvoice bill) => State.RunAsync(async () =>
+    {
+        await State.LoadAsync();
+        await Load();
+        bankSearch = bill.Amount.ToString("F2", UiCulture.Culture);
+        bankTransactionId = bill.BankTransactionId;
+        bankLinkInvoiceId = bill.Id;
+    });
+
+    private string BankLabel(Transaction entry) => $"{entry.Date:dd-MM-yyyy} · {State.AccountName(entry.AccountId)} · {TransactionRecognition.DisplayName(State.Data, entry)} · {Money(entry.Amount)}";
+
+    private Task SaveBankLink(PayableInvoice bill, Guid? transactionId) => State.RunAsync(async () =>
+    {
+        await Administration.LinkBankPaymentAsync(overview!.Generation, bill, transactionId);
+        bankLinkInvoiceId = null;
+        await Load();
+    }, transactionId == null ? "Bankkoppeling verwijderd." : "Bankboeking gekoppeld.");
+
+    private Task DeletePaid(Guid id) => State.RunAsync(async () =>
+    {
+        await Administration.DeletePaidAsync(overview!.Generation, id);
+        deleteInvoiceId = null;
+        Navigation.NavigateTo("facturen");
+    }, "Betaalde factuur verwijderd.");
+
     private Task Copy(string value, string name) => State.RunAsync(async () => await JS.InvokeVoidAsync("huishoudboekInvoices.copy", value), name + " gekopieerd.");
 
     private void StartReview(InvoiceMailItem item)

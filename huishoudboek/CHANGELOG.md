@@ -2,8 +2,15 @@
 
 ## 0.5.1.3
 
+- Factuurbedragen met een komma of punt behouden hun centen bij het invoeren.
 - Herken het bedrag op 4411-afschriften aan `Total statement` of aan de
   afzonderlijke euro- en centvakjes op het overschrijvingsformulier.
+- Koppel een geïmporteerde bankboeking aan een open of betaalde factuur. Bij een
+  open factuur geldt de boekingsdatum als betaaldatum.
+- Gmail probeert de leesstatus na registratie en het label Betaald of Paid na
+  betaling direct bij te werken. Mislukte updates worden bij een volgende scan opnieuw geprobeerd.
+- Verwijder een betaalde factuur met behoud van de bankboeking en het Gmail-bericht.
+  Een Gmail-bericht zonder gekoppelde facturen komt opnieuw onder **Te verifiëren**.
 
 ## 0.5.1.2
 
