@@ -121,7 +121,7 @@ else
                 <div @key="(item.Mailbox, item.MessageId)">
                     <h3>@item.Subject</h3>
                     <p>@item.ReviewReason</p>
-                    <p><small>Doorgestuurd door: @(item.Forwarder.Length > 0 ? item.Forwarder : "onbekend") · Vermelde oorspronkelijke afzender: @(item.OriginalSender.Length > 0 ? item.OriginalSender : "onbekend")</small></p>
+                    <p><small>Afzender e-mail: @(item.Forwarder.Length > 0 ? item.Forwarder : "onbekend") · Vermelde oorspronkelijke afzender: @(item.OriginalSender.Length > 0 ? item.OriginalSender : "onbekend")</small></p>
                     <p><a href="@item.Link" target="_blank" rel="noopener noreferrer">Open origineel in Gmail</a></p>
                     @if (reviewMessage?.Mailbox == item.Mailbox && reviewMessage.MessageId == item.MessageId)
                     {
@@ -137,7 +137,16 @@ else
                             <button type="button" disabled="@State.Busy" @onclick="() => Ignore(item)">Geen factuur: negeren</button>
                             <button type="button" @onclick="() => reviewMessage = null">Annuleren</button></div>
                     }
-                    else { <button type="button" disabled="@State.Busy" @onclick="() => StartReview(item)">Facturen controleren</button> }
+                    else
+                    {
+                        <div class="actions">
+                            <button type="button" disabled="@State.Busy" @onclick="() => StartReview(item)">Facturen controleren</button>
+                            @if (current.Data.Mail.Enabled && current.Data.Mail.Mailbox == item.Mailbox)
+                            {
+                                <button type="button" disabled="@State.Busy" @onclick="() => Recheck(item)">Opnieuw herkennen</button>
+                            }
+                        </div>
+                    }
                 </div>
             }
         </section>
@@ -275,6 +284,12 @@ else
         reviewMessage = null;
         await Load();
     }, "Bericht genegeerd.");
+
+    private Task Recheck(InvoiceMailItem item) => State.RunAsync(async () =>
+    {
+        await Administration.RecheckAsync(overview!.Generation, item.Mailbox, item.MessageId, lifetime.Token);
+        await Load();
+    }, "E-mail opnieuw verwerkt.");
 
     private void EditProvider(InvoiceProvider? provider)
     {

@@ -183,6 +183,41 @@ internal sealed class InvoiceGmailSync(AdministrationCoordinator coordinator, Re
         finally { _gate.Release(); }
     }
 
+    public async Task RecheckAsync(Guid generation, string mailbox, string messageId, CancellationToken token)
+    {
+        EnsureHomeAssistant();
+        await _gate.WaitAsync(token);
+        try
+        {
+            var snapshot = coordinator.ReadInvoices();
+            if (snapshot.Generation != generation) throw new AdministrationConflictException();
+            var data = snapshot.Data;
+            if (!data.Mail.Enabled || data.Mail.Mailbox != mailbox)
+                throw new InvalidOperationException("Schakel de scan voor deze facturenmailbox in om het bericht opnieuw te herkennen.");
+            InvoiceAdministration.PendingMessage(data, mailbox, messageId);
+            var connection = LoadConnection();
+            if (connection == null || connection.Mailbox != mailbox) throw new InvalidOperationException("Koppel de facturenmailbox opnieuw.");
+
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
+            timeout.CancelAfter(TimeSpan.FromMinutes(4));
+            var access = await client.AuthenticateAsync(connection.Credentials, mailbox, timeout.Token);
+            GmailMessage message;
+            try { message = await client.MessageAsync(access, messageId, timeout.Token); }
+            catch (GmailRequestException ex) when (ex.Status == HttpStatusCode.NotFound)
+            { throw new InvalidOperationException("Het oorspronkelijke bericht is niet meer beschikbaar in Gmail."); }
+            if (message.Id != messageId) throw new InvalidDataException("Gmail gaf een ander bericht terug.");
+            var item = await ReadMessageAsync(data, message, timeout.Token);
+            StoreMessage(generation, item, recheck: true);
+        }
+        catch (OperationCanceledException) when (!token.IsCancellationRequested)
+        { throw new InvalidOperationException("Opnieuw herkennen duurde te lang. Probeer het later opnieuw."); }
+        catch (HttpRequestException)
+        { throw new InvalidOperationException("De verbinding met Google is niet gelukt. Probeer het later opnieuw."); }
+        catch (Exception ex) when (UnreadableMessage(ex))
+        { throw new InvalidOperationException("Het bericht kon niet volledig worden gelezen. Open het origineel in Gmail."); }
+        finally { _gate.Release(); }
+    }
+
     private async Task ScanAsync(Guid generation, InvoiceData data, string access, CancellationToken token)
     {
         var seen = data.Messages.Where(m => m.Mailbox == data.Mail.Mailbox).Select(m => m.MessageId).ToHashSet(StringComparer.Ordinal);
@@ -203,18 +238,17 @@ internal sealed class InvoiceGmailSync(AdministrationCoordinator coordinator, Re
                     item = await ReadMessageAsync(data, message, token);
                 }
                 catch (GmailRequestException ex) when (ex.Status == HttpStatusCode.NotFound) { continue; }
-                catch (Exception ex) when (ex is IOException or InvalidDataException or ParseException or FormatException or ArgumentException or RegexMatchTimeoutException)
+                catch (Exception ex) when (UnreadableMessage(ex))
                 { item = new(data.Mail.Mailbox, summary.Id, "Gmail-bericht", "", "", "Het bericht kon niet volledig worden gelezen. Open het origineel in Gmail.", [], []); }
-                try { Change(generation, current => SaveMessage(current, item)); }
-                catch (InvalidOperationException ex) when (ex is not AdministrationConflictException && item.ReviewReason.Length == 0)
-                {
-                    Change(generation, current => SaveMessage(current, item with { ReviewReason = "Mogelijk dubbel of afwijkend. Vergelijk met de bestaande facturen." }));
-                }
+                StoreMessage(generation, item);
                 if (++scanned == 20) return;
             }
             page = batch.NextPageToken;
         } while (!string.IsNullOrEmpty(page));
     }
+
+    private static bool UnreadableMessage(Exception ex) =>
+        ex is IOException or InvalidDataException or ParseException or FormatException or ArgumentException or RegexMatchTimeoutException;
 
     private async Task<InvoiceMailItem> ReadMessageAsync(InvoiceData data, GmailMessage result, CancellationToken token)
     {
@@ -225,9 +259,11 @@ internal sealed class InvoiceGmailSync(AdministrationCoordinator coordinator, Re
         var plain = message.TextBody;
         var body = plain ?? (message.HtmlBody is { } html ? TextFromHtml(html) : "");
         var (original, text) = InvoiceForwarding.ForwardedBody(body[..Math.Min(body.Length, ReceiptTextParser.MaximumTextLength)]);
-        var sender = data.Mail.Senders?.FirstOrDefault(s => s.Address == original);
-        var provider = data.Providers.SingleOrDefault(p => p.Id == sender?.ProviderId);
         var trusted = await forwarding.TrustedAsync(message, outer, data.Mail, token);
+        // A direct or automatically forwarded supplier message can suggest a portal for review.
+        var senderAddress = original.Length == 0 && !trusted ? outer : original;
+        var sender = data.Mail.Senders?.FirstOrDefault(s => string.Equals(s.Address, senderAddress, StringComparison.OrdinalIgnoreCase));
+        var provider = data.Providers.SingleOrDefault(p => p.Id == sender?.ProviderId);
         var pdfs = message.BodyParts.OfType<MimePart>().Where(p => p.ContentType.IsMimeType("application", "pdf") ||
             p.FileName?.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) == true).Take(9).ToArray();
         var bodyPage = new InvoicePage("E-mailtekst", text);
@@ -255,8 +291,9 @@ internal sealed class InvoiceGmailSync(AdministrationCoordinator coordinator, Re
         else if (pdfs.Length > 1 && bodyProposal.Invoice.Amount > 0 && !proposals.Any(p => PayableInvoices.SameIdentity(p.Invoice, bodyProposal.Invoice) &&
             PayableInvoices.SamePayment(p.Invoice, bodyProposal.Invoice))) incomplete = true;
         var reason = !trusted ? "Het doorstuuraccount kon niet als vertrouwd worden vastgesteld. Controleer afzender en betaalgegevens." :
-            incomplete || plain == null && pdfs.Length == 0 && provider == null || proposals.Any(p => !Clear(p))
-                ? "Controleer de betaalroute, bijlagen en ontbrekende of tegenstrijdige gegevens." : "";
+            incomplete ? "Een deel van de e-mail of bijlagen kon niet worden verwerkt. Controleer het origineel in Gmail." :
+            plain == null && pdfs.Length == 0 && provider == null ? "Deze e-mail bevat alleen HTML en heeft geen herkend betaalportaal. Controleer de betaalgegevens." :
+            proposals.Select(PaymentReviewReason).FirstOrDefault(r => r.Length > 0) ?? "";
         var subject = new string((message.Subject ?? "Gmail-bericht").Where(c => !char.IsControl(c)).Take(180).ToArray());
         return new(data.Mail.Mailbox, result.Id, subject, outer, original, reason, proposals, []) { ReadApplied = !unread };
     }
@@ -301,24 +338,43 @@ internal sealed class InvoiceGmailSync(AdministrationCoordinator coordinator, Re
         return proposal with { Invoice = invoice, Candidates = candidates };
     }
 
-    private static bool Clear(InvoiceProposal proposal)
+    private static string PaymentReviewReason(InvoiceProposal proposal)
     {
         var invoice = proposal.Invoice;
-        if (proposal.Warning.Length > 0 || invoice.Amount <= 0 || invoice.DueDate == null || invoice.Issuer.Length == 0) return false;
-        return invoice.ProviderId != null ? invoice.Iban.Length == 0 && invoice.Reference.Length == 0 :
-            invoice.Iban.Length > 0 && invoice.Beneficiary.Length > 0;
+        if (proposal.Warning.Length > 0) return proposal.Warning;
+        if (invoice.Amount <= 0) return "Het te betalen bedrag is niet herkend.";
+        if (invoice.DueDate == null) return "De vervaldatum is niet herkend.";
+        if (invoice.Issuer.Length == 0) return "De factuurafzender is niet herkend.";
+        if (invoice.ProviderId != null)
+            return invoice.Iban.Length > 0 || invoice.Reference.Length > 0
+                ? "Er is een betaalportaal gekoppeld en er zijn overschrijvingsgegevens gevonden. Kies de betaalroute."
+                : "";
+        return invoice.Iban.Length == 0 || invoice.Beneficiary.Length == 0
+            ? "Er is geen gekoppeld betaalportaal en het IBAN of de rekeninghouder is niet herkend."
+            : "";
     }
 
-    private static bool SaveMessage(InvoiceData data, InvoiceMailItem item)
+    private void StoreMessage(Guid generation, InvoiceMailItem item, bool recheck = false)
     {
-        if (data.Messages.Any(m => m.Mailbox == item.Mailbox && m.MessageId == item.MessageId)) return false;
+        try { Change(generation, data => SaveMessage(data, item, recheck)); }
+        catch (InvalidOperationException ex) when (ex is not AdministrationConflictException && item.ReviewReason.Length == 0)
+        {
+            Change(generation, data => SaveMessage(data, item with { ReviewReason = "Mogelijk dubbel of afwijkend. Vergelijk met de bestaande facturen." }, recheck));
+        }
+    }
+
+    private static bool SaveMessage(InvoiceData data, InvoiceMailItem item, bool recheck)
+    {
+        var index = recheck ? InvoiceAdministration.PendingMessage(data, item.Mailbox, item.MessageId) : -1;
+        if (!recheck && data.Messages.Any(m => m.Mailbox == item.Mailbox && m.MessageId == item.MessageId)) return false;
         if (item.ReviewReason.Length == 0)
         {
             var ids = item.Proposals.Select(p => InvoiceAdministration.Register(data, p.Invoice)).Distinct().ToList();
             item = item with { Registered = true, Proposals = [], InvoiceIds = ids };
         }
-        else item = item with { IsNew = true };
-        data.Messages.Add(item);
+        else item = item with { IsNew = !recheck || data.Messages[index].IsNew };
+        if (recheck) data.Messages[index] = item;
+        else data.Messages.Add(item);
         return true;
     }
 

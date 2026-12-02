@@ -330,6 +330,7 @@ internal static class UxTests
         public Task DisconnectAsync(Guid generation) => throw new NotSupportedException();
         public Task<InvoiceSyncStatus> StatusAsync() => Task.FromResult(new InvoiceSyncStatus(false, null, "", ""));
         public Task SyncAsync() => throw new NotSupportedException();
+        public Task RecheckAsync(Guid generation, string mailbox, string messageId, CancellationToken token) => throw new NotSupportedException();
         public Task SaveRemindersAsync(Guid generation, InvoiceReminderSettings settings) => throw new NotSupportedException();
         public Task TestReminderAsync() => throw new NotSupportedException();
     }

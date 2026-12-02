@@ -156,6 +156,8 @@ internal static class InvoiceTests
         }));
         yield return ("Gmail trusts a signed outer forward, reads already-read invoices, and retries message updates across restart", () =>
             InDirectory(directory => GmailScenario(directory).GetAwaiter().GetResult()));
+        yield return ("Rechecking Gmail uses the saved sender and portal while unsigned supplier mail still requires review", () =>
+            InDirectory(directory => GmailRecheckScenario(directory).GetAwaiter().GetResult()));
         yield return ("Home Assistant receives generic linked reminders once across restart and skips paid invoices", () =>
             InDirectory(directory => ReminderScenario(directory).GetAwaiter().GetResult()));
     }
@@ -261,6 +263,66 @@ internal static class InvoiceTests
         }
     }
 
+    private static async Task GmailRecheckScenario(string directory)
+    {
+        using var key = RSA.Create(2048);
+        using var pem = new MemoryStream(Encoding.ASCII.GetBytes(key.ExportRSAPrivateKeyPem()));
+        var signer = new DkimSigner(pem, "example.test", "fixture");
+        const string supplier = "invoices@4411.be";
+        const string statement = "Afschrift nummer: 4411-100\nOpenstaand saldo: EUR 13,40\nBetaal vóór 20/12/2026";
+        var fixture = new GmailFixture(key.ExportSubjectPublicKeyInfo());
+        fixture.Messages.Add("forwarded", (CreateMail(signer, "4411-100", Forwarder, supplier, statement), true));
+        fixture.Messages.Add("direct", (CreateMail(null, "4411-100", supplier, content: statement, forwarded: false), true));
+
+        using var http = new HttpClient(fixture);
+        using var recognition = new ReceiptRecognition();
+        using var writer = new AdministrationCoordinator(directory, initialize: true);
+        var home = new HomeAssistantOptions { Enabled = true };
+        var gmail = new InvoiceGmailSync(writer, recognition, new(http), new(http), home);
+        var reminders = new InvoiceReminders(writer, home, http);
+        var sessions = new WebsiteSessions(new() { Enabled = true }, new() { DataDirectory = directory, EditorToken = "test-editor", ReaderToken = "test-reader" });
+        var administration = new InvoiceAdministration(writer, recognition, gmail, reminders, new TestAuth(sessions.Create(false)), sessions);
+        var (generation, _) = writer.ReadInvoices();
+        await gmail.ConnectAsync(generation, GmailAddress, JsonSerializer.SerializeToUtf8Bytes(new InvoiceGmailCredentials("test.apps.googleusercontent.com", "secret", "token")));
+        await administration.SaveMailSettingsAsync(generation, new(Enabled: true, Forwarders: [Forwarder]));
+        await administration.SyncAsync();
+        var initial = await administration.ReadAsync();
+        Equal(0, initial.Data.Invoices.Count);
+        Equal<Guid?>(null, initial.Data.Messages.Single(m => m.MessageId == "forwarded").Proposals.Single().Invoice.ProviderId);
+        Equal(0, fixture.Modifications.Count);
+        await administration.MarkViewedAsync(initial);
+
+        var portal = Portal with { Name = supplier, Portal = "https://mijn.4411.be/en" };
+        await administration.SaveProviderAsync(generation, portal);
+        await administration.SaveSenderAsync(generation, null, new(supplier, "4411", portal.Id));
+        await administration.RecheckAsync(generation, GmailAddress, "direct", CancellationToken.None);
+        await administration.RecheckAsync(generation, GmailAddress, "forwarded", CancellationToken.None);
+        var state = (await administration.ReadAsync()).Data;
+        var direct = state.Messages.Single(m => m.MessageId == "direct");
+        Equal(false, direct.Registered);
+        Equal(false, direct.IsNew);
+        Equal(portal.Id, direct.Proposals.Single().Invoice.ProviderId);
+        Equal(true, direct.ReviewReason.Contains("doorstuuraccount"));
+        var bill = state.Invoices.Single();
+        Equal("4411", bill.Issuer);
+        Equal(portal.Id, bill.ProviderId);
+        Equal(13.40m, bill.Amount);
+        Equal(new DateOnly(2026, 12, 20), bill.DueDate);
+        Equal(bill.Id, state.Messages.Single(m => m.MessageId == "forwarded").InvoiceIds.Single());
+
+        var transfer = $"{statement}\nIBAN begunstigde: {Iban}\nOp naam van: Demo Rekeninghouder\nMededeling: {Reference}";
+        fixture.Messages.Add("mixed", (CreateMail(signer, "4411-100", Forwarder, supplier, transfer), true));
+        await administration.SyncAsync();
+        state = (await administration.ReadAsync()).Data;
+        Equal(1, state.Invoices.Count);
+        Equal(3, state.Messages.Count);
+        var mixed = state.Messages.Single(m => m.MessageId == "mixed");
+        Equal(false, mixed.Registered);
+        Equal(portal.Id, mixed.Proposals.Single().Invoice.ProviderId);
+        Equal(true, mixed.ReviewReason.Contains("Kies de betaalroute"));
+        Equal(("forwarded", false, true), fixture.Modifications.Single());
+    }
+
     private static async Task ReminderScenario(string directory)
     {
         var oldToken = Environment.GetEnvironmentVariable("SUPERVISOR_TOKEN");
@@ -299,16 +361,18 @@ internal static class InvoiceTests
         finally { Environment.SetEnvironmentVariable("SUPERVISOR_TOKEN", oldToken); }
     }
 
-    private static string CreateMail(DkimSigner? signer, string number, string sender, string original = Original, string? content = null)
+    private static string CreateMail(DkimSigner? signer, string number, string sender, string original = Original, string? content = null, bool forwarded = true)
     {
-        var message = new MimeMessage { Subject = "Fwd: afschrift", Body = new TextPart("plain") { Text = $"""
+        var statement = content ?? $"Afschrift nummer: {number}\nOpenstaand saldo: EUR 13,40\nBetaal vóór 20/12/2026";
+        var body = forwarded ? $"""
             ---------- Forwarded message ---------
             From: Factuurafzender <{original}>
             Subject: Afschrift
             To: {sender}
 
-            {content ?? $"Afschrift nummer: {number}\nOpenstaand saldo: EUR 13,40\nBetaal vóór 20/12/2026"}
-            """ } };
+            {statement}
+            """ : statement;
+        var message = new MimeMessage { Subject = forwarded ? "Fwd: afschrift" : "Afschrift", Body = new TextPart("plain") { Text = body } };
         message.From.Add(MailboxAddress.Parse(sender)); message.To.Add(MailboxAddress.Parse(GmailAddress));
         if (signer != null) signer.Sign(message, [HeaderId.From, HeaderId.To, HeaderId.Subject]);
         else message.Headers.Add("Authentication-Results", "mx.google.com; dkim=pass header.d=example.test");

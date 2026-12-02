@@ -121,7 +121,7 @@ internal sealed class InvoiceAdministration(AdministrationCoordinator coordinato
         });
     }
 
-    private static int PendingMessage(InvoiceData data, string mailbox, string messageId)
+    internal static int PendingMessage(InvoiceData data, string mailbox, string messageId)
     {
         var index = data.Messages.FindIndex(m => m.Mailbox == mailbox && m.MessageId == messageId && !m.Registered && !m.Ignored);
         if (index < 0) throw new InvalidOperationException("Dit bericht is al afgehandeld. Vernieuw de lijst.");
@@ -196,6 +196,12 @@ internal sealed class InvoiceAdministration(AdministrationCoordinator coordinato
     {
         await AuthorizeAsync();
         await gmail.RunAsync(manual: true, CancellationToken.None);
+    }
+
+    public async Task RecheckAsync(Guid generation, string mailbox, string messageId, CancellationToken token)
+    {
+        await AuthorizeAsync();
+        await gmail.RecheckAsync(generation, mailbox, messageId, token);
     }
 
     public async Task SaveRemindersAsync(Guid generation, InvoiceReminderSettings settings)

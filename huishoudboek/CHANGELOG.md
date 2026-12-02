@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1.2
+
+- Herken Gmail-berichten onder **Te verifiëren** opnieuw met de actuele instellingen.
+  Bij rechtstreekse e-mail van een bekende factuurafzender wordt het gekoppelde
+  betaalportaal voorgesteld. De controlelijst vermeldt welk gegeven ontbreekt of
+  waarom de betaalroute gecontroleerd moet worden.
+
 ## 0.5.1.1
 
 - Beheer bekende factuurafzenders in een aparte rubriek in Instellingen → Facturen:

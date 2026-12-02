@@ -39,6 +39,7 @@ public interface IInvoiceAdministration
     Task DisconnectAsync(Guid generation);
     Task<InvoiceSyncStatus> StatusAsync();
     Task SyncAsync();
+    Task RecheckAsync(Guid generation, string mailbox, string messageId, CancellationToken token);
     Task SaveRemindersAsync(Guid generation, InvoiceReminderSettings settings);
     Task TestReminderAsync();
 }
