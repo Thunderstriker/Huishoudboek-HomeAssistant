@@ -27,25 +27,8 @@
             <label>Scaninterval (minuten) <input type="number" min="1" max="1440" @bind="interval" /></label>
             <label>Gmail-label na betaling <select @bind="paidLabel"><option>Betaald</option><option>Paid</option></select></label>
         </div>
-        <p>Opgeslagen betaalportalen stel je in bij <a href="facturen#aanbieders">Te betalen facturen</a>.</p>
         <label>Vertrouwde doorstuuraccounts (één e-mailadres per regel)<textarea rows="3" @bind="forwarders"></textarea></label>
-        <h3>Bekende factuurafzenders</h3>
-        <p>Voeg het oorspronkelijke adres van een factuurafzender toe. Dit helpt de herkenning en bepaalt eventueel het betaalportaal.</p>
-        @foreach (var sender in senders)
-        {
-            <div class="form-grid" @key="sender">
-                <label>Oorspronkelijk e-mailadres <input type="email" @bind="sender.Address" maxlength="254" /></label>
-                <label>Naam factuurafzender <input @bind="sender.Issuer" maxlength="200" /></label>
-                <label>Betaalportaal
-                    <select @bind="sender.ProviderId"><option value="">Geen portaal</option>
-                        @foreach (var provider in settings.Data.Providers) { <option value="@provider.Id">@provider.Name</option> }
-                    </select>
-                </label>
-                <button type="button" @onclick="() => senders.Remove(sender)">Verwijder afzender</button>
-            </div>
-        }
         <div class="actions">
-            <button type="button" @onclick="() => senders.Add(new())">Afzender toevoegen</button>
             <button type="button" class="primary" disabled="@State.Busy" @onclick="SaveMail">E-mailinstellingen opslaan</button>
             <button type="button" disabled="@(State.Busy || !settings.Data.Mail.Enabled)" @onclick="Scan">Nu scannen</button>
             <button type="button" disabled="@State.Busy" @onclick="RefreshStatus">Status vernieuwen</button>
@@ -63,8 +46,10 @@
     else { <button type="button" @onclick="Reload">Vernieuwen</button> }
 </section>
 
-@if (current != null)
+@if (current is { } overview)
 {
+    <InvoiceSenderSettings Overview="overview" OnChanged="ReadStatus" />
+
     <section class="card" id="factuurherinneringen">
         <h2>Factuurherinneringen</h2>
         <div class="form-grid">
@@ -85,13 +70,6 @@
 @code {
     [Parameter] public bool Preview { get; set; }
 
-    private sealed class SenderDraft
-    {
-        public string Address { get; set; } = "";
-        public string Issuer { get; set; } = "";
-        public Guid? ProviderId { get; set; }
-    }
-
     private InvoiceOverview? current;
     private InvoiceSyncStatus? status;
     private string mailbox = "";
@@ -99,7 +77,6 @@
     private string paidLabel = "Betaald";
     private int interval = 15;
     private bool mailEnabled;
-    private List<SenderDraft> senders = [];
     private bool remindersEnabled;
     private bool onDueDate;
     private int daysBefore = 3;
@@ -120,7 +97,6 @@
         interval = mail.IntervalMinutes;
         paidLabel = mail.PaidLabel;
         forwarders = string.Join('\n', mail.Forwarders ?? []);
-        senders = (mail.Senders ?? []).Select(s => new SenderDraft { Address = s.Address, Issuer = s.Issuer, ProviderId = s.ProviderId }).ToList();
         var reminders = current.Data.Reminders;
         remindersEnabled = reminders.Enabled;
         daysBefore = reminders.DaysBefore;
@@ -143,9 +119,8 @@
 
     private Task SaveMail() => State.RunAsync(async () =>
     {
-        await Administration.SaveMailSettingsAsync(current!.Generation, new(current.Data.Mail.Mailbox, mailEnabled, interval, paidLabel,
-            forwarders.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
-            senders.Select(s => new InvoiceSender(s.Address, s.Issuer, s.ProviderId)).ToArray()));
+        await Administration.SaveMailSettingsAsync(current!.Generation, new(Enabled: mailEnabled, IntervalMinutes: interval, PaidLabel: paidLabel,
+            Forwarders: forwarders.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)));
         await ReadStatus();
     }, "E-mailinstellingen opgeslagen.");
 

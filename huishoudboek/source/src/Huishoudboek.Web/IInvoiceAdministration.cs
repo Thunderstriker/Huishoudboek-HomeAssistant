@@ -33,6 +33,8 @@ public interface IInvoiceAdministration
     Task MarkPaidAsync(Guid generation, Guid id);
     Task SaveProviderAsync(Guid generation, InvoiceProvider provider);
     Task SaveMailSettingsAsync(Guid generation, InvoiceMailSettings settings);
+    Task SaveSenderAsync(Guid generation, InvoiceSender? previous, InvoiceSender sender);
+    Task DeleteSenderAsync(Guid generation, InvoiceSender sender);
     Task ConnectAsync(Guid generation, string mailbox, Stream source);
     Task DisconnectAsync(Guid generation);
     Task<InvoiceSyncStatus> StatusAsync();

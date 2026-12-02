@@ -1,0 +1,158 @@
+@inherits PageBase
+@inject IInvoiceAdministration Administration
+
+<section class="card" id="factuurafzenders">
+    <h2>Bekende factuurafzenders</h2>
+    <p>Voeg het oorspronkelijke e-mailadres van een afzender toe om facturen te herkennen. Een betaalportaal koppelen is optioneel.</p>
+
+    @if (draft is { } editor)
+    {
+        <fieldset class="sender-editor" disabled="@State.Busy">
+            <legend>@(editor.Previous == null ? "Afzender toevoegen" : "Afzender bewerken")</legend>
+            <div class="form-grid">
+                <label>Oorspronkelijk e-mailadres <input type="email" @bind="editor.Address" maxlength="254" /></label>
+                <label>Naam factuurafzender (optioneel) <input @bind="editor.Issuer" maxlength="200" /></label>
+                <label>Betaalportaal
+                    <select @bind="editor.ProviderId">
+                        <option value="">Geen portaal</option>
+                        @foreach (var provider in Overview.Data.Providers.OrderBy(p => p.Name))
+                        {
+                            <option value="@provider.Id">@provider.Name</option>
+                        }
+                    </select>
+                </label>
+            </div>
+
+            @if (portalDraft is { } portal)
+            {
+                <fieldset class="sender-editor">
+                    <legend>Nieuw betaalportaal</legend>
+                    <div class="form-grid">
+                        <label>Aanbieder <input @bind="portal.Name" maxlength="120" /></label>
+                        <label>Officieel HTTPS-betaalportaal <input type="url" @bind="portal.Url" maxlength="1000" /></label>
+                    </div>
+                    <div class="actions">
+                        <button type="button" @onclick="() => SavePortal(editor, portal)">Betaalportaal opslaan en selecteren</button>
+                        <button type="button" @onclick="() => portalDraft = null">Annuleren</button>
+                    </div>
+                </fieldset>
+            }
+            else
+            {
+                @if (Overview.Data.Providers.Count == 0)
+                {
+                    <p class="muted">Er zijn nog geen betaalportalen opgeslagen.</p>
+                }
+                <div class="actions">
+                    <button type="button" @onclick="() => portalDraft = new(editor.Issuer.Trim())">Betaalportaal toevoegen</button>
+                </div>
+            }
+
+            <div class="actions">
+                <button type="button" class="primary" disabled="@(portalDraft != null)" @onclick="() => SaveSender(editor)">Afzender opslaan</button>
+                <button type="button" @onclick="CloseEditor">Annuleren</button>
+            </div>
+        </fieldset>
+    }
+    else
+    {
+        <button type="button" class="primary" disabled="@(State.Busy || removal != null)" @onclick="() => Edit(null)">Afzender toevoegen</button>
+    }
+
+    @if (Overview.Data.Mail.Senders is { Length: > 0 } senders)
+    {
+        <ul class="sender-list">
+            @foreach (var sender in senders.OrderBy(s => s.Issuer.Length == 0 ? s.Address : s.Issuer).ThenBy(s => s.Address))
+            {
+                var provider = Overview.Data.Providers.FirstOrDefault(p => p.Id == sender.ProviderId);
+                <li @key="sender">
+                    <div class="sender-details">
+                        <strong>@(sender.Issuer.Length == 0 ? sender.Address : sender.Issuer)</strong>
+                        @if (sender.Issuer.Length > 0) { <span>@sender.Address</span> }
+                        <small>@(provider == null ? "Geen portaal" : $"Betaalportaal: {provider.Name}")</small>
+                    </div>
+                    <div class="actions">
+                        <button type="button" disabled="@SenderActionsDisabled" aria-label="@($"Bewerk afzender {sender.Address}")" @onclick="() => Edit(sender)">Bewerken</button>
+                        <button type="button" disabled="@SenderActionsDisabled" aria-label="@($"Verwijder afzender {sender.Address}")" @onclick="() => AskDelete(sender)">Verwijderen</button>
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+    else if (draft == null)
+    {
+        <p class="muted">Er zijn nog geen bekende factuurafzenders.</p>
+    }
+</section>
+
+@if (removal is { } candidate)
+{
+    <Confirm Title="Factuurafzender verwijderen" Text="@($"Wil je {candidate.Address} verwijderen uit de bekende factuurafzenders?")"
+             ActionLabel="Verwijderen" Cancel="() => removal = null" Accept="() => DeleteSender(candidate)" />
+}
+
+@code {
+    [Parameter, EditorRequired] public InvoiceOverview Overview { get; set; } = null!;
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private sealed class SenderDraft(InvoiceSender? previous)
+    {
+        public InvoiceSender? Previous { get; } = previous;
+        public string Address { get; set; } = previous?.Address ?? "";
+        public string Issuer { get; set; } = previous?.Issuer ?? "";
+        public Guid? ProviderId { get; set; } = previous?.ProviderId;
+    }
+
+    private sealed class PortalDraft(string name)
+    {
+        public string Name { get; set; } = name;
+        public string Url { get; set; } = "";
+    }
+
+    private SenderDraft? draft;
+    private PortalDraft? portalDraft;
+    private InvoiceSender? removal;
+    private Guid editGeneration;
+    private bool SenderActionsDisabled => State.Busy || draft != null || removal != null;
+
+    private void Edit(InvoiceSender? sender)
+    {
+        editGeneration = Overview.Generation;
+        draft = new(sender);
+    }
+
+    private void CloseEditor()
+    {
+        draft = null;
+        portalDraft = null;
+    }
+
+    private void AskDelete(InvoiceSender sender)
+    {
+        editGeneration = Overview.Generation;
+        removal = sender;
+    }
+
+    private Task SavePortal(SenderDraft editor, PortalDraft portal) => State.RunAsync(async () =>
+    {
+        var id = Guid.NewGuid();
+        await Administration.SaveProviderAsync(editGeneration, new(id, portal.Name, portal.Url));
+        editor.ProviderId = id;
+        portalDraft = null;
+        await OnChanged.InvokeAsync();
+    }, "Betaalportaal opgeslagen en geselecteerd.");
+
+    private Task SaveSender(SenderDraft editor) => State.RunAsync(async () =>
+    {
+        await Administration.SaveSenderAsync(editGeneration, editor.Previous, new(editor.Address, editor.Issuer, editor.ProviderId));
+        CloseEditor();
+        await OnChanged.InvokeAsync();
+    }, "Factuurafzender opgeslagen.");
+
+    private Task DeleteSender(InvoiceSender sender) => State.RunAsync(async () =>
+    {
+        await Administration.DeleteSenderAsync(editGeneration, sender);
+        removal = null;
+        await OnChanged.InvokeAsync();
+    }, "Factuurafzender verwijderd.");
+}

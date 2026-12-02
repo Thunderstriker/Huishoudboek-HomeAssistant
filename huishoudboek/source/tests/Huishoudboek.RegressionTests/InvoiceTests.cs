@@ -192,9 +192,20 @@ internal static class InvoiceTests
             var sessions = new WebsiteSessions(new() { Enabled = true }, new() { DataDirectory = directory, EditorToken = "test-editor", ReaderToken = "test-reader" });
             var administration = new InvoiceAdministration(writer, recognition, gmail, reminders, new TestAuth(sessions.Create(false)), sessions);
             var (generation, _) = writer.ReadInvoices();
-            writer.UpdateInvoices(generation, data => { data.Providers.Add(Portal); return true; });
+            await administration.SaveProviderAsync(generation, Portal);
+            var originalSender = new InvoiceSender(Original, "4411", Portal.Id);
+            await administration.SaveSenderAsync(generation, null, originalSender with { Address = Original.ToUpperInvariant() });
+            var secondSender = new InvoiceSender("other@example.test", "", null);
+            await administration.SaveSenderAsync(generation, null, secondSender);
             await gmail.ConnectAsync(generation, GmailAddress, JsonSerializer.SerializeToUtf8Bytes(new InvoiceGmailCredentials("test.apps.googleusercontent.com", "secret", "token")));
-            await gmail.ConfigureAsync(generation, new(GmailAddress, true, PaidLabel: "Paid", Forwarders: [Forwarder], Senders: [new(Original, "4411", Portal.Id)]));
+            await administration.SaveMailSettingsAsync(generation, new(Enabled: true, PaidLabel: "Paid", Forwarders: [Forwarder]));
+            var editedSender = secondSender with { Address = "accounts@example.test", Issuer = "Other Supplier" };
+            await administration.SaveSenderAsync(generation, secondSender, editedSender);
+            await administration.DeleteSenderAsync(generation, editedSender);
+            var saved = (await administration.ReadAsync()).Data;
+            Equal(originalSender, saved.Mail.Senders!.Single());
+            Equal(Portal, saved.Providers.Single());
+            Equal(Forwarder, saved.Mail.Forwarders!.Single());
             await gmail.RunAsync(true, CancellationToken.None);
             var shown = await administration.ReadAsync();
             var state = shown.Data;
@@ -208,6 +219,7 @@ internal static class InvoiceTests
             Equal(true, fixture.Modifications.Any(m => m.Id == "new" && m.Read));
             var first = state.Invoices.Single(i => i.Number == "A-100");
             var second = state.Invoices.Single(i => i.Number == "A-101");
+            Equal(Portal.Id, first.ProviderId);
             writer.UpdateInvoices(generation, current =>
             {
                 var index = current.Messages.FindIndex(m => m.MessageId == "new");

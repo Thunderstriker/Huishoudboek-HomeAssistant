@@ -2,6 +2,10 @@
 
 ## 0.5.1.1
 
+- Beheer bekende factuurafzenders in een aparte rubriek in Instellingen → Facturen:
+  voeg afzenders toe, bewerk ze één voor één of verwijder ze uit het overzicht.
+- Voeg een betaalportaal toe vanuit het afzenderformulier. Het nieuwe portaal wordt
+  meteen geselecteerd en is ook beschikbaar voor handmatige facturen.
 - Te betalen facturen staat in het hoofdmenu: vet bij nieuwe facturen totdat je het
   overzicht opent, geel binnen de ingestelde herinneringstermijn en rood als een
   open factuur vandaag vervalt of al vervallen is.

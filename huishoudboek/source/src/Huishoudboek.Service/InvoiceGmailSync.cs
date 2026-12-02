@@ -65,11 +65,8 @@ internal sealed class InvoiceGmailSync(AdministrationCoordinator coordinator, Re
     {
         EnsureHomeAssistant();
         var addresses = (settings.Forwarders ?? []).Select(PayableInvoices.Address).Distinct().ToArray();
-        var senders = (settings.Senders ?? []).Where(s => !string.IsNullOrWhiteSpace(s.Address) || !string.IsNullOrWhiteSpace(s.Issuer) || s.ProviderId != null)
-            .Select(s => s with { Address = PayableInvoices.Address(s.Address), Issuer = s.Issuer.Trim() }).ToArray();
-        if (settings.IntervalMinutes is < 1 or > 1440 || settings.PaidLabel is not ("Betaald" or "Paid") || addresses.Length > 100 || senders.Length > 100 ||
-            addresses.Any(a => a.Length is 0 or > 254) || senders.Any(s => s.Address.Length is 0 or > 254 || s.Issuer.Length > 200 || s.Issuer.Any(char.IsControl)) ||
-            senders.Select(s => s.Address).Distinct().Count() != senders.Length)
+        if (settings.IntervalMinutes is < 1 or > 1440 || settings.PaidLabel is not ("Betaald" or "Paid") || addresses.Length > 100 ||
+            addresses.Any(a => a.Length is 0 or > 254))
             throw new InvalidOperationException("Controleer de e-mailadressen, het label en het scaninterval (1–1440 minuten).");
         await _gate.WaitAsync();
         try
@@ -80,12 +77,68 @@ internal sealed class InvoiceGmailSync(AdministrationCoordinator coordinator, Re
                 if (addresses.Contains(data.Mail.Mailbox)) throw new InvalidOperationException("Voeg de facturenmailbox niet toe als doorstuuraccount.");
                 if (settings.Enabled && (connection == null || connection.Mailbox != data.Mail.Mailbox))
                     throw new InvalidOperationException("Koppel eerst het afzonderlijke Gmail-account.");
-                if (senders.Any(s => s.ProviderId is { } id && data.Providers.All(p => p.Id != id))) throw new InvalidOperationException("Kies een opgeslagen aanbieder.");
-                data.Mail = settings with { Mailbox = data.Mail.Mailbox, Forwarders = addresses, Senders = senders };
+                data.Mail = data.Mail with
+                {
+                    Enabled = settings.Enabled,
+                    IntervalMinutes = settings.IntervalMinutes,
+                    PaidLabel = settings.PaidLabel,
+                    Forwarders = addresses
+                };
                 return true;
             });
             LastScan = null;
             Error = "";
+        }
+        finally { _gate.Release(); }
+    }
+
+    public Task SaveSenderAsync(Guid generation, InvoiceSender? previous, InvoiceSender sender)
+    {
+        sender = sender with { Address = PayableInvoices.Address(sender.Address), Issuer = sender.Issuer.Trim() };
+        if (sender.Address.Length is 0 or > 254) throw new InvalidOperationException("Vul een geldig e-mailadres in.");
+        if (sender.Issuer.Length > 200 || sender.Issuer.Any(char.IsControl)) throw new InvalidOperationException("Controleer de naam van de factuurafzender.");
+        return ChangeSenderAsync(generation, previous, sender);
+    }
+
+    public Task DeleteSenderAsync(Guid generation, InvoiceSender sender) => ChangeSenderAsync(generation, sender, null);
+
+    private async Task ChangeSenderAsync(Guid generation, InvoiceSender? previous, InvoiceSender? sender)
+    {
+        EnsureHomeAssistant();
+        await _gate.WaitAsync();
+        try
+        {
+            Change(generation, data =>
+            {
+                var senders = (data.Mail.Senders ?? []).ToList();
+                var index = previous == null ? -1 : senders.IndexOf(previous);
+                if (previous != null && index < 0)
+                    throw new InvalidOperationException("Deze factuurafzender is intussen gewijzigd of verwijderd. Ververs de pagina en probeer opnieuw.");
+
+                if (sender == null)
+                {
+                    senders.RemoveAt(index);
+                }
+                else
+                {
+                    if (sender.ProviderId is { } id && data.Providers.All(p => p.Id != id))
+                        throw new InvalidOperationException("Kies een opgeslagen betaalportaal.");
+                    if (senders.Where((_, position) => position != index).Any(s => s.Address == sender.Address))
+                        throw new InvalidOperationException("Er bestaat al een factuurafzender met dit e-mailadres.");
+                    if (index >= 0)
+                    {
+                        senders[index] = sender;
+                    }
+                    else
+                    {
+                        if (senders.Count >= 100) throw new InvalidOperationException("Je kunt maximaal 100 factuurafzenders opslaan.");
+                        senders.Add(sender);
+                    }
+                }
+
+                data.Mail = data.Mail with { Senders = senders.ToArray() };
+                return true;
+            });
         }
         finally { _gate.Release(); }
     }

@@ -162,6 +162,18 @@ internal sealed class InvoiceAdministration(AdministrationCoordinator coordinato
         await gmail.ConfigureAsync(generation, settings);
     }
 
+    public async Task SaveSenderAsync(Guid generation, InvoiceSender? previous, InvoiceSender sender)
+    {
+        await AuthorizeAsync();
+        await gmail.SaveSenderAsync(generation, previous, sender);
+    }
+
+    public async Task DeleteSenderAsync(Guid generation, InvoiceSender sender)
+    {
+        await AuthorizeAsync();
+        await gmail.DeleteSenderAsync(generation, sender);
+    }
+
     public async Task ConnectAsync(Guid generation, string mailbox, Stream source)
     {
         await AuthorizeAsync();
