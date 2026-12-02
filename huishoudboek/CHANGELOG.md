@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.1.3
+
+- Herken het bedrag op 4411-afschriften aan `Total statement` of aan de
+  afzonderlijke euro- en centvakjes op het overschrijvingsformulier.
+
 ## 0.5.1.2
 
 - Herken Gmail-berichten onder **Te verifiëren** opnieuw met de actuele instellingen.

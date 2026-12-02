@@ -43,6 +43,33 @@ internal static class InvoiceTests
             Equal(new DateOnly(2026, 11, 1), result.Invoice.InvoiceDate); Equal(Reference, result.Invoice.Reference);
             Equal("", result.Warning);
         });
+        yield return ("Invoice recognition reads the 4411 statement total and transfer-slip cents without guessing between different amounts", () =>
+        {
+            var statement = new InvoicePage("Pagina 1", "Total statement    2.96");
+            var slip = new InvoicePage("Pagina 2", "Overschrijvingsopdracht\nBedrag / Montant / Betrag     EUR     CENT\n2   ,   9   6");
+            var layouts = new[]
+            {
+                statement,
+                statement with { Text = "Total statement:\nEUR 2.96" },
+                slip,
+                slip with { Text = "Bedrag / Montant / Betrag\nEUR     CENT\n2 , 96" }
+            };
+            foreach (var layout in layouts)
+            {
+                var result = InvoiceRecognition.Parse([layout]);
+                Equal(2.96m, result.Invoice.Amount);
+                Equal("", result.Warning);
+            }
+
+            var matching = InvoiceRecognition.Parse([statement, slip]);
+            Equal(2.96m, matching.Invoice.Amount);
+            Equal("", matching.Warning);
+            Equal(2, matching.Candidates.Count(c => c.Field == InvoiceField.Amount && c.Value == "2.96"));
+
+            var conflicting = InvoiceRecognition.Parse([statement, slip, new("E-mailtekst", "Amount due: EUR 9.50")]);
+            Equal(0m, conflicting.Invoice.Amount);
+            Equal(true, conflicting.Warning.Length > 0);
+        });
         yield return ("Invoice recognition keeps hospital issuer, holder and number distinct from the transfer reference", () =>
         {
             var page = new InvoicePage("Pagina 1", $"""

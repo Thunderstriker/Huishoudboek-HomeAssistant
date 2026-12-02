@@ -8,11 +8,12 @@ public sealed record InvoicePage(string Source, string Text);
 
 public static class InvoiceRecognition
 {
-    private const string AmountLabel = @"(?:totaal\s+(?:te betalen|verschuldigd)|te betalen(?:\s+bedrag)?|bedrag\s+te betalen|openstaand(?:e)?\s+(?:saldo|bedrag)|nog te betalen|verschuldigd(?:e bedrag)?|montant (?:total )?(?:à payer|dû)|solde (?:à payer|dû)|(?:total |outstanding )?amount due|outstanding (?:balance|amount)|bedrag(?=\s*(?:[:：]|\(?EUR\)?\s*(?:CENT|CTS))))";
+    private const string AmountLabel = @"(?:totaal\s+(?:te betalen|verschuldigd)|te betalen(?:\s+bedrag)?|bedrag\s+te betalen|openstaand(?:e)?\s+(?:saldo|bedrag)|nog te betalen|verschuldigd(?:e bedrag)?|montant (?:total )?(?:à payer|dû)|solde (?:à payer|dû)|(?:total |outstanding )?amount due|outstanding (?:balance|amount)|total\s+statement|bedrag\s*/\s*montant\s*/\s*betrag|bedrag(?=\s*(?:[:：]|\(?EUR\)?\s*(?:CENT|CTS))))";
     private const string DueLabel = @"(?:uiterste\s+(?:betaal|betalings)datum|vervaldatum|vervalt\s+op|(?:betaal|betalings)deadline|te betalen\s+(?:tegen|vóór|voor|uiterlijk)|betaal(?:baar)?\s+(?:tegen|vóór|voor|uiterlijk)|betaal(?:datum|termijn)\s*[:：]|(?:datum limite de paiement|date d['’]échéance|à payer avant|échéance)|(?:payment )?due date|due (?:on|by)|pay by)";
     private const string DateLabel = @"(?:factuurdatum|datum (?:van de )?factuur|afschriftdatum|date de (?:la )?facture|(?:invoice|statement) date)";
     private const string Execution = @"(?:gewenste uitvoeringsdatum|uitvoeringsdatum|date d['’]exécution|execution date)";
     private const string EuroCentsHeader = @"^(?:bedrag\s*[:：]?\s*)?\(?EUR\)?\s*(?:[|/]\s*)?(?:CENT(?:EN|S)?|CTS?)\b";
+    private const string SplitAmount = @"^([-−]?[0-9]{1,9})(?:\s*[,.|]\s*|\s+[| ]*)([0-9][ \t]*[0-9])(?:\s|$)";
     private const string BeneficiaryLabel = @"(?:naam en adres (?:van de )?begunstigde|naam begunstigde|naam rekeninghouder|op naam van|rekeninghouder|bénéficiaire|begunstigde)";
     private const string Payer = @"(?:opdrachtgever|betaler|debiteur|payer|donneur d['’]ordre)";
     private const string IssuerLabel = @"(?:factuurafzender|factuur van|afzender|afz\.(?=\s)|leverancier|uitgereikt door|fournisseur|émis par|issued by)";
@@ -67,11 +68,11 @@ public static class InvoiceRecognition
             var valuesAfterAmount = Segments(line, AmountLabel).ToArray();
             foreach (var segment in valuesAfterAmount)
             {
-                var portion = segment.Trim(' ', ':', '：');
+                var portion = segment.Trim().Trim(':', '：').Trim();
                 var here = IsMatch(portion, EuroCentsHeader);
                 var split = here || IsMatch(next, EuroCentsHeader);
                 var row = split ? (here ? next : third) : portion;
-                var pair = split ? Match(row, @"^(\d{1,9})\s+[| ]*([0-9]{2})(?:\s|$)") : System.Text.RegularExpressions.Match.Empty;
+                var pair = split ? Match(row, SplitAmount) : System.Text.RegularExpressions.Match.Empty;
                 if (pair.Success) AddAmount(pair.Groups[1].Value + "," + pair.Groups[2].Value, line + " · " + row, Add);
                 else
                 {
@@ -90,7 +91,7 @@ public static class InvoiceRecognition
             }
             if (IsMatch(line, EuroCentsHeader) && IsMatch(lines.ElementAtOrDefault(index - 1) ?? "", @"bedrag|overschrijvingsopdracht|montant"))
             {
-                var pair = Match(next, @"^(\d{1,9})\s+[| ]*([0-9]{2})(?:\s|$)");
+                var pair = Match(next, SplitAmount);
                 if (pair.Success) AddAmount(pair.Groups[1].Value + "," + pair.Groups[2].Value, line + " · " + next, Add);
             }
 
