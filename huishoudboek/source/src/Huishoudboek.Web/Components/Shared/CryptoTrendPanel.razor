@@ -1,0 +1,38 @@
+@using static Huishoudboek.Web.CryptoDisplay
+
+<p><strong>@Series.Symbol · @Series.Source</strong> · @L["CryptoTrendAsOf", Date(Last.Day), Price(Last.Close)]</p>
+@if (Last.Day < DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-1))
+{
+    <p class="notice">@L["CryptoTrendStale"]</p>
+}
+<p>@L["CryptoTrendDirection", L[$"CryptoTrend{Snapshot.Direction}"]]
+    @if (Snapshot.WeeklyPace is { } pace) { <span> · @L["CryptoTrendPace", Price(pace)]</span> }
+</p>
+<CryptoReplayChart Bars="Snapshot.Bars" Trend="Snapshot" />
+<div class="notice">
+    <h3>@L["CryptoOutlookHeading"]</h3>
+    @if (Snapshot.Scenario is { } scenario)
+    {
+        var start = Last.Day.AddDays(1 + (scenario.Week - 1) * 7);
+        var end = Last.Day.AddDays(scenario.Week * 7);
+        <p>@L["CryptoOutlookReachesZone", scenario.Week, Date(start), Date(end), ZoneName, Price(scenario.Target.Price)]</p>
+    }
+    else { <p>@L[$"CryptoOutlook{Snapshot.Status}"]</p> }
+    <p class="muted">@L["CryptoOutlookCaution"]</p>
+</div>
+<h3>@L["CryptoTrendLevels"]</h3>
+<ul>
+    <li>@L["CryptoTrendSupport"]: @Zone(Snapshot.Support)</li>
+    <li>@L["CryptoTrendResistance"]: @Zone(Snapshot.Resistance)</li>
+    <li>@L["CryptoTrendBreakAbove"]: @Price(Snapshot.BreakAbove?.Price)</li>
+    <li>@L["CryptoTrendBreakBelow"]: @Price(Snapshot.BreakBelow?.Price)</li>
+</ul>
+<p class="muted">@L["CryptoTrendLevelHelp"]</p>
+
+@code {
+    [Parameter, EditorRequired] public CryptoTrendSnapshot Snapshot { get; set; } = null!;
+    [Parameter, EditorRequired] public CryptoSeries Series { get; set; } = null!;
+    private CryptoCandle Last => Snapshot.Bars[^1];
+    private string ZoneName => L[Snapshot.Direction == CryptoTrendDirection.Falling ? "CryptoTrendSupport" : "CryptoTrendResistance"];
+    private string Zone(CryptoZone? zone) => zone is { } z ? L["CryptoTrendZoneRange", Price(z.Low), Price(z.High)] : "—";
+}

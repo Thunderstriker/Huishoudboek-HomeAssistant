@@ -1965,6 +1965,8 @@ Bedragen, bankteksten, saldi, aflossingen en importgeschiedenis blijven behouden
   <data name="EnergySaved" xml:space="preserve"><value>Energiegegevens opgeslagen.</value></data>
   <data name="EnergyLoadFailed" xml:space="preserve"><value>De energiegegevens konden niet worden geladen.</value></data>
   <data name="SettingsTitle" xml:space="preserve"><value>Instellingen</value></data>
+  <data name="SettingsCrypto" xml:space="preserve"><value>Crypto</value></data>
+  <data name="SettingsInvoices" xml:space="preserve"><value>Facturen</value></data>
   <data name="CryptoTitle" xml:space="preserve"><value>Cryptomonitor</value></data>
   <data name="CryptoSettingHelp" xml:space="preserve"><value>Analyseer historische BTC/USD- en ETH/USD-spotkoersen. Handmatige CSV-import werkt offline. Als u de monitor uitschakelt, stopt ook de automatische import; koersen en herhalingen blijven bewaard. De monitor stuurt geen meldingen.</value></data>
   <data name="CryptoEnable" xml:space="preserve"><value>Cryptomonitor inschakelen</value></data>
@@ -1996,7 +1998,7 @@ Bedragen, bankteksten, saldi, aflossingen en importgeschiedenis blijven behouden
   <data name="CryptoImported" xml:space="preserve"><value>{0} nieuwe dagkoersen geïmporteerd.</value></data>
   <data name="CryptoReplay" xml:space="preserve"><value>Historische herhaling</value></data>
   <data name="CryptoWindowHelp" xml:space="preserve"><value>Gebruik oudere gegevens voor verkenning en latere, niet-overlappende periodes om vooruit te testen. Houd de nieuwste periode apart voor één eindtest. Uitkomsten na de einddatum tellen niet mee. Eerdere koersen dienen als aanloop.</value></data>
-  <data name="CryptoNoSeries" xml:space="preserve"><value>Importeer eerst een CSV om een historische herhaling uit te voeren.</value></data>
+  <data name="CryptoNoSeries" xml:space="preserve"><value>Nog geen koersen. Importeer een CSV of schakel automatische crypto-import in en vernieuw daarna de koersreeksen.</value></data>
   <data name="CryptoSeries" xml:space="preserve"><value>Koersreeks</value></data>
   <data name="CryptoWindow" xml:space="preserve"><value>Evaluatieperiode</value></data>
   <data name="CryptoWindowExploration" xml:space="preserve"><value>Verkenning</value></data>
@@ -2070,7 +2072,43 @@ Bedragen, bankteksten, saldi, aflossingen en importgeschiedenis blijven behouden
   <data name="CryptoOutcomeOutsideWindow" xml:space="preserve"><value>Niet beschikbaar: eindigt buiten de evaluatieperiode</value></data>
   <data name="CryptoChartTitle" xml:space="preserve"><value>Historische dagsloten en signaalmarkeringen in USD</value></data>
   <data name="CryptoChartRange" xml:space="preserve"><value>{0} – {1} (UTC) · Slotkoersen: {2} – {3}.</value></data>
-  <data name="CryptoChartHelp" xml:space="preserve"><value>Bij ontbrekende koersen is de lijn onderbroken. Groen markeert mogelijke bodems, rood mogelijke toppen. Gevulde markeringen zijn bevestigingen. De tabel toont de precieze waarden.</value></data>
+  <data name="CryptoChartHelp" xml:space="preserve"><value>Gaten onderbreken de koerslijn. Driehoeken markeren mogelijke bodems, ruiten mogelijke toppen. Gevulde markeringen zijn bevestigingen. Kies Details om signaalniveaus te tonen; wijs aan, tik of kies een dag voor exacte koersen.</value></data>
+  <data name="CryptoTrendHeading" xml:space="preserve"><value>Laatste trend en vooruitblik</value></data>
+  <data name="CryptoTrendSeries" xml:space="preserve"><value>Te volgen koersreeks</value></data>
+  <data name="CryptoTrendAsOf" xml:space="preserve"><value>Laatste dagslot: {0} (UTC) · {1}</value></data>
+  <data name="CryptoTrendStale" xml:space="preserve"><value>Deze reeks mist minstens één recent dagslot. De grafiek en vooruitblik volgen de laatst beschikbare dag, niet de huidige markt.</value></data>
+  <data name="CryptoTrendDirection" xml:space="preserve"><value>Weektrend: {0}</value></data>
+  <data name="CryptoTrendUnclear" xml:space="preserve"><value>onduidelijk</value></data>
+  <data name="CryptoTrendRising" xml:space="preserve"><value>stijgend</value></data>
+  <data name="CryptoTrendFalling" xml:space="preserve"><value>dalend</value></data>
+  <data name="CryptoTrendPace" xml:space="preserve"><value>Recent tempo: {0} per week</value></data>
+  <data name="CryptoTrendSupport" xml:space="preserve"><value>Steun</value></data>
+  <data name="CryptoTrendResistance" xml:space="preserve"><value>Weerstand</value></data>
+  <data name="CryptoTrendSwingHighs" xml:space="preserve"><value>Wekelijkse toppen</value></data>
+  <data name="CryptoTrendSwingLows" xml:space="preserve"><value>Wekelijkse bodems</value></data>
+  <data name="CryptoTrendBreakAbove" xml:space="preserve"><value>Dagslot boven</value></data>
+  <data name="CryptoTrendBreakBelow" xml:space="preserve"><value>Dagslot onder</value></data>
+  <data name="CryptoTrendLevels" xml:space="preserve"><value>Niveaus om te volgen</value></data>
+  <data name="CryptoTrendLevelHelp" xml:space="preserve"><value>Een slot boven de recente top of onder de recente bodem verandert de koersstructuur op korte termijn. Het zijn niveaus om te volgen, geen bevestigde omkeersignalen.</value></data>
+  <data name="CryptoTrendZoneRange" xml:space="preserve"><value>{0} tot {1}</value></data>
+  <data name="CryptoTrendChartTitle" xml:space="preserve"><value>Dagkoersen, weektrends en voorwaardelijke vooruitblik in USD</value></data>
+  <data name="CryptoTrendChartHelp" xml:space="preserve"><value>De weeklijnen verbinden bevestigde schommelpunten. De ingekleurde koerszones gelden bij het laatste dagslot, niet op eerdere datums. De paarse stippellijn is, indien zichtbaar, een scenario en geen gemeten koers. Wijs aan, tik of kies een dag voor exacte koersen.</value></data>
+  <data name="CryptoOutlookHeading" xml:space="preserve"><value>Voorwaardelijke vooruitblik</value></data>
+  <data name="CryptoOutlookReachesZone" xml:space="preserve"><value>Als het recente tempo aanhoudt, komt {3} rond week {0} ({1} tot {2}, UTC) in beeld bij de zonegrens van {4}.</value></data>
+  <data name="CryptoOutlookCaution" xml:space="preserve"><value>Dit trekt het recente tempo maximaal acht weken door. Het is geen kansschatting of voorspelling van een bodem, top of omkeerdatum.</value></data>
+  <data name="CryptoOutlookInsufficientHistory" xml:space="preserve"><value>Geen tijdsinschatting: minimaal zes aaneengesloten volledige weken zonder koersgaten nodig.</value></data>
+  <data name="CryptoOutlookMixedTrend" xml:space="preserve"><value>Geen tijdsinschatting: de bevestigde weektoppen en -bodems en recente dagsloten geven geen duidelijke, ongebroken trend aan.</value></data>
+  <data name="CryptoOutlookNoZone" xml:space="preserve"><value>Geen tijdsinschatting: in deze richting ligt geen bevestigde steun- of weerstandszone.</value></data>
+  <data name="CryptoOutlookAlreadyInZone" xml:space="preserve"><value>Geen tijdsinschatting: het laatste dagslot ligt al in de zone. Dat bevestigt geen omkering.</value></data>
+  <data name="CryptoOutlookBeyondHorizon" xml:space="preserve"><value>Geen tijdsinschatting: bij dit tempo ligt de volgende zone meer dan acht weken verder.</value></data>
+  <data name="CryptoInspectDay" xml:space="preserve"><value>Koersen bekijken op datum (UTC)</value></data>
+  <data name="CryptoInspectedPrices" xml:space="preserve"><value>Opening: {0} · Hoog: {1} · Laag: {2} · Slot: {3}</value></data>
+  <data name="CryptoNoPriceForDay" xml:space="preserve"><value>Geen geïmporteerde koers voor deze dag.</value></data>
+  <data name="CryptoChartOpen" xml:space="preserve"><value>Opening</value></data>
+  <data name="CryptoChartHigh" xml:space="preserve"><value>Hoog</value></data>
+  <data name="CryptoChartLow" xml:space="preserve"><value>Laag</value></data>
+  <data name="CryptoChartSetupZone" xml:space="preserve"><value>Zone van gekozen vroegsignaal</value></data>
+  <data name="CryptoChartInvalidation" xml:space="preserve"><value>Ongeldigheidsniveau</value></data>
   <data name="CryptoComparison" xml:space="preserve"><value>Vergelijk met de eenvoudige basisregel</value></data>
   <data name="CryptoComparisonHelp" xml:space="preserve"><value>De basisregel markeert een dagslot buiten het bereik van de vorige {0} dagen, op dezelfde beoordeelbare dagen. Een prijsdaling telt mee in het voordeel van een topsignaal. Het dagslot is een referentie, geen uitvoeringsprijs.</value></data>
   <data name="CryptoSummaryPeriod" xml:space="preserve"><value>Samenvatten per signaaljaar</value></data>

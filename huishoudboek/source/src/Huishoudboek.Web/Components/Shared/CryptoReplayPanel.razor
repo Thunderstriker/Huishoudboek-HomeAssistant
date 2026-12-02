@@ -10,7 +10,7 @@
             @foreach (var value in Enum.GetValues<SignalFilter>()) { <option value="@value">@L[$"CryptoFilter{value}"]</option> }
         </select></label>
     </div>
-    <CryptoReplayChart Bars="Run.Chart" Signals="visible" />
+    <CryptoReplayChart Bars="Run.Chart" Signals="visible" Selected="Selected?.Signal" />
     @if (visible.Length == 0) { <p>@L["CryptoNoSignals"]</p> }
     else
     {

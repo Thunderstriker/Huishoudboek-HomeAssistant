@@ -32,43 +32,50 @@ public sealed class ReceiptRecognition : IDisposable
 
     public async Task<(string Text, ReceiptRecognitionState State)> ReadAsync(ReceiptDocument document, CancellationToken cancellationToken)
     {
-        if (!await _worker.WaitAsync(TimeSpan.FromSeconds(15), cancellationToken)) return ("", ReceiptRecognitionState.Busy);
+        var (pages, state) = await ReadPagesAsync(document, false, cancellationToken);
+        return (string.Join('\n', pages), state);
+    }
+
+    public async Task<(IReadOnlyList<string> Pages, ReceiptRecognitionState State)> ReadInvoicePagesAsync(ReceiptDocument document, CancellationToken cancellationToken) =>
+        await ReadPagesAsync(document, true, cancellationToken);
+
+    private async Task<(IReadOnlyList<string> Pages, ReceiptRecognitionState State)> ReadPagesAsync(ReceiptDocument document, bool invoice, CancellationToken cancellationToken)
+    {
+        if (!await _worker.WaitAsync(TimeSpan.FromSeconds(15), cancellationToken)) return ([], ReceiptRecognitionState.Busy);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(90));
         try
         {
             var token = timeout.Token;
-            string text;
+            var result = new List<string>();
             if (document.ContentType == "application/pdf")
             {
                 var info = Encoding.UTF8.GetString(await RunAsync("pdfinfo", ["-"], document.Content, 64_000, token));
                 var match = Regex.Match(info, @"^Pages:\s*(\d+)\s*$", RegexOptions.Multiline | RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(200));
                 if (!match.Success || !int.TryParse(match.Groups[1].Value, CultureInfo.InvariantCulture, out var pages) || pages is < 1 or > 5)
                     throw new InvalidDataException("Kies een PDF-bon van maximaal vijf pagina's.");
-                var result = new StringBuilder();
                 for (var page = 1; page <= pages; page++)
                 {
                     var number = page.ToString(CultureInfo.InvariantCulture);
                     var pageText = Encoding.UTF8.GetString(await RunAsync("pdftotext", ["-f", number, "-l", number, "-layout", "-nopgbrk", "-", "-"],
                         document.Content, ReceiptTextParser.MaximumTextLength * 4, token));
-                    if (pageText.Count(char.IsLetter) < 10 || !Regex.IsMatch(pageText, @"\d[,.]\d{2}\b", RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(200)))
+                    if (pageText.Count(char.IsLetter) < 10 || !invoice && !Regex.IsMatch(pageText, @"\d[,.]\d{2}\b", RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(200)))
                     {
                         var image = await RunAsync("pdftoppm", ["-f", number, "-l", number, "-scale-to", "2600", "-singlefile", "-png", "-"],
                             document.Content, 32 * 1024 * 1024, token);
                         pageText = await OcrAsync(image, token);
                     }
-                    result.AppendLine(pageText);
-                    if (result.Length > ReceiptTextParser.MaximumTextLength) throw new InvalidDataException("De herkende bontekst is te lang.");
+                    result.Add(pageText);
+                    if (result.Sum(p => p.Length + 1) > ReceiptTextParser.MaximumTextLength) throw new InvalidDataException("De herkende documenttekst is te lang.");
                 }
-                text = result.ToString();
             }
-            else text = await OcrAsync(document.Content, token);
-            return (text, string.IsNullOrWhiteSpace(text) ? ReceiptRecognitionState.NoText : ReceiptRecognitionState.Recognized);
+            else result.Add(await OcrAsync(document.Content, token));
+            return (result, result.All(string.IsNullOrWhiteSpace) ? ReceiptRecognitionState.NoText : ReceiptRecognitionState.Recognized);
         }
-        catch (Win32Exception) { return ("", ReceiptRecognitionState.Unavailable); }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested) { return ("", ReceiptRecognitionState.TimedOut); }
-        catch (ReceiptToolException) { return ("", ReceiptRecognitionState.Failed); }
-        catch (IOException) { cancellationToken.ThrowIfCancellationRequested(); return ("", ReceiptRecognitionState.Failed); }
+        catch (Win32Exception) { return ([], ReceiptRecognitionState.Unavailable); }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested) { return ([], ReceiptRecognitionState.TimedOut); }
+        catch (ReceiptToolException) { return ([], ReceiptRecognitionState.Failed); }
+        catch (IOException) { cancellationToken.ThrowIfCancellationRequested(); return ([], ReceiptRecognitionState.Failed); }
         finally { _worker.Release(); }
     }
 

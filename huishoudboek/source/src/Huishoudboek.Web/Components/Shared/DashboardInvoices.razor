@@ -1,0 +1,28 @@
+@inject IInvoiceAdministration Administration
+
+@if (overview is { } current)
+{
+    var today = DateOnly.FromDateTime(DateTime.Today);
+    var due = current.Data.Invoices.Where(i => i.PaidOn == null && i.DueDate is { } date && date.DayNumber <= today.DayNumber + 30)
+        .OrderBy(i => i.DueDate).Take(5).ToArray();
+    var forReview = current.Data.Messages.Count(m => !m.Registered && !m.Ignored);
+    if (due.Length > 0 || forReview > 0)
+    {
+        <section class="card">
+            <h2><a href="facturen">Te betalen facturen</a></h2>
+            <ul>@foreach (var bill in due)
+                { <li><a href="facturen/@bill.Id">@bill.Name</a> · @Money(bill.Amount) · <span class="@(bill.DueDate < today ? "negative" : "")">@(bill.DueDate < today ? "Vervallen" : "Vervalt") @bill.DueDate?.ToString("dd-MM-yyyy")</span></li> }
+            </ul>
+            @if (forReview > 0) { <p><a href="facturen#te-verifieren">Te verifiëren (@forReview)</a></p> }
+        </section>
+    }
+}
+
+@code {
+    private InvoiceOverview? overview;
+    protected override async Task OnInitializedAsync()
+    {
+        try { overview = await Administration.ReadAsync(); }
+        catch (Exception) { /* The other dashboard cards remain usable. */ }
+    }
+}

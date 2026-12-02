@@ -179,6 +179,7 @@ internal static class UxTests
             var links = Regex.Matches(html, "href=\"([^\"]*)\"").Select(match => match.Groups[1].Value).ToArray();
             var routes = typeof(More).Assembly.GetTypes().Where(type => type != typeof(More))
                 .SelectMany(type => type.GetCustomAttributes(typeof(RouteAttribute), inherit: false).Cast<RouteAttribute>())
+                .Where(route => !route.Template.Contains('{'))
                 .Select(route => route.Template == "/" ? "./" : route.Template.Trim('/')).Distinct().Order(StringComparer.Ordinal);
             var destinations = links.Where(link => !link.Contains('#')).Order(StringComparer.Ordinal);
             Equal(string.Join(", ", routes), string.Join(", ", destinations));
@@ -202,6 +203,35 @@ internal static class UxTests
             True(monthly.Contains("href=\"vaste-posten#koppelen\""));
             True(html.Contains("id=\"koppelen\"")); True(!html.Contains("id=\"payment-plans\""));
         }));
+        yield return ("Settings opens Crypto and Invoices separately and keeps invoice controls disabled in preview", () => WithCultures(() =>
+        {
+            var state = Fixture();
+            const string invoicePath = "instellingen?weergave=facturen";
+            var crypto = WebUtility.HtmlDecode(Render<Settings>(state, path: "instellingen"));
+            True(crypto.Contains($"href=\"instellingen\" aria-current=\"page\">{UiCulture.Text("SettingsCrypto")}</a>"));
+            True(crypto.Contains($"href=\"{invoicePath}\">{UiCulture.Text("SettingsInvoices")}</a>"));
+            True(crypto.Contains("id=\"crypto-setting-help\""));
+            True(crypto.Contains("id=\"crypto-sync-help\""));
+            True(!crypto.Contains("id=\"facturen-per-email\""));
+
+            var invoices = WebUtility.HtmlDecode(Render<Settings>(state, path: invoicePath));
+            True(invoices.Contains($"href=\"{invoicePath}\" aria-current=\"page\">{UiCulture.Text("SettingsInvoices")}</a>"));
+            True(!invoices.Contains("id=\"crypto-setting-help\""));
+            True(invoices.Contains("<fieldset class=\"page-fieldset\" disabled>"));
+            True(invoices.Contains("id=\"facturen-per-email\""));
+            True(invoices.Contains("Dit is de lokale preview."));
+            True(invoices.Contains("Afzonderlijk Gmail-adres"));
+            True(invoices.Contains("id=\"factuurherinneringen\""));
+
+            var homeAssistant = Render<Settings>(state, path: invoicePath, hostSettings: new(HomeAssistant: true));
+            True(homeAssistant.Contains("id=\"facturen-per-email\""));
+            True(!homeAssistant.Contains("<fieldset class=\"page-fieldset\" disabled>"));
+
+            var standalone = Render<Settings>(state, path: invoicePath, hostSettings: new());
+            True(standalone.Contains("id=\"crypto-setting-help\""));
+            True(!standalone.Contains("settings-views"));
+            True(!standalone.Contains("id=\"facturen-per-email\""));
+        }));
     }
 
     private static WebState Fixture()
@@ -212,13 +242,17 @@ internal static class UxTests
         s.Data.Categories.Clear(); s.Data.Categories.AddRange([new() { Name = "Food", MonthlyBudget = 1000 }, new() { Name = "Other" }]);
         return s;
     }
-    internal static string Render<T>(WebState state, IDictionary<string, object?>? parameters = null, bool cryptoEnabled = false) where T : IComponent
+    internal static string Render<T>(WebState state, IDictionary<string, object?>? parameters = null, bool cryptoEnabled = false,
+        string path = "", WebHostSettings? hostSettings = null) where T : IComponent
     {
-        var services = new ServiceCollection(); services.AddLogging(); services.AddLocalization(); services.AddSingleton(state); services.AddSingleton(new WebHostSettings(LocalPreview: true));
+        var services = new ServiceCollection(); services.AddLogging(); services.AddLocalization(); services.AddSingleton(state);
+        services.AddSingleton(hostSettings ?? new WebHostSettings(LocalPreview: true));
+        services.AddSupplyValueFromQueryProvider();
         services.AddSingleton<IInvestmentAdministration>(new NoInvestments());
         services.AddSingleton<IReceiptAdministration>(new NoReceipts());
         services.AddSingleton<ICryptoAdministration>(new TestCrypto(cryptoEnabled));
-        services.AddSingleton<IJSRuntime>(new NoJs()); services.AddSingleton<UiPreferences>(); services.AddSingleton<NavigationManager>(new TestNavigation());
+        services.AddSingleton<IInvoiceAdministration>(new NoInvoices());
+        services.AddSingleton<IJSRuntime>(new NoJs()); services.AddSingleton<UiPreferences>(); services.AddSingleton<NavigationManager>(new TestNavigation(path));
         using var provider = services.BuildServiceProvider(); return Run().GetAwaiter().GetResult();
         async Task<string> Run()
         {
@@ -228,7 +262,7 @@ internal static class UxTests
     }
     private sealed class TestNavigation : NavigationManager
     {
-        public TestNavigation() => Initialize("http://localhost/ingress/", "http://localhost/ingress/");
+        public TestNavigation(string path) => Initialize("http://localhost/ingress/", "http://localhost/ingress/" + path);
         protected override void NavigateToCore(string uri, bool forceLoad) { }
     }
     private sealed class NoJs : IJSRuntime
@@ -259,10 +293,28 @@ internal static class UxTests
         public Task<CryptoSyncSettings> SyncSettingsAsync() => Task.FromResult(new CryptoSyncSettings(enabled, false, []));
         public Task<CryptoSyncSettings> SetSyncEnabledAsync(bool value) => throw new NotSupportedException();
         public Task<CryptoCatalog?> CatalogAsync() => throw new NotSupportedException();
+        public Task<CryptoTrendSnapshot?> TrendAsync(CryptoSeries series) => throw new NotSupportedException();
         public Task<CryptoImportDraft> ReviewAsync(CryptoSeries series, Stream source, CancellationToken token) => throw new NotSupportedException();
         public Task<int> ImportAsync(Guid id) => throw new NotSupportedException();
         public Task<CryptoRun> RunAsync(CryptoReplayRequest request) => throw new NotSupportedException();
         public Task<CryptoRun> ReadRunAsync(Guid id) => throw new NotSupportedException();
+    }
+    private sealed class NoInvoices : IInvoiceAdministration
+    {
+        public Task<InvoiceOverview> ReadAsync() => Task.FromResult(new InvoiceOverview(Guid.Empty, new(), new(new Dictionary<Guid, Guid>(), new HashSet<Guid>())));
+        public Task<InvoiceScan> ScanAsync(Stream source, string name, CancellationToken token) => throw new NotSupportedException();
+        public Task SaveAsync(Guid generation, IReadOnlyList<PayableInvoice> invoices, string? mailbox, string? messageId, bool keepSeparate) => throw new NotSupportedException();
+        public Task IgnoreAsync(Guid generation, string mailbox, string messageId) => throw new NotSupportedException();
+        public Task EditAsync(Guid generation, PayableInvoice previous, PayableInvoice invoice) => throw new NotSupportedException();
+        public Task MarkPaidAsync(Guid generation, Guid id) => throw new NotSupportedException();
+        public Task SaveProviderAsync(Guid generation, InvoiceProvider provider) => throw new NotSupportedException();
+        public Task SaveMailSettingsAsync(Guid generation, InvoiceMailSettings settings) => throw new NotSupportedException();
+        public Task ConnectAsync(Guid generation, string mailbox, Stream source) => throw new NotSupportedException();
+        public Task DisconnectAsync(Guid generation) => throw new NotSupportedException();
+        public Task<InvoiceSyncStatus> StatusAsync() => Task.FromResult(new InvoiceSyncStatus(false, null, "", ""));
+        public Task SyncAsync() => throw new NotSupportedException();
+        public Task SaveRemindersAsync(Guid generation, InvoiceReminderSettings settings) => throw new NotSupportedException();
+        public Task TestReminderAsync() => throw new NotSupportedException();
     }
     private static void WithCultures(Action run)
     {

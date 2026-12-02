@@ -136,6 +136,9 @@ public static class CryptoReplay
     }
 
     private static IEnumerable<decimal> Pivots(IReadOnlyList<CryptoCandle> bars, int first, int knownThrough, bool lows)
+        => ConfirmedPivots(bars, first, knownThrough, lows).Select(bar => lows ? bar.Low : bar.High);
+
+    internal static IEnumerable<CryptoCandle> ConfirmedPivots(IReadOnlyList<CryptoCandle> bars, int first, int knownThrough, bool lows)
     {
         var n = Rules.PivotNeighbors;
         decimal Price(int i) => lows ? bars[i].Low : bars[i].High;
@@ -143,11 +146,11 @@ public static class CryptoReplay
         {
             var center = Price(i);
             if (Enumerable.Range(i - n, 2 * n + 1).All(j => j == i || (lows ? Price(j) > center : Price(j) < center)))
-                yield return center;
+                yield return bars[i];
         }
     }
 
-    private static IEnumerable<CryptoZone> Zones(IEnumerable<decimal> levels, decimal halfWidth)
+    internal static IEnumerable<CryptoZone> Zones(IEnumerable<decimal> levels, decimal halfWidth)
     {
         // Anchor each group at its lowest pivot to keep chains of pivots from making one giant zone.
         decimal? first = null;
@@ -165,7 +168,7 @@ public static class CryptoReplay
         if (first != null) yield return new(Math.Max(0, first.Value - halfWidth), last + halfWidth);
     }
 
-    private static decimal AverageRange(IReadOnlyList<CryptoCandle> daily, int i) =>
+    internal static decimal AverageRange(IReadOnlyList<CryptoCandle> daily, int i) =>
         Enumerable.Range(i - Rules.VolatilityDays, Rules.VolatilityDays).Average(p => daily[p].High - daily[p].Low);
 
     private static IEnumerable<CryptoEvidence> Context(IReadOnlyList<CryptoCandle> bars, int i, int segment,

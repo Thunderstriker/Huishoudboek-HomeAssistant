@@ -50,6 +50,11 @@ public sealed partial class AdministrationCoordinator
         lock (_gate) return _store.RunCrypto(request, now);
     }
 
+    internal CryptoTrendSnapshot? ReadCryptoTrend(CryptoSeries series)
+    {
+        lock (_gate) return _store.ReadCryptoTrend(series);
+    }
+
     internal CryptoRun ReadCryptoRun(Guid id)
     {
         lock (_gate) return _store.ReadCryptoRun(id);

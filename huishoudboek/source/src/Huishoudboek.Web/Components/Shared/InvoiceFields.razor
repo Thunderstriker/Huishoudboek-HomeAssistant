@@ -1,0 +1,39 @@
+<div class="form-grid">
+    <label>Factuurafzender <input @bind="Draft.Issuer" maxlength="200" /></label>
+    <label>Factuurnummer <input @bind="Draft.Number" maxlength="140" /></label>
+    <label>Bedrag in euro <input type="number" min="0.01" max="999999999" step="0.01" @bind="Draft.Amount" /></label>
+    <label>Factuurdatum <input type="date" @bind="Draft.InvoiceDate" /></label>
+    <label>Bevestigde vervaldatum <input type="date" @bind="Draft.DueDate" /></label>
+    <label>Betaalportaal
+        <select @bind="Draft.ProviderId">
+            <option value="">Geen portaal</option>
+            @foreach (var provider in Providers) { <option value="@provider.Id">@provider.Name</option> }
+        </select>
+    </label>
+    <label>Rekeninghouder <input @bind="Draft.Beneficiary" maxlength="200" /></label>
+    <label>IBAN begunstigde <input @bind="Draft.Iban" maxlength="60" spellcheck="false" /></label>
+    <label>Mededeling <input @bind="Draft.Reference" maxlength="140" /></label>
+</div>
+@if (Draft.Proposal.Warning.Length > 0) { <p class="notice">@Draft.Proposal.Warning</p> }
+@if (Draft.Proposal.Candidates.Count > 0)
+{
+    <details open>
+        <summary>Herkende velden en bron</summary>
+        <ul>
+            @foreach (var candidate in Draft.Proposal.Candidates)
+            { <li><strong>@Field(candidate.Field): @candidate.Value</strong> @if (!candidate.Valid) { <span class="negative">(ongeldig)</span> }<br /><small>@candidate.Source — @candidate.Excerpt</small></li> }
+        </ul>
+    </details>
+}
+
+@code {
+    [Parameter, EditorRequired] public InvoiceDraft Draft { get; set; } = null!;
+    [Parameter, EditorRequired] public IReadOnlyList<InvoiceProvider> Providers { get; set; } = [];
+
+    private static string Field(InvoiceField field) => field switch
+    {
+        InvoiceField.Issuer => "Factuurafzender", InvoiceField.Number => "Factuurnummer", InvoiceField.Beneficiary => "Rekeninghouder",
+        InvoiceField.Iban => "IBAN", InvoiceField.Reference => "Mededeling", InvoiceField.Amount => "Bedrag",
+        InvoiceField.InvoiceDate => "Factuurdatum", InvoiceField.DueDate => "Vervaldatum", _ => "Factuurveld"
+    };
+}

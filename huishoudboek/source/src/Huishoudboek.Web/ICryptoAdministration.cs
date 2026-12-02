@@ -12,6 +12,7 @@ public interface ICryptoAdministration
     Task<CryptoSyncSettings> SyncSettingsAsync();
     Task<CryptoSyncSettings> SetSyncEnabledAsync(bool enabled);
     Task<CryptoCatalog?> CatalogAsync();
+    Task<CryptoTrendSnapshot?> TrendAsync(CryptoSeries series);
     Task<CryptoImportDraft> ReviewAsync(CryptoSeries series, Stream source, CancellationToken token);
     Task<int> ImportAsync(Guid id);
     Task<CryptoRun> RunAsync(CryptoReplayRequest request);

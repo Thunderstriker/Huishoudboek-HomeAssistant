@@ -19,6 +19,23 @@ else
 {
     <p class="muted">@L["CryptoIntro"]</p>
     <section class="card">
+        <h2>@L["CryptoTrendHeading"]</h2>
+        <div class="filters">
+            @if (catalog.Series.Length > 0)
+            {
+                <label>@L["CryptoTrendSeries"] <select disabled="@State.Busy" @bind="trendIndex" @bind:after="ChangeTrend">
+                    @for (var i = 0; i < catalog.Series.Length; i++)
+                    { var series = catalog.Series[i]; <option value="@i">@series.Symbol · @series.Source</option> }
+                </select></label>
+            }
+            <button type="button" disabled="@State.Busy" @onclick="Load">@L["CryptoReloadSeries"]</button>
+            <a class="button" href="instellingen">@L["CryptoSyncTitle"] →</a>
+        </div>
+        @if (trend is { } snapshot && TrendSeries is { } seriesForTrend)
+        { <CryptoTrendPanel Snapshot="snapshot" Series="seriesForTrend" /> }
+        else if (catalog.Series.Length == 0) { <p>@L["CryptoNoSeries"]</p> }
+    </section>
+    <section class="card">
         <h2>@L["CryptoImport"]</h2>
         <p id="crypto-csv-help">@L["CryptoCsvHelp"] <code>@CryptoCsv.Header</code></p>
         <div class="filters">
@@ -36,10 +53,6 @@ else
     <section class="card">
         <h2>@L["CryptoReplay"]</h2>
         <p>@L["CryptoWindowHelp"]</p>
-        <div class="actions">
-            <button type="button" disabled="@State.Busy" @onclick="Load">@L["CryptoReloadSeries"]</button>
-            <a class="button" href="instellingen">@L["CryptoSyncTitle"] →</a>
-        </div>
         @if (catalog.Series.Length == 0) { <p>@L["CryptoNoSeries"]</p> }
         else
         {
@@ -79,6 +92,9 @@ else
     private bool initialLoading = true;
     private CryptoCatalog? catalog;
     private int seriesIndex;
+    private int trendIndex;
+    private CryptoTrendSnapshot? trend;
+    private CryptoSeries? TrendSeries => catalog?.Series.ElementAtOrDefault(trendIndex);
     private CryptoPair pair;
     private CryptoWindow window;
     private DateOnly? from, through;
@@ -96,14 +112,25 @@ else
         catch (Exception) { /* Offer a retry with the standard error handler. */ }
         finally { initialLoading = false; }
     }
-    private async Task ReadCatalog()
+    private async Task ReadCatalog(CryptoSeries? prefer = null, bool updateTrend = true)
     {
         var selected = catalog?.Series.ElementAtOrDefault(seriesIndex);
+        var watched = prefer ?? TrendSeries;
         catalog = await Crypto.CatalogAsync();
-        seriesIndex = catalog != null && selected != null ? Math.Max(0, Array.IndexOf(catalog.Series, selected)) : 0;
+        var series = catalog?.Series ?? [];
+        seriesIndex = Math.Max(0, Array.IndexOf(series, selected));
+        trendIndex = Array.IndexOf(series, watched);
+        if (trendIndex < 0) trendIndex = Math.Max(0, Array.FindIndex(series, s => s.Source == CryptoFeeds.Kraken));
+        if (updateTrend || TrendSeries != watched) await ReadTrend();
         loaded = true;
     }
-    private Task Load() => State.RunAsync(ReadCatalog);
+    private async Task ReadTrend()
+    {
+        trend = null;
+        if (TrendSeries is { } series) trend = await Crypto.TrendAsync(series);
+    }
+    private Task ChangeTrend() => State.RunAsync(ReadTrend);
+    private Task Load() => State.RunAsync(() => ReadCatalog());
     private void ClearDraft() => draft = null;
     private void ChooseFile(InputFileChangeEventArgs args) { file = args.File; ClearDraft(); }
     private async Task Review()
@@ -125,7 +152,7 @@ else
         await State.RunAsync(async () =>
         {
             var imported = await Crypto.ImportAsync(pending.Id);
-            await ReadCatalog();
+            await ReadCatalog(pending.Review.Series);
             if (catalog != null) seriesIndex = Math.Max(0, Array.IndexOf(catalog.Series, pending.Review.Series));
             State.Message = L["CryptoImported", imported];
         });
@@ -138,7 +165,7 @@ else
         {
             run = await Crypto.RunAsync(new(catalog.Series[seriesIndex], window, from, through));
             savedId = run.Info.Id;
-            await ReadCatalog();
+            await ReadCatalog(updateTrend: false);
         });
     }
 

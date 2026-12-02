@@ -9,6 +9,31 @@ Dit is een volglijst voor mogelijke omkeringen over meerdere weken, geen
 handelsadvies of realtime koersdienst. De app koppelt geen beursaccounts,
 portefeuilles of wallets, converteert geen valuta en stuurt geen meldingen.
 
+### Laatste trend en vooruitblik
+
+Open **Meer → Cryptomonitor** en kies bovenaan een koersreeks. De grafiek verschijnt
+zonder herhaling. Kies bij automatische import de dagelijkse Kraken-reeks voor de
+meest recente gegevens. **Koersreeksen vernieuwen** leest nieuw geïmporteerde koersen
+in; het start geen extra verzoek naar een beurs. De getoonde datum is de UTC-dag
+van de laatste beschikbare koers. Bij ontbrekende recente koersen waarschuwt de app
+dat de vooruitblik bij die oudere datum hoort.
+
+- Wijs aan, tik of kies een datum voor de openingskoers, het daghoogste, daglaagste
+  en dagslot in USD. De lijnen verbinden de laatste twee bevestigde weektoppen of
+  -bodems. De zones zijn de dichtstbijzijnde steun en weerstand bij het laatste
+  dagslot; ze stellen geen historische niveaus op eerdere datums voor. Een dagslot
+  voorbij een recent schommelpunt is een niveau om te volgen, geen omkeersignaal.
+- De paarse stippellijn is een **voorwaardelijk scenario**, geen voorspelling van
+  een top, bodem of omkeerdatum. Bij minimaal zes aaneengesloten volledige weken
+  moeten de weektoppen en -bodems dezelfde kant op bewegen als de laatste beweging
+  over drie weken (minimaal 8%). Een slot voorbij de tegenoverliggende weektop of
+  -bodem heft die richting op. De lijn trekt het gemiddelde USD-tempo van die
+  drie weken vanaf het laatste dagslot door tot de eerstvolgende zone, hooguit acht
+  weken vooruit. Zonder duidelijke richting, bereikbare zone of voldoende data
+  wordt geen tijdsinschatting gegeven. Een zone bereiken bevestigt geen omkering.
+- De module gebruikt vaste regels op bijgewerkte koersen. Ze leert of traint niet
+  op historische uitkomsten, en geeft geen kansen of handelsadvies.
+
 ### Automatisch importeren (optioneel)
 
 Zet onder **Instellingen → Automatische crypto-import** de aparte schakelaar aan.
@@ -39,8 +64,8 @@ huishoudgegevens. De beurzen zien wel het IP-adres van de installatie.
   laatste geslaagde import en de volgende controle. Bij fouten volgt een nieuwe poging
   na een uur of later als de beurs langer uitstel vraagt. Een herstart maakt geen
   dubbels; de app overschrijft eerder opgeslagen dagkoersen niet.
-- **Koersreeksen vernieuwen** toont beschikbare reeksen op de monitorpagina; voer
-  daarna zelf een nieuwe herhaling uit. Nieuwe koersen veranderen bestaande
+- **Koersreeksen vernieuwen** toont beschikbare reeksen en actualiseert de
+  vooruitblik op de monitorpagina; voer een historische herhaling zelf uit. Nieuwe koersen veranderen bestaande
   herhalingen niet. Automatische import voert geen signaalanalyse of meldingen uit.
 - Back-ups bevatten de opgehaalde koersen en de importstatus. Na databaseherstel
   blijft automatisch importeren uit totdat u het op die installatie weer inschakelt.
@@ -85,7 +110,8 @@ huishoudgegevens. De beurzen zien wel het IP-adres van de installatie.
 
 Kies een koersreeks en voer een **Historische herhaling** uit. De grafiek en lijst
 onderscheiden een vroegsignaal, technische bevestiging, ongeldigheid, verloop en
-afsluiting na een gegevensgat. Selecteer **Details** voor de niveaus in USD,
+afsluiting na een gegevensgat. Selecteer **Details** om de signaalniveaus op de
+grafiek te zien en voor de exacte niveaus in USD,
 ondersteunende en tegenstrijdige aanwijzingen en beschikbare uitkomsten. De
 volglijst toont vroegsignalen die aan het einde van die herhaling nog open waren.
 Een technische bevestiging met gemengde aanwijzingen is geen kansschatting of
@@ -1761,6 +1787,22 @@ dat ze op `PATH` staan wanneer de preview start. Anders meldt de pagina dat herk
 niet beschikbaar is; tekst plakken, regels bewerken en documenten bewaren werken wel.
 Controleer de herkenningskwaliteit met uw eigen winkelbonnen voordat u daarop vertrouwt.
 
+## Te betalen facturen
+
+Open **Te betalen facturen** op het dashboard of via **Meer → Planning**. Voeg voor
+een scan alle pagina’s toe en controleer de herkende gegevens tegen het origineel.
+Foto’s en factuur-PDF’s worden niet bewaard. Bij **Snel toevoegen** kiest u een
+aanbieder met een opgeslagen officieel HTTPS-betaalportaal, bedrag en vervaldatum.
+Met **Betaling uitgevoerd** legt u de betaling vast en stopt u herinneringen. Dit
+maakt geen bankboeking; een eenduidige match met een bestaande geïmporteerde boeking
+kan afzonderlijk als bankbevestiging verschijnen.
+
+Zie de [Gmail-handleiding](../GMAIL-FACTUREN-HANDLEIDING.md) voor de afzonderlijke
+facturenmailbox, **Te verifiëren** en het instellen van Home Assistant-pushmeldingen.
+Een volledige databaseback-up bewaart ook facturen, Gmail-berichtkoppelingen en
+verwerkte herinneringen. Gmail-inloggegevens staan buiten de databaseback-up.
+Na databaseherstel staan de Gmail-scan en herinneringen uit totdat u ze opnieuw inschakelt.
+
 ## Opslag, back-ups en updates
 
 - Actieve administratie: `/data/administration/huishoudboek.db`, met bijbehorende
@@ -1768,9 +1810,9 @@ Controleer de herkenningskwaliteit met uw eigen winkelbonnen voordat u daarop ve
   `/data` is de private, permanente app-opslag van de Supervisor, geen Windows-pad.
 - Normale herstarts en updates behouden `/data`. Een bestaande ontbrekende of
   beschadigde database wordt nooit automatisch vervangen door een lege database.
-- Bij een Home Assistant-update worden ondersteunde schema's 1–20 na validatie
-  onder de exclusieve schrijfvergrendeling automatisch bijgewerkt naar schema 21. Vooraf wordt
-  een SQLite-bewuste `.voor-versie-21-….db`-veiligheidskopie naast de database gemaakt.
+- Bij een Home Assistant-update worden ondersteunde schema's 1–26 na validatie
+  onder de exclusieve schrijfvergrendeling automatisch bijgewerkt naar schema 27. Vooraf wordt
+  een SQLite-bewuste `.voor-versie-27-….db`-veiligheidskopie naast de database gemaakt.
   De schemawijziging gebeurt in één transactie; bij een fout worden die wijzigingen teruggedraaid.
   Bij migratie vanuit schema 15 of ouder behouden categorisatieregels hun ID, tekst, categorie en volgorde. Voor vaste
   posten wordt een gedeelde herkenningsinstelling toegevoegd achter de bestaande regels,

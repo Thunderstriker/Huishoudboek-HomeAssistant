@@ -10,6 +10,7 @@
         <button class="primary" disabled="@(State.Scope.Count == 0)" @onclick="() => Draft = EditorDraft.SimpleTransaction(State)"><DashboardIcon Name="plus" />@L["AddExpense"]</button>
         <button disabled="@(State.Scope.Count == 0)" @onclick="() => Draft = EditorDraft.SimpleTransaction(State, true)">@L["AddIncome"]</button>
         <a class="button" href="importeren">@L["ImportBankStatement"]</a>
+        <a class="button" href="facturen">Te betalen facturen</a>
         @if (State.Data.Accounts.Count > 0 && Preferences.Loaded && !Preferences.HideWeeklyReview)
         { <a class="button" href="weekcontrole">@L["ReviewTasks"]</a> }
     </div>
@@ -20,6 +21,7 @@
     </div>
 
     <MealVoucherReportNote />
+    <DashboardInvoices />
 
     @if (nextAction is not null)
     {

@@ -176,6 +176,22 @@ public sealed partial class SqliteHouseholdStore
         return WithCryptoChart(info, result, bars);
     }
 
+    public CryptoTrendSnapshot? ReadCryptoTrend(CryptoSeries series)
+    {
+        using var c = Open(_path, true);
+        using var tx = c.BeginTransaction(deferred: true);
+        RequireCrypto(c, tx);
+        using var command = CryptoCommand(c, tx, """
+            SELECT day,open,high,low,close,volume FROM crypto_candles
+            WHERE source=$source AND pair=$pair ORDER BY day DESC LIMIT $days
+            """, ("$source", series.Source), ("$pair", (int)series.Pair), ("$days", CryptoTrend.HistoryDays));
+        using var reader = command.ExecuteReader();
+        var bars = new List<CryptoCandle>();
+        while (reader.Read()) bars.Add(CryptoBar(reader));
+        bars.Reverse();
+        return CryptoTrend.Describe(bars);
+    }
+
     public CryptoRun ReadCryptoRun(Guid id)
     {
         using var c = Open(_path, true);

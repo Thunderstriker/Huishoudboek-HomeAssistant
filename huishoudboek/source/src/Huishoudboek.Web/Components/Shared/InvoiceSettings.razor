@@ -1,0 +1,161 @@
+@inherits PageBase
+@inject IInvoiceAdministration Administration
+
+<section class="card" id="facturen-per-email">
+    <h2>Facturen per e-mail</h2>
+    @if (Preview)
+    {
+        <p class="notice">Dit is de lokale preview. Open Huishoudboek in Home Assistant om Gmail te koppelen of pushmeldingen in te stellen.</p>
+    }
+    @if (current is { } settings && status is { } sync)
+    {
+        @if (settings.Data.Mail.Mailbox.Length > 0)
+        {
+            <p>Facturenmailbox: <strong>@settings.Data.Mail.Mailbox</strong> · @(sync.CredentialsPresent ? settings.Data.Mail.Enabled ? "Scan actief" : "Scan uit" : "Opnieuw koppelen")</p>
+            <button type="button" @onclick="Disconnect" disabled="@State.Busy">Gmail ontkoppelen</button>
+        }
+        <details open="@(settings.Data.Mail.Mailbox.Length == 0)">
+            <summary>Afzonderlijke Gmail-mailbox koppelen of opnieuw machtigen</summary>
+            <p>Gebruik het autorisatiebestand van het Gmail-hulpscript uit de handleiding. De scan blijft uit totdat je die hieronder inschakelt.</p>
+            <div class="form-grid">
+                <label>Afzonderlijk Gmail-adres <input type="email" @bind="mailbox" maxlength="254" autocomplete="off" /></label>
+                <label>Autorisatiebestand kiezen <InputFile OnChange="Connect" accept=".json,application/json" disabled="@(State.Busy || string.IsNullOrWhiteSpace(mailbox))" /></label>
+            </div>
+        </details>
+        <div class="form-grid">
+            <label><input type="checkbox" @bind="mailEnabled" disabled="@(!sync.CredentialsPresent || settings.Data.Mail.Mailbox.Length == 0)" /> Facturen automatisch scannen</label>
+            <label>Scaninterval (minuten) <input type="number" min="1" max="1440" @bind="interval" /></label>
+            <label>Gmail-label na betaling <select @bind="paidLabel"><option>Betaald</option><option>Paid</option></select></label>
+        </div>
+        <p>Opgeslagen betaalportalen stel je in bij <a href="facturen#aanbieders">Te betalen facturen</a>.</p>
+        <label>Vertrouwde doorstuuraccounts (één e-mailadres per regel)<textarea rows="3" @bind="forwarders"></textarea></label>
+        <h3>Bekende factuurafzenders</h3>
+        <p>Voeg het oorspronkelijke adres van een factuurafzender toe. Dit helpt de herkenning en bepaalt eventueel het betaalportaal.</p>
+        @foreach (var sender in senders)
+        {
+            <div class="form-grid" @key="sender">
+                <label>Oorspronkelijk e-mailadres <input type="email" @bind="sender.Address" maxlength="254" /></label>
+                <label>Naam factuurafzender <input @bind="sender.Issuer" maxlength="200" /></label>
+                <label>Betaalportaal
+                    <select @bind="sender.ProviderId"><option value="">Geen portaal</option>
+                        @foreach (var provider in settings.Data.Providers) { <option value="@provider.Id">@provider.Name</option> }
+                    </select>
+                </label>
+                <button type="button" @onclick="() => senders.Remove(sender)">Verwijder afzender</button>
+            </div>
+        }
+        <div class="actions">
+            <button type="button" @onclick="() => senders.Add(new())">Afzender toevoegen</button>
+            <button type="button" class="primary" disabled="@State.Busy" @onclick="SaveMail">E-mailinstellingen opslaan</button>
+            <button type="button" disabled="@(State.Busy || !settings.Data.Mail.Enabled)" @onclick="Scan">Nu scannen</button>
+            <button type="button" disabled="@State.Busy" @onclick="RefreshStatus">Status vernieuwen</button>
+        </div>
+        @if (sync.LastScan is { } last) { <p>Laatst geprobeerd: @last.ToLocalTime().ToString("g", UiCulture.Culture)</p> }
+        @if (sync.MailError.Length > 0) { <p class="notice" role="status">@sync.MailError</p> }
+        @if (settings.Data.Mail.Mailbox.Length > 0)
+        {
+            var paid = settings.Data.Invoices.Where(i => i.PaidOn != null).Select(i => i.Id).ToHashSet();
+            var pending = settings.Data.Messages.Count(m => m.Mailbox == settings.Data.Mail.Mailbox && m.Registered &&
+                (!m.ReadApplied || m.PaidLabelApplied.Length == 0 && m.InvoiceIds.All(paid.Contains)));
+            @if (pending > 0) { <p>Gmail-updates in wachtrij: @pending</p> }
+        }
+    }
+    else { <button type="button" @onclick="Reload">Vernieuwen</button> }
+</section>
+
+@if (current != null)
+{
+    <section class="card" id="factuurherinneringen">
+        <h2>Factuurherinneringen</h2>
+        <div class="form-grid">
+            <label><input type="checkbox" @bind="remindersEnabled" /> Home Assistant-meldingen inschakelen</label>
+            <label>Dagen vóór de vervaldatum <input type="number" min="1" max="30" @bind="daysBefore" /></label>
+            <label><input type="checkbox" @bind="onDueDate" /> Ook op de vervaldatum herinneren</label>
+            <label>Home Assistant-app-pad (optioneel) <input @bind="panelPath" placeholder="Automatisch bepalen" maxlength="200" /></label>
+        </div>
+        <p>Maak eerst een Home Assistant-automatisering voor je Companion App. Gebruik de testmelding om de push en de link te controleren.</p>
+        <div class="actions">
+            <button class="primary" type="button" @onclick="SaveReminders" disabled="@State.Busy">Herinneringsinstellingen opslaan</button>
+            <button type="button" @onclick="TestReminder" disabled="@State.Busy">Testmelding versturen</button>
+        </div>
+        @if (status?.ReminderError is { Length: > 0 } error) { <p class="notice" role="status">@error</p> }
+    </section>
+}
+
+@code {
+    [Parameter] public bool Preview { get; set; }
+
+    private sealed class SenderDraft
+    {
+        public string Address { get; set; } = "";
+        public string Issuer { get; set; } = "";
+        public Guid? ProviderId { get; set; }
+    }
+
+    private InvoiceOverview? current;
+    private InvoiceSyncStatus? status;
+    private string mailbox = "";
+    private string forwarders = "";
+    private string paidLabel = "Betaald";
+    private int interval = 15;
+    private bool mailEnabled;
+    private List<SenderDraft> senders = [];
+    private bool remindersEnabled;
+    private bool onDueDate;
+    private int daysBefore = 3;
+    private string panelPath = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { await Load(); }
+        catch (Exception) { /* Reload via the standard error handler. */ }
+    }
+
+    private async Task Load()
+    {
+        await ReadStatus();
+        var mail = current!.Data.Mail;
+        mailbox = mail.Mailbox;
+        mailEnabled = mail.Enabled;
+        interval = mail.IntervalMinutes;
+        paidLabel = mail.PaidLabel;
+        forwarders = string.Join('\n', mail.Forwarders ?? []);
+        senders = (mail.Senders ?? []).Select(s => new SenderDraft { Address = s.Address, Issuer = s.Issuer, ProviderId = s.ProviderId }).ToList();
+        var reminders = current.Data.Reminders;
+        remindersEnabled = reminders.Enabled;
+        daysBefore = reminders.DaysBefore;
+        onDueDate = reminders.OnDueDate;
+        panelPath = reminders.PanelPath;
+    }
+
+    private async Task ReadStatus() { current = await Administration.ReadAsync(); status = await Administration.StatusAsync(); }
+    private Task Reload() => State.RunAsync(Load);
+    private Task RefreshStatus() => State.RunAsync(ReadStatus);
+
+    private Task Connect(InputFileChangeEventArgs e) => State.RunAsync(async () =>
+    {
+        await using var stream = e.File.OpenReadStream(16384);
+        await Administration.ConnectAsync(current!.Generation, mailbox, stream);
+        await Load();
+    }, "Gmail gekoppeld. Stel de doorstuuraccounts in en schakel de scan in.");
+
+    private Task Disconnect() => State.RunAsync(async () => { await Administration.DisconnectAsync(current!.Generation); await Load(); }, "Gmail ontkoppeld.");
+
+    private Task SaveMail() => State.RunAsync(async () =>
+    {
+        await Administration.SaveMailSettingsAsync(current!.Generation, new(current.Data.Mail.Mailbox, mailEnabled, interval, paidLabel,
+            forwarders.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+            senders.Select(s => new InvoiceSender(s.Address, s.Issuer, s.ProviderId)).ToArray()));
+        await ReadStatus();
+    }, "E-mailinstellingen opgeslagen.");
+
+    private Task Scan() => State.RunAsync(async () => { await Administration.SyncAsync(); await ReadStatus(); });
+
+    private Task SaveReminders() => State.RunAsync(async () =>
+    {
+        await Administration.SaveRemindersAsync(current!.Generation, new(remindersEnabled, daysBefore, onDueDate, panelPath));
+        await ReadStatus();
+    }, "Herinneringsinstellingen opgeslagen.");
+
+    private Task TestReminder() => State.RunAsync(Administration.TestReminderAsync, "Home Assistant heeft de testmelding ontvangen. Controleer je telefoon.");
+}

@@ -172,7 +172,7 @@ internal static class CryptoSyncTests
         source = new SqliteHouseholdStore(source.DatabasePath, allowCreate: false);
         Equal(manual, source.ReadCryptoCatalog().Series.Single());
         True(!source.ReadCryptoSyncSettings().AutomaticEnabled);
-        var old = Directory.GetFiles(directory, "*.voor-versie-26-*.db").Single();
+        var old = Directory.GetFiles(directory, $"*.voor-versie-{SqliteHouseholdStore.SchemaVersion}-*.db").Single();
 
         var now = Initial;
         var target = InitialDay.AddDays(-1);

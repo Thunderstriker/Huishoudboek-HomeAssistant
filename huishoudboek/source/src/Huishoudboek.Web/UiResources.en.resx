@@ -1965,6 +1965,8 @@ Amounts, bank text, balances, principal repayments and import history are preser
   <data name="EnergySaved" xml:space="preserve"><value>Electricity data saved.</value></data>
   <data name="EnergyLoadFailed" xml:space="preserve"><value>Could not load the electricity data.</value></data>
   <data name="SettingsTitle" xml:space="preserve"><value>Settings</value></data>
+  <data name="SettingsCrypto" xml:space="preserve"><value>Crypto</value></data>
+  <data name="SettingsInvoices" xml:space="preserve"><value>Invoices</value></data>
   <data name="CryptoTitle" xml:space="preserve"><value>Crypto trend monitor</value></data>
   <data name="CryptoSettingHelp" xml:space="preserve"><value>Analyze BTC/USD and ETH/USD spot history. Manual CSV import works offline. Turning the monitor off also turns automatic import off, but keeps your imported history and replays. The monitor sends no notifications.</value></data>
   <data name="CryptoEnable" xml:space="preserve"><value>Enable the crypto trend monitor</value></data>
@@ -1996,7 +1998,7 @@ Amounts, bank text, balances, principal repayments and import history are preser
   <data name="CryptoImported" xml:space="preserve"><value>{0} new daily candles imported.</value></data>
   <data name="CryptoReplay" xml:space="preserve"><value>Historical replay</value></data>
   <data name="CryptoWindowHelp" xml:space="preserve"><value>Use older data for exploration, later non-overlapping windows for forward tests, and reserve the newest window for one final check. An end date excludes outcomes that extend beyond it. Earlier candles are used for warm-up.</value></data>
-  <data name="CryptoNoSeries" xml:space="preserve"><value>Import a CSV before running a replay.</value></data>
+  <data name="CryptoNoSeries" xml:space="preserve"><value>No prices yet. Import a CSV or enable automatic crypto import, then refresh available series.</value></data>
   <data name="CryptoSeries" xml:space="preserve"><value>Market series</value></data>
   <data name="CryptoWindow" xml:space="preserve"><value>Evaluation window</value></data>
   <data name="CryptoWindowExploration" xml:space="preserve"><value>Exploration</value></data>
@@ -2070,7 +2072,43 @@ Amounts, bank text, balances, principal repayments and import history are preser
   <data name="CryptoOutcomeOutsideWindow" xml:space="preserve"><value>Unavailable: ends outside the evaluation window</value></data>
   <data name="CryptoChartTitle" xml:space="preserve"><value>Historical daily closes and signal markers in USD</value></data>
   <data name="CryptoChartRange" xml:space="preserve"><value>{0} – {1} (UTC) · Close range: {2} – {3}.</value></data>
-  <data name="CryptoChartHelp" xml:space="preserve"><value>Gaps break the price line. Green marks possible bottoms, red possible tops. Filled markers are confirmations. See the table for exact values.</value></data>
+  <data name="CryptoChartHelp" xml:space="preserve"><value>Gaps break the price line. Triangles mark possible bottoms, diamonds possible tops. Filled markers are confirmations. Choose Details to overlay a signal’s levels; hover, tap or pick a day for exact prices.</value></data>
+  <data name="CryptoTrendHeading" xml:space="preserve"><value>Latest trend and outlook</value></data>
+  <data name="CryptoTrendSeries" xml:space="preserve"><value>Price series to watch</value></data>
+  <data name="CryptoTrendAsOf" xml:space="preserve"><value>Latest daily close: {0} (UTC) · {1}</value></data>
+  <data name="CryptoTrendStale" xml:space="preserve"><value>This series is missing at least one recent daily close. The chart and outlook reflect the last available day, not the current market.</value></data>
+  <data name="CryptoTrendDirection" xml:space="preserve"><value>Weekly trend: {0}</value></data>
+  <data name="CryptoTrendUnclear" xml:space="preserve"><value>unclear</value></data>
+  <data name="CryptoTrendRising" xml:space="preserve"><value>rising</value></data>
+  <data name="CryptoTrendFalling" xml:space="preserve"><value>falling</value></data>
+  <data name="CryptoTrendPace" xml:space="preserve"><value>Recent pace: {0} per week</value></data>
+  <data name="CryptoTrendSupport" xml:space="preserve"><value>Support</value></data>
+  <data name="CryptoTrendResistance" xml:space="preserve"><value>Resistance</value></data>
+  <data name="CryptoTrendSwingHighs" xml:space="preserve"><value>Weekly swing highs</value></data>
+  <data name="CryptoTrendSwingLows" xml:space="preserve"><value>Weekly swing lows</value></data>
+  <data name="CryptoTrendBreakAbove" xml:space="preserve"><value>Daily close above</value></data>
+  <data name="CryptoTrendBreakBelow" xml:space="preserve"><value>Daily close below</value></data>
+  <data name="CryptoTrendLevels" xml:space="preserve"><value>Levels to watch</value></data>
+  <data name="CryptoTrendLevelHelp" xml:space="preserve"><value>A close above the recent swing high or below the recent swing low changes the short-term price structure. These are levels to watch, not confirmed reversal signals.</value></data>
+  <data name="CryptoTrendZoneRange" xml:space="preserve"><value>{0} to {1}</value></data>
+  <data name="CryptoTrendChartTitle" xml:space="preserve"><value>Daily prices, weekly trends and conditional outlook in USD</value></data>
+  <data name="CryptoTrendChartHelp" xml:space="preserve"><value>Weekly lines connect confirmed swings. Shaded price zones reflect the latest close, not what was known at earlier dates. The purple dashed line, when shown, is a scenario, not an observed price. Hover, tap or pick a day for exact prices.</value></data>
+  <data name="CryptoOutlookHeading" xml:space="preserve"><value>Conditional outlook</value></data>
+  <data name="CryptoOutlookReachesZone" xml:space="preserve"><value>If the recent pace continues, the path reaches {3} around week {0} ({1} to {2}, UTC), at the zone edge of {4}.</value></data>
+  <data name="CryptoOutlookCaution" xml:space="preserve"><value>This projects the recent pace for at most eight weeks. It does not estimate the odds or predict a bottom, top or reversal date.</value></data>
+  <data name="CryptoOutlookInsufficientHistory" xml:space="preserve"><value>No timing estimate: at least six consecutive complete weeks without data gaps are needed.</value></data>
+  <data name="CryptoOutlookMixedTrend" xml:space="preserve"><value>No timing estimate: the confirmed weekly swings and recent closes don’t show a clear, intact trend.</value></data>
+  <data name="CryptoOutlookNoZone" xml:space="preserve"><value>No timing estimate: there’s no confirmed support or resistance zone ahead in this direction.</value></data>
+  <data name="CryptoOutlookAlreadyInZone" xml:space="preserve"><value>No timing estimate: the latest close is already in the zone. That does not confirm a reversal.</value></data>
+  <data name="CryptoOutlookBeyondHorizon" xml:space="preserve"><value>No timing estimate: at the recent pace, the next zone is more than eight weeks away.</value></data>
+  <data name="CryptoInspectDay" xml:space="preserve"><value>Inspect prices by date (UTC)</value></data>
+  <data name="CryptoInspectedPrices" xml:space="preserve"><value>Open: {0} · High: {1} · Low: {2} · Close: {3}</value></data>
+  <data name="CryptoNoPriceForDay" xml:space="preserve"><value>No imported price for this day.</value></data>
+  <data name="CryptoChartOpen" xml:space="preserve"><value>Open</value></data>
+  <data name="CryptoChartHigh" xml:space="preserve"><value>High</value></data>
+  <data name="CryptoChartLow" xml:space="preserve"><value>Low</value></data>
+  <data name="CryptoChartSetupZone" xml:space="preserve"><value>Selected setup zone</value></data>
+  <data name="CryptoChartInvalidation" xml:space="preserve"><value>Invalidation level</value></data>
   <data name="CryptoComparison" xml:space="preserve"><value>Compare with the range baseline</value></data>
   <data name="CryptoComparisonHelp" xml:space="preserve"><value>The baseline flags closes beyond the prior {0}-day range on the same eligible days. A price fall counts in favor of a top signal. The signal close is a reference, not a fill.</value></data>
   <data name="CryptoSummaryPeriod" xml:space="preserve"><value>Summarize by signal year</value></data>

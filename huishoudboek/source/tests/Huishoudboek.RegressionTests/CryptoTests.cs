@@ -20,6 +20,8 @@ internal static class CryptoTests
     {
         yield return ("Crypto CSV reports bad rows, duplicates, conflicts, unfinished days and volume availability", Csv);
         yield return ("Crypto rollups require closed, complete Monday weeks and UTC calendar months", Rollups);
+        yield return ("Crypto outlook shows conditional zone timing only with confirmed, aligned weekly swings", TrendOutlook);
+        yield return ("Crypto outlook skips mixed trends, gaps and unreachable or already reached zones", TrendWithoutTiming);
         yield return ("Crypto replay distinguishes warm-up, setups, confirmations and mixed evidence", Reversals);
         yield return ("Crypto replay keeps earlier signals unchanged when future candles arrive", PointInTime);
         yield return ("Crypto setups invalidate, expire and cannot confirm across data gaps", Invalidation);
@@ -146,6 +148,7 @@ internal static class CryptoTests
         var bars = Fixture();
         True(!store.CryptoEnabled());
         Throws<InvalidOperationException>(() => store.ImportCrypto(Btc, FileOf(bars)));
+        Throws<InvalidOperationException>(() => store.ReadCryptoTrend(Btc));
         store.SetCryptoEnabled(true);
         Equal(60, store.ImportCrypto(Btc, FileOf(bars[..60])));
         Equal(0, store.ImportCrypto(Btc, FileOf(bars[..60])));
@@ -154,10 +157,14 @@ internal static class CryptoTests
         Equal(0, store.ImportCrypto(Btc, conflict));
         var first = store.RunCrypto(Request, Now);
         Equal(1L, first.Info.DataRevision);
+        Equal(bars[59], store.ReadCryptoTrend(Btc)!.Bars[^1]);
         Equal(first.Info.Id, store.RunCrypto(Request, Now.AddDays(1)).Info.Id);
         Equal(bars.Length - 60, store.ImportCrypto(Btc, FileOf(bars[60..])));
         Equal(bars.Length, store.ImportCrypto(Eth with { Source = "other" }, FileOf(bars)));
         Equal(2, store.ReadCryptoCatalog().Series.Length);
+        Equal(bars[^1], store.ReadCryptoTrend(Btc)!.Bars[^1]);
+        Equal<CryptoTrendSnapshot?>(null, store.ReadCryptoTrend(Eth));
+        Equal(1, store.ReadCryptoCatalog().Runs.Length); // The latest chart does not create a replay.
         var second = store.RunCrypto(Request, Now.AddDays(1));
         Equal(3L, second.Info.DataRevision);
         Equal(Json(first), Json(store.ReadCryptoRun(first.Info.Id)));
@@ -198,9 +205,11 @@ internal static class CryptoTests
         var first = new CryptoAdministration(coordinator, auth, sessions);
         var other = new CryptoAdministration(coordinator, auth, sessions);
         Throws<UnauthorizedAccessException>(() => first.SetEnabledAsync(true).GetAwaiter().GetResult());
+        Throws<UnauthorizedAccessException>(() => first.TrendAsync(Btc).GetAwaiter().GetResult());
         auth.Principal = sessions.Create(false);
         True(first.CatalogAsync().GetAwaiter().GetResult() == null);
         Throws<InvalidOperationException>(() => first.RunAsync(Request).GetAwaiter().GetResult());
+        Throws<InvalidOperationException>(() => first.TrendAsync(Btc).GetAwaiter().GetResult());
         first.SetEnabledAsync(true).GetAwaiter().GetResult();
         Guid Draft(CryptoAdministration adapter)
         {
@@ -212,6 +221,7 @@ internal static class CryptoTests
         Throws<AdministrationConflictException>(() => first.ImportAsync(stale).GetAwaiter().GetResult());
         sessions.Revoke(auth.Principal);
         Throws<UnauthorizedAccessException>(() => first.RunAsync(Request).GetAwaiter().GetResult());
+        Throws<UnauthorizedAccessException>(() => first.TrendAsync(Btc).GetAwaiter().GetResult());
     });
 
     private sealed class TestAuthentication : AuthenticationStateProvider
@@ -233,6 +243,59 @@ internal static class CryptoTests
 
     private static CryptoCandle[] Mirror(IEnumerable<CryptoCandle> bars) => bars.Select(b =>
         new CryptoCandle(b.Day, 230 - b.Open, 230 - b.Low, 230 - b.High, 230 - b.Close, b.Volume)).ToArray();
+
+    private static CryptoCandle[] TrendFixture(decimal earlySupport = 50, decimal last = 61)
+    {
+        decimal[] weeks = [earlySupport + 2, earlySupport, earlySupport + 3, 85, 72, 80, 68, 76, 66, last];
+        var days = weeks.SelectMany((close, w) => Enumerable.Range(w * 7, 7).Select(i => Bar(i, close))).ToArray();
+        days[64] = Bar(64, last + 3);
+        days[66] = Bar(66, last - 2);
+        return days;
+    }
+
+    private static void TrendOutlook()
+    {
+        var bars = TrendFixture();
+        var down = CryptoTrend.Describe(bars)!;
+        Equal(CryptoTrendDirection.Falling, down.Direction);
+        Equal(-7m / 3, down.WeeklyPace);
+        Equal(new CryptoChartPoint(Start.AddDays(55), 77), down.SwingHighs!.To);
+        Equal(new CryptoChartPoint(Start.AddDays(48), 67), down.SwingLows!.To);
+        Equal(new CryptoChartPoint(Start.AddDays(64), 65), down.BreakAbove);
+        Equal(new CryptoChartPoint(Start.AddDays(66), 58), down.BreakBelow);
+        Equal(new CryptoZone(47.5m, 50.5m), down.Support);
+        Equal(CryptoOutlookStatus.ReachesZone, down.Status);
+        Equal(new CryptoScenario(new(Start.AddDays(101), 50.5m), 5), down.Scenario);
+
+        var up = CryptoTrend.Describe(bars.Select(b => new CryptoCandle(b.Day, 140 - b.Open, 140 - b.Low, 140 - b.High, 140 - b.Close, b.Volume)).ToArray())!;
+        Equal(CryptoTrendDirection.Rising, up.Direction);
+        Equal(new CryptoScenario(new(Start.AddDays(101), 89.5m), 5), up.Scenario);
+
+        var next = CryptoTrend.Describe(bars.Append(Bar(70, 120)).ToArray())!;
+        Equal(down.SwingHighs, next.SwingHighs); // Partial weeks do not supply pivots or affect the three-week pace.
+        Equal(down.WeeklyPace, next.WeeklyPace);
+        Equal(CryptoOutlookStatus.MixedTrend, next.Status); // The latest close already broke the opposite swing.
+        Equal<CryptoScenario?>(null, next.Scenario);
+    }
+
+    private static void TrendWithoutTiming()
+    {
+        var bars = TrendFixture();
+        Equal<CryptoTrendSnapshot?>(null, CryptoTrend.Describe([]));
+        var afterGap = CryptoTrend.Describe(bars.Where(b => b.Day != Start.AddDays(54)).ToArray())!;
+        Equal(CryptoOutlookStatus.InsufficientHistory, afterGap.Status);
+        Equal<CryptoScenario?>(null, afterGap.Scenario);
+        Equal(bars.Length - 1, afterGap.Bars.Length); // The observed chart still shows both sides of the gap.
+        Equal(CryptoOutlookStatus.MixedTrend, CryptoTrend.Describe(TrendFixture(last: 67))!.Status);
+        Equal(CryptoOutlookStatus.AlreadyInZone, CryptoTrend.Describe(bars.Append(Bar(70, 50)).ToArray())!.Status);
+        Equal(CryptoOutlookStatus.NoZone, CryptoTrend.Describe(bars.Append(Bar(70, 45)).ToArray())!.Status);
+        var tooFar = CryptoTrend.Describe(TrendFixture(earlySupport: 20))!;
+        Equal(CryptoOutlookStatus.BeyondHorizon, tooFar.Status);
+        Equal<CryptoScenario?>(null, tooFar.Scenario);
+        var longHistory = Enumerable.Range(0, 300).Select(i => Bar(i, 100)).ToArray();
+        Equal(CryptoTrend.HistoryDays, CryptoTrend.Describe(longHistory)!.Bars.Length);
+    }
+
     private static CryptoCandle Bar(int index, decimal close, decimal? volume = 100) => new(Start.AddDays(index), close, close + 1, close - 1, close, volume);
     private static CryptoObservation Find(CryptoReplayResult replay, CryptoStage stage, CryptoDirection direction, int day) => replay.Observations.Single(
         o => o.Signal.Strategy == CryptoStrategy.Reversal && o.Signal.Stage == stage && o.Signal.Direction == direction && o.Signal.Day == Start.AddDays(day));

@@ -103,4 +103,13 @@ public sealed class CryptoAdministration(AdministrationCoordinator coordinator, 
         RequireEnabled();
         return await Task.Run(() => coordinator.ReadCryptoRun(id));
     }
+
+    public async Task<CryptoTrendSnapshot?> TrendAsync(CryptoSeries series)
+    {
+        await AuthorizeAsync();
+        RequireEnabled();
+        if (!CryptoSeries.ValidSource(series.Source) || !Enum.IsDefined(series.Pair))
+            throw new InvalidDataException(UiCulture.Text("CryptoSourceInvalid"));
+        return await Task.Run(() => coordinator.ReadCryptoTrend(series));
+    }
 }

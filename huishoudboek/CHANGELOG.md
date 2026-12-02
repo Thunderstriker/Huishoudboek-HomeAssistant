@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.5.1
+
+- Te betalen facturen op het dashboard: scan foto’s of meerbladige PDF’s lokaal,
+  controleer de betaalgegevens of voeg snel een afschrift met opgeslagen betaalportaal toe.
+- Registreer een uitgevoerde betaling zonder bankboeking; een eenduidige match
+  met een geïmporteerde boeking toont afzonderlijk een bankbevestiging.
+- Koppel een afzonderlijke Gmail-facturenmailbox voor import, handmatige controle,
+  leesstatus en het label Betaald of Paid. Home Assistant kan vervalherinneringen sturen.
+  De lokale preview toont de instellingen zonder Gmail te koppelen of pushmeldingen te sturen.
+- Databaseschema 27 bewaart facturen, Gmail-verwerking en herinneringen in de
+  databaseback-up. Na herstel staan automatisch scannen en herinneringen uit.
+- Bovenaan Instellingen open je Crypto en Facturen apart; alleen de gekozen
+  rubriek is zichtbaar.
+- App- en containerversie bijgewerkt naar 0.5.1.
+
+## 0.5.0.1
+
+- De cryptomonitor opent met de laatste koersgrafiek: USD-koersen per dag,
+  weektrendlijnen, steun, weerstand en niveaus om te volgen. Een voorwaardelijke
+  vooruitblik toont wanneer het huidige tempo een zone kan bereiken, maximaal acht weken vooruit.
+- Historische grafieken tonen exacte dagkoersen en tekenen de bevestigings- en
+  ongeldigheidsniveaus van het gekozen signaal.
+
 ## 0.5
 
 - Optionele cryptomonitor via Instellingen: importeer BTC/USD- en ETH/USD-spotdagkoersen

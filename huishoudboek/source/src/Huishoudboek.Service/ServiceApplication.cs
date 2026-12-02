@@ -50,6 +50,14 @@ public static class ServiceApplication
         builder.Services.AddScoped<IWebAdministration, WebAdministration>();
         builder.Services.AddSingleton<ReceiptRecognition>();
         builder.Services.AddScoped<IReceiptAdministration, ReceiptAdministration>();
+        builder.Services.AddScoped<IInvoiceAdministration, InvoiceAdministration>();
+        builder.Services.AddSingleton(_ => new InvoiceGmailClient(new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false })));
+        builder.Services.AddSingleton(_ => new InvoiceForwarding(new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false })));
+        builder.Services.AddSingleton<InvoiceGmailSync>();
+        builder.Services.AddSingleton(sp => new InvoiceReminders(sp.GetRequiredService<AdministrationCoordinator>(), homeAssistant,
+            new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false, UseProxy = false })));
+        builder.Services.AddHostedService<InvoiceGmailWorker>();
+        builder.Services.AddHostedService<InvoiceReminderWorker>();
         builder.Services.AddSingleton<BelgianMarketClient>();
         builder.Services.AddScoped<IEnergyAdministration, EnergyAdministration>();
         builder.Services.AddScoped<ICryptoAdministration, CryptoAdministration>();

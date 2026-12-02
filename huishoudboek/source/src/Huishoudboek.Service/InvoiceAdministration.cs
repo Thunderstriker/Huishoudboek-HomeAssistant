@@ -1,0 +1,170 @@
+using System.Security.Cryptography;
+using Huishoudboek.Core;
+using Huishoudboek.Infrastructure;
+using Huishoudboek.Web;
+using Microsoft.AspNetCore.Components.Authorization;
+
+namespace Huishoudboek.Service;
+
+internal sealed class InvoiceAdministration(AdministrationCoordinator coordinator, ReceiptRecognition recognition, InvoiceGmailSync gmail,
+    InvoiceReminders reminders, AuthenticationStateProvider authentication, WebsiteSessions sessions) : IInvoiceAdministration
+{
+    private async Task AuthorizeAsync()
+    {
+        if (!sessions.Valid((await authentication.GetAuthenticationStateAsync()).User)) throw new UnauthorizedAccessException();
+    }
+
+    public async Task<InvoiceOverview> ReadAsync()
+    {
+        await AuthorizeAsync();
+        var (generation, data) = coordinator.ReadInvoices();
+        return new(generation, data, coordinator.InvoiceBankMatches(data.Invoices));
+    }
+
+    public async Task<InvoiceScan> ScanAsync(Stream source, string name, CancellationToken token)
+    {
+        await AuthorizeAsync();
+        return await ReadDocumentAsync(recognition, ReceiptDocuments.Create(Guid.Empty, name,
+            await ReadLimitedAsync(source, PurchaseReceipts.MaximumDocumentBytes, token)), token);
+    }
+
+    internal static async Task<InvoiceScan> ReadDocumentAsync(ReceiptRecognition recognition, ReceiptDocument document, CancellationToken token)
+    {
+        var (pages, state) = await recognition.ReadInvoicePagesAsync(document, token);
+        var warning = state == ReceiptRecognitionState.Recognized ? "" : "Het document is niet volledig leesbaar. Controleer het origineel of vul de gegevens zelf in.";
+        return new(pages.Select((text, index) => new InvoicePage($"{document.Name} · pagina {index + 1}", text)).ToArray(),
+            Convert.ToHexString(SHA256.HashData(document.Content)), warning);
+    }
+
+    internal static async Task<byte[]> ReadLimitedAsync(Stream source, long limit, CancellationToken token)
+    {
+        using var buffer = new MemoryStream();
+        var bytes = new byte[81920];
+        int count;
+        while ((count = await source.ReadAsync(bytes, token)) > 0)
+        {
+            if (buffer.Length + count > limit) throw new InvalidDataException("Het bestand is groter dan de toegestane limiet.");
+            buffer.Write(bytes, 0, count);
+        }
+        return buffer.ToArray();
+    }
+
+    public async Task SaveAsync(Guid generation, IReadOnlyList<PayableInvoice> invoices, string? mailbox, string? messageId, bool keepSeparate)
+    {
+        await AuthorizeAsync();
+        if (invoices.Count is < 1 or > 12) throw new InvalidOperationException("Registreer één tot twaalf facturen per keer.");
+        Change(generation, data =>
+        {
+            var index = messageId == null ? -1 : PendingMessage(data, mailbox!, messageId);
+            var ids = invoices.Select(i => Register(data, i, keepSeparate)).Distinct().ToList();
+            if (index >= 0) data.Messages[index] = data.Messages[index] with { Registered = true, Proposals = [], InvoiceIds = ids, ReviewReason = "" };
+        });
+    }
+
+    internal static Guid Register(InvoiceData data, PayableInvoice proposal, bool keepSeparate = false)
+    {
+        var invoice = PayableInvoices.Confirm(data, proposal);
+        var previous = data.Invoices.FirstOrDefault(i => i.Id == invoice.Id);
+        if (previous != null) return previous.Id;
+        var matches = data.Invoices.Where(i => PayableInvoices.SameIdentity(i, invoice)).ToArray();
+        if (!keepSeparate && matches.Length > 0)
+        {
+            if (matches.Length == 1 && PayableInvoices.SamePayment(matches[0], invoice)) return matches[0].Id;
+            throw new InvalidOperationException("Er bestaat al een factuur met dit kenmerk maar andere betaalgegevens. Controleer de bestaande factuur of bevestig dat dit een aparte factuur is.");
+        }
+        data.Invoices.Add(invoice);
+        return invoice.Id;
+    }
+
+    public async Task IgnoreAsync(Guid generation, string mailbox, string messageId)
+    {
+        await AuthorizeAsync();
+        Change(generation, data =>
+        {
+            var index = PendingMessage(data, mailbox, messageId);
+            data.Messages[index] = data.Messages[index] with { Ignored = true, Proposals = [], ReviewReason = "" };
+        });
+    }
+
+    private static int PendingMessage(InvoiceData data, string mailbox, string messageId)
+    {
+        var index = data.Messages.FindIndex(m => m.Mailbox == mailbox && m.MessageId == messageId && !m.Registered && !m.Ignored);
+        if (index < 0) throw new InvalidOperationException("Dit bericht is al afgehandeld. Vernieuw de lijst.");
+        return index;
+    }
+
+    public async Task EditAsync(Guid generation, PayableInvoice previous, PayableInvoice invoice)
+    {
+        await AuthorizeAsync();
+        await reminders.EditAsync(generation, previous, invoice);
+    }
+
+    public async Task MarkPaidAsync(Guid generation, Guid id)
+    {
+        await AuthorizeAsync();
+        await reminders.MarkPaidAsync(generation, id);
+    }
+
+    public async Task SaveProviderAsync(Guid generation, InvoiceProvider provider)
+    {
+        await AuthorizeAsync();
+        provider = provider with { Name = provider.Name.Trim(), Portal = provider.Portal.Trim() };
+        if (provider.Name.Length is 0 or > 120 || provider.Name.Any(char.IsControl) || provider.Portal.Length > 1000 || !PayableInvoices.ValidPortal(provider.Portal))
+            throw new InvalidOperationException("Vul een naam en het officiële HTTPS-betaalportaal in.");
+        Change(generation, data =>
+        {
+            if (data.Providers.Any(p => p.Id != provider.Id && string.Equals(p.Name, provider.Name, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidOperationException("Een aanbieder met die naam bestaat al.");
+            var index = data.Providers.FindIndex(p => p.Id == provider.Id);
+            if (index < 0) data.Providers.Add(provider);
+            else data.Providers[index] = provider;
+        });
+    }
+
+    public async Task SaveMailSettingsAsync(Guid generation, InvoiceMailSettings settings)
+    {
+        await AuthorizeAsync();
+        await gmail.ConfigureAsync(generation, settings);
+    }
+
+    public async Task ConnectAsync(Guid generation, string mailbox, Stream source)
+    {
+        await AuthorizeAsync();
+        await gmail.ConnectAsync(generation, mailbox, await ReadLimitedAsync(source, 16384, CancellationToken.None));
+    }
+
+    public async Task DisconnectAsync(Guid generation)
+    {
+        await AuthorizeAsync();
+        await gmail.DisconnectAsync(generation);
+    }
+
+    public async Task<InvoiceSyncStatus> StatusAsync()
+    {
+        await AuthorizeAsync();
+        return new(gmail.HasCredentials, gmail.LastScan, gmail.Error, reminders.Error);
+    }
+
+    public async Task SyncAsync()
+    {
+        await AuthorizeAsync();
+        await gmail.RunAsync(manual: true, CancellationToken.None);
+    }
+
+    public async Task SaveRemindersAsync(Guid generation, InvoiceReminderSettings settings)
+    {
+        await AuthorizeAsync();
+        await reminders.ConfigureAsync(generation, settings);
+    }
+
+    public async Task TestReminderAsync()
+    {
+        await AuthorizeAsync();
+        await reminders.TestAsync();
+    }
+
+    private void Change(Guid generation, Action<InvoiceData> action)
+    {
+        if (!coordinator.UpdateInvoices(generation, data => { action(data); return true; })) throw new AdministrationConflictException();
+    }
+}

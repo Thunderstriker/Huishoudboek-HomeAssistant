@@ -1,53 +1,113 @@
 @using static Huishoudboek.Web.CryptoDisplay
+@implements IAsyncDisposable
+@inject IJSRuntime JS
 
 @if (Bars.Length > 0)
 {
     <figure class="crypto-chart">
-        <svg viewBox="0 0 760 220" role="img" aria-labelledby="crypto-chart-title" aria-describedby="crypto-chart-description">
-            <title id="crypto-chart-title">@L["CryptoChartTitle"]</title>
-            <desc id="crypto-chart-description">@L["CryptoChartHelp"]</desc>
-            <path d="M 12 12 V 208 H 748" fill="none" class="axis" />
-            <path d="@path" fill="none" class="price" />
-            @foreach (var bar in isolated) { <circle cx="@X(bar.Day)" cy="@Y(bar.Close)" r="2" class="price-dot" /> }
-            @foreach (var row in Signals)
-            {
-                var s = row.Signal;
-                <circle cx="@X(s.Day)" cy="@Y(s.Close)" r="@(s.Stage == CryptoStage.Confirmed ? 4 : 3)"
-                        class="@(s.Direction == CryptoDirection.Bottom ? "bottom" : "top") @(s.Stage == CryptoStage.Confirmed ? "confirmed" : "")">
-                    <title>@Date(s.Day) · @L[$"CryptoDirection{s.Direction}"] · @L[$"CryptoStage{s.Stage}"] · @Price(s.Close)</title>
-                </circle>
-            }
-        </svg>
-        <figcaption class="muted">@L["CryptoChartRange", Date(Bars[0].Day), Date(Bars[^1].Day), Price(min), Price(max)] @L["CryptoChartHelp"]</figcaption>
+        <div class="crypto-plot"><canvas @ref="canvas" role="img" aria-label="@Title" aria-describedby="@descriptionId"></canvas></div>
+        <figcaption class="muted" id="@descriptionId">@(Trend == null ? L["CryptoChartHelp"] : L["CryptoTrendChartHelp"])</figcaption>
+        <div class="crypto-price-inspector">
+            <label>@L["CryptoInspectDay"] <input type="date" min="@Date(Bars[0].Day)" max="@Date(Bars[^1].Day)" @bind="inspectDay" /></label>
+            <output aria-live="polite">@Inspection</output>
+        </div>
     </figure>
 }
 
 @code {
     [Parameter, EditorRequired] public CryptoCandle[] Bars { get; set; } = [];
-    [Parameter, EditorRequired] public CryptoObservation[] Signals { get; set; } = [];
-    private decimal min, max;
-    private string path = "";
-    private CryptoCandle[] isolated = [];
+    [Parameter] public CryptoObservation[] Signals { get; set; } = [];
+    [Parameter] public CryptoTrendSnapshot? Trend { get; set; }
+    [Parameter] public CryptoSignal? Selected { get; set; }
+
+    private readonly string descriptionId = "crypto-chart-" + Guid.NewGuid().ToString("N");
+    private ElementReference canvas;
+    private IJSObjectReference? module;
+    private readonly SemaphoreSlim chartLock = new(1, 1);
+    private (CryptoCandle[] Bars, CryptoObservation[] Signals, CryptoTrendSnapshot? Trend, CryptoSignal? Selected) drawn;
+    private CryptoCandle[] inspected = [];
+    private DateOnly? inspectDay;
+    private bool disposed;
+
+    private string Title => L[Trend == null ? "CryptoChartTitle" : "CryptoTrendChartTitle"];
+    private string Inspection => Bars.FirstOrDefault(b => b.Day == inspectDay) is { } b
+        ? L["CryptoInspectedPrices", Price(b.Open), Price(b.High), Price(b.Low), Price(b.Close)] : L["CryptoNoPriceForDay"];
 
     protected override void OnParametersSet()
     {
-        if (Bars.Length == 0) return;
-        min = Bars.Min(b => b.Close);
-        max = Bars.Max(b => b.Close);
-        var points = new System.Text.StringBuilder();
-        var dots = new List<CryptoCandle>();
-        for (var i = 0; i < Bars.Length; i++)
-        {
-            var bar = Bars[i];
-            var connected = i > 0 && Bars[i - 1].Day.AddDays(1) == bar.Day;
-            if (!connected && (i == Bars.Length - 1 || bar.Day.AddDays(1) != Bars[i + 1].Day)) dots.Add(bar);
-            points.Append(connected ? " L " : " M ").Append(X(bar.Day)).Append(' ').Append(Y(bar.Close));
-        }
-        path = points.ToString();
-        isolated = dots.ToArray();
+        if (inspected == Bars) return;
+        inspected = Bars;
+        inspectDay = Bars.LastOrDefault()?.Day;
     }
 
-    private string X(DateOnly day) => Number(12 + 736m * (day.DayNumber - Bars[0].Day.DayNumber) / Math.Max(1, Bars[^1].Day.DayNumber - Bars[0].Day.DayNumber));
-    private string Y(decimal value) => Number(min == max ? 110 : 208 - 196 * (value - min) / (max - min));
-    private static string Number(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+    private static int X(DateOnly day) => day.DayNumber - DateOnly.FromDateTime(DateTime.UnixEpoch).DayNumber;
+    private sealed record Point(int X, decimal Y);
+    private sealed record Overlay(string Kind, string Label, Point[] Data, decimal? Floor = null);
+    private static Point At(CryptoChartPoint p) => new(X(p.Day), p.Price);
+
+    private IEnumerable<Overlay> Overlays()
+    {
+        var start = X(Bars[0].Day);
+        var last = X(Bars[^1].Day);
+        var end = Trend?.Scenario is { } scenario ? last + scenario.Week * 7 : last;
+        Overlay Level(string kind, string label, decimal y, int left) => new(kind, L[label], [new(left, y), new(end, y)]);
+        Overlay Zone(string kind, string label, CryptoZone zone) => new(kind, L[label], [new(start, zone.High), new(end, zone.High)], zone.Low);
+        if (Trend is { } trend)
+        {
+            if (trend.Support is { } support) yield return Zone("support", "CryptoTrendSupport", support);
+            if (trend.Resistance is { } resistance) yield return Zone("resistance", "CryptoTrendResistance", resistance);
+            if (trend.SwingHighs is { } highs) yield return new("resistance", L["CryptoTrendSwingHighs"], [At(highs.From), At(highs.To)]);
+            if (trend.SwingLows is { } lows) yield return new("support", L["CryptoTrendSwingLows"], [At(lows.From), At(lows.To)]);
+            if (trend.BreakAbove is { } above) yield return Level("resistance", "CryptoTrendBreakAbove", above.Price, X(above.Day.AddDays(1)));
+            if (trend.BreakBelow is { } below) yield return Level("support", "CryptoTrendBreakBelow", below.Price, X(below.Day.AddDays(1)));
+            if (trend.Scenario is { } outlook) yield return new("scenario", L["CryptoOutlookHeading"], [new(last, Bars[^1].Close), At(outlook.Target)]);
+        }
+        if (Selected is { } s)
+        {
+            if (s.Zone is { } zone) yield return Zone("support", "CryptoChartSetupZone", zone);
+            if (s.Trigger is { } trigger) yield return Level("trigger", "CryptoTrigger", trigger, start);
+            if (s.Invalidation is { } invalidation) yield return Level("resistance", "CryptoChartInvalidation", invalidation, start);
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await chartLock.WaitAsync();
+        try
+        {
+            if (disposed || Bars.Length == 0 || drawn == (Bars, Signals, Trend, Selected)) return;
+            module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/Huishoudboek.Web/crypto-charts.js");
+            if (disposed) return;
+            drawn = (Bars, Signals, Trend, Selected);
+            await module.InvokeVoidAsync("render", descriptionId, canvas, new {
+                locale = UiCulture.Culture.Name, closeLabel = L["CryptoClose"].Value, priceAxis = "USD",
+                signalLabel = L["CryptoSignalList"].Value,
+                opens = L["CryptoChartOpen"].Value, highs = L["CryptoChartHigh"].Value, lows = L["CryptoChartLow"].Value,
+                scenarioEnd = Trend?.Scenario is { } outlook ? X(Bars[^1].Day) + outlook.Week * 7 : (int?)null,
+                prices = Bars.Select(b => new { x = X(b.Day), y = b.Close, b.Open, b.High, b.Low }),
+                signals = Signals.Select(o => o.Signal).OrderBy(s => s.Day).Select(s => new {
+                    x = X(s.Day), y = s.Close, bottom = s.Direction == CryptoDirection.Bottom, confirmed = s.Stage == CryptoStage.Confirmed,
+                    note = $"{L[$"CryptoDirection{s.Direction}"]} · {L[$"CryptoStage{s.Stage}"]}"
+                }),
+                overlays = Overlays()
+            });
+        }
+        finally { chartLock.Release(); }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        disposed = true;
+        await chartLock.WaitAsync();
+        try
+        {
+            if (module != null)
+            {
+                await module.InvokeVoidAsync("destroy", descriptionId);
+                await module.DisposeAsync();
+            }
+        }
+        catch (JSDisconnectedException) { }
+        finally { chartLock.Release(); }
+    }
 }

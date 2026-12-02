@@ -153,6 +153,7 @@ public sealed partial class AdministrationCoordinator : IDisposable
             _energyRevision = NewRevision();
             _cryptoRevision = NewRevision();
             _cryptoSyncGeneration = NewRevision();
+            _invoiceGeneration = Guid.NewGuid();
             _revision = revision;
             return _revision;
         }
