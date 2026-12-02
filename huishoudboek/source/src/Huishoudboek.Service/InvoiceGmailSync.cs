@@ -390,6 +390,7 @@ internal sealed class InvoiceGmailSync(AdministrationCoordinator coordinator, Re
     {
         var index = recheck ? InvoiceAdministration.PendingMessage(data, item.Mailbox, item.MessageId) : -1;
         if (!recheck && data.Messages.Any(m => m.Mailbox == item.Mailbox && m.MessageId == item.MessageId)) return false;
+        item = RemoveUnavailablePortals(data, item);
         if (item.ReviewReason.Length == 0)
         {
             var ids = item.Proposals.Select(p => InvoiceAdministration.Register(data, p.Invoice)).Distinct().ToList();
@@ -399,6 +400,18 @@ internal sealed class InvoiceGmailSync(AdministrationCoordinator coordinator, Re
         if (recheck) data.Messages[index] = item;
         else data.Messages.Add(item);
         return true;
+    }
+
+    internal static InvoiceMailItem RemoveUnavailablePortals(InvoiceData data, InvoiceMailItem item)
+    {
+        List<InvoiceProposal>? revised = null;
+        for (var index = 0; index < item.Proposals.Count; index++)
+        {
+            var proposal = item.Proposals[index];
+            if (proposal.Invoice.ProviderId is not { } id || data.Providers.Any(p => p.Id == id)) continue;
+            (revised ??= [.. item.Proposals])[index] = proposal with { Invoice = proposal.Invoice with { ProviderId = null } };
+        }
+        return revised == null ? item : item with { Proposals = revised, ReviewReason = "Het voorgestelde betaalportaal is verwijderd. Controleer de betaalgegevens." };
     }
 
     private Task UpdateGmailAsync(Guid generation, InvoiceMailSettings settings, string access, CancellationToken token)

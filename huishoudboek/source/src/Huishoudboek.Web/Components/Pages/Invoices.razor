@@ -8,6 +8,28 @@
 
 <PageTitle>@L["PayableInvoicesTitle"] · Huishoudboek</PageTitle>
 <h1>@L["PayableInvoicesTitle"]</h1>
+@if (overview is { } menu && BillId == null)
+{
+    <nav class="actions invoice-views" aria-label="@L["PayableInvoicesTitle"]">
+        <a class="button" href="facturen" aria-current="@(IsOpenView ? "page" : null)">
+            Open facturen
+            @if (menu.Data.Invoices.Any(i => i.PaidOn == null))
+            {
+                <span class="invoice-tab-alert" title="Er zijn open facturen"><DashboardIcon Name="bell" /></span>
+                <span class="sr-only">(Er zijn open facturen)</span>
+            }
+        </a>
+        <a class="button" href="@PaidPath" aria-current="@(View == PaidView ? "page" : null)">
+            Betaalde facturen
+            @if (menu.Data.Invoices.Any(i => i.PaidOn != null && NeedsBankLink(i, menu.Bank)))
+            {
+                <span class="invoice-tab-alert" title="Er zijn betaalde facturen zonder gekoppelde bankboeking"><DashboardIcon Name="bell" /></span>
+                <span class="sr-only">(Er zijn betaalde facturen zonder gekoppelde bankboeking)</span>
+            }
+        </a>
+        <a class="button" href="@PortalsPath" aria-current="@(View == PortalsView ? "page" : null)">Opgeslagen betaalportalen</a>
+    </nav>
+}
 @if (overview is not { } current)
 {
     <button type="button" @onclick="Reload">Vernieuwen</button>
@@ -15,7 +37,7 @@
 else if (BillId is { } id)
 {
     var bill = current.Data.Invoices.SingleOrDefault(i => i.Id == id);
-    <p><a href="facturen">← Alle facturen</a></p>
+    <p><a href="@(bill?.PaidOn != null ? PaidPath : "facturen")">← @(bill?.PaidOn != null ? "Betaalde facturen" : "Open facturen")</a></p>
     @if (bill == null) { <p>Deze factuur is niet gevonden.</p> }
     else
     {
@@ -112,126 +134,147 @@ else if (BillId is { } id)
 }
 else
 {
-    <div class="actions">
-        <button type="button" class="primary" @onclick='() => Choose("scan")'>Factuur scannen</button>
-        <button type="button" @onclick='() => Choose("quick")'>Snel toevoegen</button>
-        <button type="button" @onclick='() => Choose("manual")'>Handmatig toevoegen</button>
-        <button type="button" disabled="@State.Busy" @onclick="Reload">Vernieuwen</button>
-    </div>
-    @if (mode == "quick")
+    @* Keep uploaded previews attached when switching tabs mid-scan. *@
+    @if (IsOpenView || mode == "scan")
     {
-        <section class="card">
-            <h2>Snel toevoegen</h2>
-            @if (current.Data.Providers.Count == 0) { <p>Voeg hieronder eerst een aanbieder met betaalportaal toe.</p> }
-            <div class="form-grid">
-                <label>Aanbieder <select @bind="draft.ProviderId"><option value="">Kies aanbieder</option>
-                    @foreach (var provider in current.Data.Providers) { <option value="@provider.Id">@provider.Name</option> }
-                </select></label>
-                <label>Bedrag in euro <input type="text" inputmode="decimal" @bind="draft.Amount.Text" @bind:event="oninput" aria-invalid="@(!draft.Amount.IsValid ? "true" : null)" /></label>
-                <label>Vervaldatum <input type="date" @bind="draft.DueDate" /></label>
+        <div hidden="@(!IsOpenView)">
+            <div class="actions">
+                <button type="button" class="primary" @onclick='() => Choose("scan")'>Factuur scannen</button>
+                <button type="button" @onclick='() => Choose("quick")'>Snel toevoegen</button>
+                <button type="button" @onclick='() => Choose("manual")'>Handmatig toevoegen</button>
+                <button type="button" disabled="@State.Busy" @onclick="Reload">Vernieuwen</button>
             </div>
-            <p class="muted">Dit bewaart één afschrift. Voor een volgende afrekening voeg je een nieuwe factuur toe.</p>
-            <button type="button" class="primary" disabled="@(State.Busy || draft.ProviderId == null || draft.Amount.Value == null || draft.DueDate == null)" @onclick="SaveDraft">Factuur registreren</button>
-        </section>
-    }
-    @if (mode is "scan" or "manual")
-    {
-        <section class="card">
-            <h2>@(mode == "scan" ? "Factuur scannen" : "Handmatig toevoegen")</h2>
-            @if (mode == "scan")
+            @if (mode == "quick")
             {
-                <p>Voeg een foto of PDF toe (JPEG/PNG/PDF, maximaal 8 MB en vijf PDF-pagina’s per bestand). Voeg extra pagina’s toe voordat je opslaat. Documenten worden niet bewaard.</p>
-                <div class="form-grid">
-                    <label>Foto nemen <InputFile OnChange="Scan" accept="image/jpeg,image/png" capture="environment" disabled="@State.Busy" data-invoice-preview="invoice-previews" /></label>
-                    <label>Foto’s of PDF kiezen <InputFile OnChange="Scan" accept=".jpg,.jpeg,.png,.pdf" multiple disabled="@State.Busy" data-invoice-preview="invoice-previews" /></label>
-                </div>
-                <div id="invoice-previews" class="invoice-previews" data-permanent></div>
-                @foreach (var warning in scans.Where(s => s.Warning.Length > 0).Select(s => s.Warning).Distinct()) { <p class="notice">@warning</p> }
-                @if (scans.Count > 0) { <button type="button" disabled="@State.Busy" @onclick='() => Choose("scan")'>Scans wissen</button> }
+                <section class="card">
+                    <h2>Snel toevoegen</h2>
+                    @if (current.Data.Providers.Count == 0) { <p>Voeg eerst een aanbieder toe bij <a href="@PortalsPath">Opgeslagen betaalportalen</a>.</p> }
+                    <div class="form-grid">
+                        <label>Aanbieder <select @bind="draft.ProviderId"><option value="">Kies aanbieder</option>
+                            @foreach (var provider in current.Data.Providers) { <option value="@provider.Id">@provider.Name</option> }
+                        </select></label>
+                        <label>Bedrag in euro <input type="text" inputmode="decimal" @bind="draft.Amount.Text" @bind:event="oninput" aria-invalid="@(!draft.Amount.IsValid ? "true" : null)" /></label>
+                        <label>Vervaldatum <input type="date" @bind="draft.DueDate" /></label>
+                    </div>
+                    <p class="muted">Dit bewaart één afschrift. Voor een volgende afrekening voeg je een nieuwe factuur toe.</p>
+                    <button type="button" class="primary" disabled="@(State.Busy || draft.ProviderId == null || draft.Amount.Value == null || draft.DueDate == null)" @onclick="SaveDraft">Factuur registreren</button>
+                </section>
             }
-            <InvoiceFields Draft="draft" Providers="current.Data.Providers" />
-            <p class="muted">Controleer de gegevens vóór je opslaat. Een geldige IBAN zegt niets over de eigenaar. Zonder bevestigde vervaldatum krijg je geen herinnering.</p>
-            <label><input type="checkbox" @bind="keepSeparate" /> Bewaar als aparte factuur, ook bij een mogelijk dubbel kenmerk</label>
-            <div class="actions"><button type="button" class="primary" disabled="@State.Busy" @onclick="SaveDraft">Factuur registreren</button>
-                <button type="button" disabled="@State.Busy" @onclick='() => Choose("")'>Annuleren</button></div>
-        </section>
-    }
-    @if (current.Data.Messages.Any(m => !m.Registered && !m.Ignored))
-    {
-        <section class="card" id="te-verifieren">
-            <h2>Te verifiëren</h2>
-            @foreach (var item in current.Data.Messages.Where(m => !m.Registered && !m.Ignored).Reverse())
+            @if (mode is "scan" or "manual")
             {
-                <div @key="(item.Mailbox, item.MessageId)">
-                    <h3>@item.Subject</h3>
-                    <p>@item.ReviewReason</p>
-                    <p><small>Afzender e-mail: @(item.Forwarder.Length > 0 ? item.Forwarder : "onbekend") · Vermelde oorspronkelijke afzender: @(item.OriginalSender.Length > 0 ? item.OriginalSender : "onbekend")</small></p>
-                    <p><a href="@item.Link" target="_blank" rel="noopener noreferrer">Open origineel in Gmail</a></p>
-                    @if (reviewMessage?.Mailbox == item.Mailbox && reviewMessage.MessageId == item.MessageId)
+                <section class="card">
+                    <h2>@(mode == "scan" ? "Factuur scannen" : "Handmatig toevoegen")</h2>
+                    @if (mode == "scan")
                     {
-                        @foreach (var entry in reviewDrafts)
-                        {
-                            <fieldset @key="entry"><legend>Factuur @(reviewDrafts.IndexOf(entry) + 1)</legend><InvoiceFields Draft="entry" Providers="current.Data.Providers" />
-                                @if (reviewDrafts.Count > 1) { <button type="button" @onclick="() => reviewDrafts.Remove(entry)">Dit voorstel weglaten</button> }
-                            </fieldset>
-                        }
-                        @if (reviewDrafts.Count < 12) { <p><button type="button" @onclick="() => reviewDrafts.Add(InvoiceDraft.Empty())">Nog een factuur bij dit bericht</button></p> }
-                        <label><input type="checkbox" @bind="keepSeparateReview" /> Bewaar afwijkende facturen als apart na controle van mogelijke dubbels</label>
-                        <div class="actions"><button type="button" class="primary" disabled="@State.Busy" @onclick="SaveReview">Gecontroleerd: facturen registreren</button>
-                            <button type="button" disabled="@State.Busy" @onclick="() => Ignore(item)">Geen factuur: negeren</button>
-                            <button type="button" @onclick="() => reviewMessage = null">Annuleren</button></div>
+                        <p>Voeg een foto of PDF toe (JPEG/PNG/PDF, maximaal 8 MB en vijf PDF-pagina’s per bestand). Voeg extra pagina’s toe voordat je opslaat. Documenten worden niet bewaard.</p>
+                        <div class="form-grid">
+                            <label>Foto nemen <InputFile OnChange="Scan" accept="image/jpeg,image/png" capture="environment" disabled="@State.Busy" data-invoice-preview="invoice-previews" /></label>
+                            <label>Foto’s of PDF kiezen <InputFile OnChange="Scan" accept=".jpg,.jpeg,.png,.pdf" multiple disabled="@State.Busy" data-invoice-preview="invoice-previews" /></label>
+                        </div>
+                        <div id="invoice-previews" class="invoice-previews" data-permanent></div>
+                        @foreach (var warning in scans.Where(s => s.Warning.Length > 0).Select(s => s.Warning).Distinct()) { <p class="notice">@warning</p> }
+                        @if (scans.Count > 0) { <button type="button" disabled="@State.Busy" @onclick='() => Choose("scan")'>Scans wissen</button> }
                     }
-                    else
+                    <InvoiceFields Draft="draft" Providers="current.Data.Providers" />
+                    <p class="muted">Controleer de gegevens vóór je opslaat. Een geldige IBAN zegt niets over de eigenaar. Zonder bevestigde vervaldatum krijg je geen herinnering.</p>
+                    <label><input type="checkbox" @bind="keepSeparate" /> Bewaar als aparte factuur, ook bij een mogelijk dubbel kenmerk</label>
+                    <div class="actions"><button type="button" class="primary" disabled="@State.Busy" @onclick="SaveDraft">Factuur registreren</button>
+                        <button type="button" disabled="@State.Busy" @onclick='() => Choose("")'>Annuleren</button></div>
+                </section>
+            }
+            @if (current.Data.Messages.Any(m => !m.Registered && !m.Ignored))
+            {
+                <section class="card" id="te-verifieren">
+                    <h2>Te verifiëren</h2>
+                    @foreach (var item in current.Data.Messages.Where(m => !m.Registered && !m.Ignored).Reverse())
                     {
-                        <div class="actions">
-                            <button type="button" disabled="@State.Busy" @onclick="() => StartReview(item)">Facturen controleren</button>
-                            @if (current.Data.Mail.Enabled && current.Data.Mail.Mailbox == item.Mailbox)
+                        <div @key="(item.Mailbox, item.MessageId)">
+                            <h3>@item.Subject</h3>
+                            <p>@item.ReviewReason</p>
+                            <p><small>Afzender e-mail: @(item.Forwarder.Length > 0 ? item.Forwarder : "onbekend") · Vermelde oorspronkelijke afzender: @(item.OriginalSender.Length > 0 ? item.OriginalSender : "onbekend")</small></p>
+                            <p><a href="@item.Link" target="_blank" rel="noopener noreferrer">Open origineel in Gmail</a></p>
+                            @if (reviewMessage?.Mailbox == item.Mailbox && reviewMessage.MessageId == item.MessageId)
                             {
-                                <button type="button" disabled="@State.Busy" @onclick="() => Recheck(item)">Opnieuw herkennen</button>
+                                @foreach (var entry in reviewDrafts)
+                                {
+                                    <fieldset @key="entry"><legend>Factuur @(reviewDrafts.IndexOf(entry) + 1)</legend><InvoiceFields Draft="entry" Providers="current.Data.Providers" />
+                                        @if (reviewDrafts.Count > 1) { <button type="button" @onclick="() => reviewDrafts.Remove(entry)">Dit voorstel weglaten</button> }
+                                    </fieldset>
+                                }
+                                @if (reviewDrafts.Count < 12) { <p><button type="button" @onclick="() => reviewDrafts.Add(InvoiceDraft.Empty())">Nog een factuur bij dit bericht</button></p> }
+                                <label><input type="checkbox" @bind="keepSeparateReview" /> Bewaar afwijkende facturen als apart na controle van mogelijke dubbels</label>
+                                <div class="actions"><button type="button" class="primary" disabled="@State.Busy" @onclick="SaveReview">Gecontroleerd: facturen registreren</button>
+                                    <button type="button" disabled="@State.Busy" @onclick="() => Ignore(item)">Geen factuur: negeren</button>
+                                    <button type="button" @onclick="() => reviewMessage = null">Annuleren</button></div>
+                            }
+                            else
+                            {
+                                <div class="actions">
+                                    <button type="button" disabled="@State.Busy" @onclick="() => StartReview(item)">Facturen controleren</button>
+                                    @if (current.Data.Mail.Enabled && current.Data.Mail.Mailbox == item.Mailbox)
+                                    {
+                                        <button type="button" disabled="@State.Busy" @onclick="() => Recheck(item)">Opnieuw herkennen</button>
+                                    }
+                                </div>
                             }
                         </div>
                     }
-                </div>
+                </section>
+            }
+            <section class="card">
+                <h2>Open facturen</h2>
+                @if (current.Data.Invoices.All(i => i.PaidOn != null)) { <p>Er zijn geen open facturen.</p> }
+                <ul>@foreach (var bill in current.Data.Invoices.Where(i => i.PaidOn == null).OrderBy(i => i.DueDate ?? DateOnly.MaxValue))
+                    { <li><a href="facturen/@bill.Id">@bill.Name</a> · @Money(bill.Amount) · @Status(bill)</li> }
+                </ul>
+            </section>
+        </div>
+    }
+    @if (View == PaidView)
+    {
+        var months = current.Data.Invoices.Where(i => i.PaidOn.HasValue)
+            .OrderByDescending(i => i.PaidOn)
+            .GroupBy(i => new DateOnly(i.PaidOn!.Value.Year, i.PaidOn.Value.Month, 1));
+        <section class="card">
+            <h2>Betaalde facturen</h2>
+            @if (!months.Any()) { <p>Er zijn geen betaalde facturen.</p> }
+            @foreach (var month in months)
+            {
+                <h3>@month.Key.ToString("MMMM yyyy", UiCulture.Culture)</h3>
+                <ul>
+                    @foreach (var bill in month)
+                    {
+                        <li @key="bill.Id">
+                            <a href="facturen/@bill.Id">@bill.Name</a> · @Money(bill.Amount) · betaald op @bill.PaidOn?.ToString("dd-MM-yyyy")
+                            @if (NeedsBankLink(bill, current.Bank))
+                            {
+                                <span>· geen bankboeking gekoppeld</span>
+                                @if (current.Bank.Confirmed.ContainsKey(bill.Id)) { <span>(bankbetaling bevestigd)</span> }
+                                else if (bill.BankTransactionId != null || current.Bank.Ambiguous.Contains(bill.Id)) { <span>(bankbetaling te controleren)</span> }
+                            }
+                            else { <span>· bankboeking gekoppeld</span> }
+                        </li>
+                    }
+                </ul>
             }
         </section>
     }
-    <section class="card">
-        <h2>Open facturen</h2>
-        @if (current.Data.Invoices.All(i => i.PaidOn != null)) { <p>Er zijn geen open facturen.</p> }
-        <ul>@foreach (var bill in current.Data.Invoices.Where(i => i.PaidOn == null).OrderBy(i => i.DueDate ?? DateOnly.MaxValue))
-            { <li><a href="facturen/@bill.Id">@bill.Name</a> · @Money(bill.Amount) · @Status(bill)</li> }
-        </ul>
-    </section>
-    @if (current.Data.Invoices.Any(i => i.PaidOn != null))
+    else if (View == PortalsView)
     {
-        <section class="card"><h2>Betaalde facturen</h2><ul>
-            @foreach (var bill in current.Data.Invoices.Where(i => i.PaidOn != null).OrderByDescending(i => i.PaidOn))
-            {
-                <li>
-                    <a href="facturen/@bill.Id">@bill.Name</a> · @Money(bill.Amount) · betaald op @bill.PaidOn?.ToString("dd-MM-yyyy")
-                    @if (current.Bank.Confirmed.ContainsKey(bill.Id)) { <span>· @(bill.BankTransactionId == null ? "bankbetaling bevestigd" : "bankboeking gekoppeld")</span> }
-                    else if (bill.BankTransactionId != null || current.Bank.Ambiguous.Contains(bill.Id)) { <span>· bankbetaling te controleren</span> }
-                </li>
-            }
-        </ul></section>
+        <InvoicePortalSettings Overview="current" OnChanged="Load" />
     }
-    <section class="card" id="aanbieders">
-        <h2>Opgeslagen betaalportalen</h2>
-        <p>Gebruik het officiële HTTPS-adres van de aanbieder, bijvoorbeeld 4411 → <code>https://mijn.4411.be</code> (Afschriften).</p>
-        <ul>@foreach (var provider in current.Data.Providers)
-            { <li>@provider.Name · @provider.Portal <button type="button" @onclick="() => EditProvider(provider)">Aanpassen</button></li> }
-        </ul>
-        <div class="form-grid">
-            <label>Aanbieder <input @bind="providerName" maxlength="120" /></label>
-            <label>Officieel HTTPS-betaalportaal <input type="url" @bind="providerPortal" maxlength="1000" /></label>
-        </div>
-        <div class="actions"><button type="button" disabled="@State.Busy" @onclick="SaveProvider">Aanbieder opslaan</button>
-            @if (providerId != null) { <button type="button" @onclick="() => EditProvider(null)">Annuleren</button> }</div>
-    </section>
 }
 
 @code {
     [Parameter] public Guid? BillId { get; set; }
+    [SupplyParameterFromQuery(Name = "weergave")] public string? View { get; set; }
+
+    private const string PaidView = "betaald";
+    private const string PortalsView = "betaalportalen";
+    private const string PaidPath = "facturen?weergave=" + PaidView;
+    private const string PortalsPath = "facturen?weergave=" + PortalsView;
+    private bool IsOpenView => View is not (PaidView or PortalsView);
+
     private InvoiceOverview? overview;
     private InvoiceOverview? viewedOverview;
     private string mode = "";
@@ -246,9 +289,6 @@ else
     private List<InvoiceDraft> reviewDrafts = [];
     private bool keepSeparate;
     private bool keepSeparateReview;
-    private Guid? providerId;
-    private string providerName = "";
-    private string providerPortal = "";
     private readonly CancellationTokenSource lifetime = new();
 
     protected override async Task OnParametersSetAsync()
@@ -263,7 +303,7 @@ else
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (BillId != null || overview is not { } shown || ReferenceEquals(shown, viewedOverview)) return;
+        if (BillId != null || !IsOpenView || overview is not { } shown || ReferenceEquals(shown, viewedOverview)) return;
         viewedOverview = shown;
         // Acknowledge only what the interactive overview displayed, even if a scan imports more meanwhile.
         try
@@ -273,7 +313,14 @@ else
         catch (Exception) { /* Viewing invoices remains possible if the acknowledgement cannot be saved. */ }
     }
 
-    private async Task Load() => overview = await Administration.ReadAsync();
+    private async Task Load()
+    {
+        overview = await Administration.ReadAsync();
+        foreach (var pending in reviewDrafts.Append(draft))
+        {
+            if (pending.ProviderId is { } id && overview.Data.Providers.All(p => p.Id != id)) pending.ProviderId = null;
+        }
+    }
     private Task Reload() => State.RunAsync(Load);
 
     private async Task Choose(string value)
@@ -341,7 +388,7 @@ else
     {
         await Administration.DeletePaidAsync(overview!.Generation, id);
         deleteInvoiceId = null;
-        Navigation.NavigateTo("facturen");
+        Navigation.NavigateTo(PaidPath);
     }, "Betaalde factuur verwijderd.");
 
     private Task Copy(string value, string name) => State.RunAsync(async () => await JS.InvokeVoidAsync("huishoudboekInvoices.copy", value), name + " gekopieerd.");
@@ -374,19 +421,8 @@ else
         await Load();
     }, "E-mail opnieuw verwerkt.");
 
-    private void EditProvider(InvoiceProvider? provider)
-    {
-        providerId = provider?.Id;
-        providerName = provider?.Name ?? "";
-        providerPortal = provider?.Portal ?? "";
-    }
-
-    private Task SaveProvider() => State.RunAsync(async () =>
-    {
-        await Administration.SaveProviderAsync(overview!.Generation, new(providerId ?? Guid.NewGuid(), providerName, providerPortal));
-        EditProvider(null);
-        await Load();
-    }, "Aanbieder opgeslagen.");
+    private static bool NeedsBankLink(PayableInvoice bill, InvoiceBankEvidence bank) =>
+        bill.BankTransactionId == null || !bank.Confirmed.ContainsKey(bill.Id);
 
     private string Status(PayableInvoice bill) => bill.PaidOn != null ? "Betaald" : bill.DueDate == null ? "Vervaldatum niet bevestigd" :
         (bill.DueDate < State.Today ? "Vervallen op " : "Vervalt op ") + bill.DueDate.Value.ToString("dd-MM-yyyy");

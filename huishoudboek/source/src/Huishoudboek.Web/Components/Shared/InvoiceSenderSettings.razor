@@ -7,7 +7,7 @@
 
     @if (draft is { } editor)
     {
-        <fieldset class="sender-editor" disabled="@State.Busy">
+        <fieldset class="invoice-directory-editor" disabled="@State.Busy">
             <legend>@(editor.Previous == null ? "Afzender toevoegen" : "Afzender bewerken")</legend>
             <div class="form-grid">
                 <label>Oorspronkelijk e-mailadres <input type="email" @bind="editor.Address" maxlength="254" /></label>
@@ -25,7 +25,7 @@
 
             @if (portalDraft is { } portal)
             {
-                <fieldset class="sender-editor">
+                <fieldset class="invoice-directory-editor">
                     <legend>Nieuw betaalportaal</legend>
                     <div class="form-grid">
                         <label>Aanbieder <input @bind="portal.Name" maxlength="120" /></label>
@@ -61,12 +61,12 @@
 
     @if (Overview.Data.Mail.Senders is { Length: > 0 } senders)
     {
-        <ul class="sender-list">
+        <ul class="invoice-directory-list">
             @foreach (var sender in senders.OrderBy(s => s.Issuer.Length == 0 ? s.Address : s.Issuer).ThenBy(s => s.Address))
             {
                 var provider = Overview.Data.Providers.FirstOrDefault(p => p.Id == sender.ProviderId);
                 <li @key="sender">
-                    <div class="sender-details">
+                    <div class="invoice-directory-details">
                         <strong>@(sender.Issuer.Length == 0 ? sender.Address : sender.Issuer)</strong>
                         @if (sender.Issuer.Length > 0) { <span>@sender.Address</span> }
                         <small>@(provider == null ? "Geen portaal" : $"Betaalportaal: {provider.Name}")</small>

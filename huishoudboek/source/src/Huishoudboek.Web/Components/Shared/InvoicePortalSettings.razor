@@ -1,0 +1,99 @@
+@inherits PageBase
+@inject IInvoiceAdministration Administration
+
+<section class="card" id="aanbieders">
+    <h2>Opgeslagen betaalportalen</h2>
+    <p>Gebruik het officiële HTTPS-adres van de aanbieder, bijvoorbeeld 4411 → <code>https://mijn.4411.be</code> (Afschriften).</p>
+
+    @if (draft is { } editor)
+    {
+        <fieldset class="invoice-directory-editor" disabled="@State.Busy">
+            <legend>@(editor.Previous == null ? "Betaalportaal toevoegen" : "Betaalportaal bewerken")</legend>
+            <div class="form-grid">
+                <label>Aanbieder <input @bind="editor.Name" maxlength="120" /></label>
+                <label>Officieel HTTPS-betaalportaal <input type="url" @bind="editor.Url" maxlength="1000" /></label>
+            </div>
+            <div class="actions">
+                <button type="button" class="primary" @onclick="() => Save(editor)">Betaalportaal opslaan</button>
+                <button type="button" @onclick="() => draft = null">Annuleren</button>
+            </div>
+        </fieldset>
+    }
+    else
+    {
+        <button type="button" class="primary" disabled="@ActionsDisabled" @onclick="() => Edit(null)">Betaalportaal toevoegen</button>
+    }
+
+    @if (Overview.Data.Providers.Count > 0)
+    {
+        <ul class="invoice-directory-list">
+            @foreach (var provider in Overview.Data.Providers.OrderBy(p => p.Name))
+            {
+                <li @key="provider.Id">
+                    <div class="invoice-directory-details">
+                        <strong>@provider.Name</strong>
+                        <span>@provider.Portal</span>
+                    </div>
+                    <div class="actions">
+                        <button type="button" disabled="@ActionsDisabled" aria-label="@($"Bewerk betaalportaal {provider.Name}")" @onclick="() => Edit(provider)">Bewerken</button>
+                        <button type="button" disabled="@ActionsDisabled" aria-label="@($"Verwijder betaalportaal {provider.Name}")" @onclick="() => AskDelete(provider)">Verwijderen</button>
+                    </div>
+                </li>
+            }
+        </ul>
+    }
+    else if (draft == null)
+    {
+        <p class="muted">Er zijn nog geen betaalportalen opgeslagen.</p>
+    }
+</section>
+
+@if (removal is { } candidate)
+{
+    <Confirm Title="Betaalportaal verwijderen"
+             Text="@($"Wil je het betaalportaal van {candidate.Name} verwijderen? Facturen en bekende factuurafzenders blijven bewaard zonder dit portaal.")"
+             ActionLabel="Verwijderen" Cancel="() => removal = null" Accept="() => Delete(candidate)" />
+}
+
+@code {
+    [Parameter, EditorRequired] public InvoiceOverview Overview { get; set; } = null!;
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private sealed class PortalDraft(InvoiceProvider? previous)
+    {
+        public InvoiceProvider? Previous { get; } = previous;
+        public string Name { get; set; } = previous?.Name ?? "";
+        public string Url { get; set; } = previous?.Portal ?? "";
+    }
+
+    private PortalDraft? draft;
+    private InvoiceProvider? removal;
+    private Guid editGeneration;
+    private bool ActionsDisabled => State.Busy || draft != null || removal != null;
+
+    private void Edit(InvoiceProvider? provider)
+    {
+        editGeneration = Overview.Generation;
+        draft = new(provider);
+    }
+
+    private void AskDelete(InvoiceProvider provider)
+    {
+        editGeneration = Overview.Generation;
+        removal = provider;
+    }
+
+    private Task Save(PortalDraft editor) => State.RunAsync(async () =>
+    {
+        await Administration.SaveProviderAsync(editGeneration, new(editor.Previous?.Id ?? Guid.NewGuid(), editor.Name, editor.Url), editor.Previous);
+        draft = null;
+        await OnChanged.InvokeAsync();
+    }, "Betaalportaal opgeslagen.");
+
+    private Task Delete(InvoiceProvider provider) => State.RunAsync(async () =>
+    {
+        await Administration.DeleteProviderAsync(editGeneration, provider);
+        removal = null;
+        await OnChanged.InvokeAsync();
+    }, "Betaalportaal verwijderd.");
+}

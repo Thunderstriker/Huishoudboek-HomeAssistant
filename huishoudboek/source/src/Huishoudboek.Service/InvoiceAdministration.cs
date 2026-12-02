@@ -174,7 +174,7 @@ internal sealed class InvoiceAdministration(AdministrationCoordinator coordinato
         });
     }
 
-    public async Task SaveProviderAsync(Guid generation, InvoiceProvider provider)
+    public async Task SaveProviderAsync(Guid generation, InvoiceProvider provider, InvoiceProvider? previous = null)
     {
         await AuthorizeAsync();
         provider = provider with { Name = provider.Name.Trim(), Portal = provider.Portal.Trim() };
@@ -182,11 +182,31 @@ internal sealed class InvoiceAdministration(AdministrationCoordinator coordinato
             throw new InvalidOperationException("Vul een naam en het officiële HTTPS-betaalportaal in.");
         Change(generation, data =>
         {
+            var index = data.Providers.FindIndex(p => p.Id == provider.Id);
+            if (previous != null && (index < 0 || data.Providers[index] != previous)) throw new AdministrationConflictException();
             if (data.Providers.Any(p => p.Id != provider.Id && string.Equals(p.Name, provider.Name, StringComparison.OrdinalIgnoreCase)))
                 throw new InvalidOperationException("Een aanbieder met die naam bestaat al.");
-            var index = data.Providers.FindIndex(p => p.Id == provider.Id);
             if (index < 0) data.Providers.Add(provider);
             else data.Providers[index] = provider;
+        });
+    }
+
+    public async Task DeleteProviderAsync(Guid generation, InvoiceProvider provider)
+    {
+        await AuthorizeAsync();
+        Change(generation, data =>
+        {
+            if (!data.Providers.Remove(provider)) throw new AdministrationConflictException();
+            for (var index = 0; index < data.Invoices.Count; index++)
+            {
+                var invoice = data.Invoices[index];
+                if (invoice.ProviderId == provider.Id)
+                    data.Invoices[index] = invoice with { ProviderId = null, Issuer = string.IsNullOrWhiteSpace(invoice.Issuer) ? provider.Name : invoice.Issuer };
+            }
+            if (data.Mail.Senders is { } senders)
+                data.Mail = data.Mail with { Senders = senders.Select(s => s.ProviderId == provider.Id ? s with { ProviderId = null } : s).ToArray() };
+            for (var index = 0; index < data.Messages.Count; index++)
+                data.Messages[index] = InvoiceGmailSync.RemoveUnavailablePortals(data, data.Messages[index]);
         });
     }
 

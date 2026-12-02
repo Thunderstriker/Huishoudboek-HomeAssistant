@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.1.4
+
+- Te betalen facturen heeft aparte tabbladen voor open facturen, betaalde facturen
+  per maand en opgeslagen betaalportalen. Een melding wijst op open facturen of
+  betaalde facturen zonder gekoppelde bankboeking.
+- Voeg betaalportalen toe, bewerk ze of verwijder ze uit het overzicht. Gekoppelde
+  facturen en bekende factuurafzenders blijven bewaard.
+
 ## 0.5.1.3
 
 - Factuurbedragen met een komma of punt behouden hun centen bij het invoeren.

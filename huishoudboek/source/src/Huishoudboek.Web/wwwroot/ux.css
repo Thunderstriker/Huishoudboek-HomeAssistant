@@ -77,8 +77,29 @@
 .feature-index ul { padding-inline-start: 1.15rem; overflow-wrap: anywhere; }
 .feature-index ul:empty { display: none; }
 .feature-index li + li { margin-top: .55rem; }
-.outlook-links, .transaction-tools, .recurring-views, .settings-views { margin-bottom: 18px; }
-:root :is(.recurring-views, .settings-views) .button[aria-current="page"] { background: var(--hover); border-color: var(--accent); font-weight: 650; }
+.outlook-links, .transaction-tools, .recurring-views, .settings-views, .invoice-views { margin-bottom: 18px; }
+:root :is(.recurring-views, .settings-views, .invoice-views) .button[aria-current="page"] { background: var(--hover); border-color: var(--accent); font-weight: 650; }
+
+.invoice-directory-editor {
+    min-width: 0;
+    margin: 0 0 1rem;
+    padding: .8rem;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+}
+.invoice-directory-editor legend { font-weight: 600; }
+.invoice-directory-editor .actions + .actions { margin-top: .8rem; }
+.invoice-directory-list { list-style: none; padding: 0; margin: 1rem 0 0; }
+.invoice-directory-list > li {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: .5rem 1rem;
+    padding: .6rem 0;
+    border-top: 1px solid var(--border);
+}
+.invoice-directory-details { display: grid; min-width: 0; overflow-wrap: anywhere; }
 .transaction-tools .actions, #import-options { margin-block: 12px; }
 .dashboard .recorded-balance-label { display: block; font-size: .75rem; font-weight: 400; }
 .import-stepper { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; list-style: none; padding: 0; margin-bottom: 20px; }

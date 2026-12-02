@@ -324,7 +324,8 @@ internal static class UxTests
         public Task MarkPaidAsync(Guid generation, Guid id) => throw new NotSupportedException();
         public Task LinkBankPaymentAsync(Guid generation, PayableInvoice previous, Guid? transactionId) => throw new NotSupportedException();
         public Task DeletePaidAsync(Guid generation, Guid id) => throw new NotSupportedException();
-        public Task SaveProviderAsync(Guid generation, InvoiceProvider provider) => throw new NotSupportedException();
+        public Task SaveProviderAsync(Guid generation, InvoiceProvider provider, InvoiceProvider? previous = null) => throw new NotSupportedException();
+        public Task DeleteProviderAsync(Guid generation, InvoiceProvider provider) => throw new NotSupportedException();
         public Task SaveMailSettingsAsync(Guid generation, InvoiceMailSettings settings) => throw new NotSupportedException();
         public Task SaveSenderAsync(Guid generation, InvoiceSender? previous, InvoiceSender sender) => throw new NotSupportedException();
         public Task DeleteSenderAsync(Guid generation, InvoiceSender sender) => throw new NotSupportedException();

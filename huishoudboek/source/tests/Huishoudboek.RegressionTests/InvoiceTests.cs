@@ -196,7 +196,7 @@ internal static class InvoiceTests
         }));
         yield return ("Gmail trusts a signed outer forward, reads already-read invoices, and retries message updates across restart", () =>
             InDirectory(directory => GmailScenario(directory).GetAwaiter().GetResult()));
-        yield return ("Rechecking Gmail uses the saved sender and portal while unsigned supplier mail still requires review", () =>
+        yield return ("Rechecking Gmail uses saved senders and removing a portal preserves invoices, senders and review items", () =>
             InDirectory(directory => GmailRecheckScenario(directory).GetAwaiter().GetResult()));
         yield return ("Home Assistant receives generic linked reminders once across restart and skips paid invoices", () =>
             InDirectory(directory => ReminderScenario(directory).GetAwaiter().GetResult()));
@@ -409,6 +409,20 @@ internal static class InvoiceTests
         Equal(portal.Id, mixed.Proposals.Single().Invoice.ProviderId);
         Equal(true, mixed.ReviewReason.Contains("Kies de betaalroute"));
         Equal(("forwarded", false, true), fixture.Modifications.Single());
+
+        var updatedPortal = portal with { Portal = "https://mijn.4411.be/nl" };
+        await administration.SaveProviderAsync(generation, updatedPortal, portal);
+        Equal(updatedPortal, (await administration.ReadAsync()).Data.Providers.Single());
+        await administration.DeleteProviderAsync(generation, updatedPortal);
+        state = (await administration.ReadAsync()).Data;
+        Equal(0, state.Providers.Count);
+        Equal(new InvoiceSender(supplier, "4411", null), state.Mail.Senders!.Single());
+        Equal(bill with { ProviderId = null }, state.Invoices.Single());
+        Equal(bill.Id, state.Messages.Single(m => m.MessageId == "forwarded").InvoiceIds.Single());
+        var review = state.Messages.Single(m => m.MessageId == "mixed");
+        Equal<Guid?>(null, review.Proposals.Single().Invoice.ProviderId);
+        Equal(Iban, review.Proposals.Single().Invoice.Iban);
+        Equal(true, review.ReviewReason.Contains("betaalportaal is verwijderd"));
     }
 
     private static async Task ReminderScenario(string directory)
