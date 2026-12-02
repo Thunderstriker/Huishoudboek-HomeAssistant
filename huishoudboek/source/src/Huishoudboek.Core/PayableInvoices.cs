@@ -25,6 +25,7 @@ public sealed record PayableInvoice
     public DateOnly? PaidOn { get; init; }
     public DateOnly RegisteredOn { get; init; }
     public string DocumentHash { get; init; } = "";
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool IsNew { get; init; }
     [JsonIgnore] public string Name => Issuer.Length == 0 ? "Factuur" : Issuer;
 }
 
@@ -39,6 +40,7 @@ public sealed record InvoiceMailItem(string Mailbox, string MessageId, string Su
     public bool Ignored { get; init; }
     public bool ReadApplied { get; init; }
     public string PaidLabelApplied { get; init; } = "";
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool IsNew { get; init; }
     [JsonIgnore] public string Link => "https://mail.google.com/mail/u/" + Uri.EscapeDataString(Mailbox) + "/#all/" + Uri.EscapeDataString(MessageId);
 }
 

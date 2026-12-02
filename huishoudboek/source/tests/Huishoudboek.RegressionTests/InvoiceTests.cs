@@ -6,6 +6,7 @@ using System.Text.Json;
 using Huishoudboek.Core;
 using Huishoudboek.Infrastructure;
 using Huishoudboek.Service;
+using Huishoudboek.Web;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.Data.Sqlite;
 using MimeKit;
@@ -106,6 +107,23 @@ internal static class InvoiceTests
             var ambiguous = PayableInvoices.BankMatches([bill, bill with { Id = Guid.NewGuid() }], household);
             Equal(0, ambiguous.Confirmed.Count); Equal(2, ambiguous.Ambiguous.Count);
         });
+        yield return ("Invoice menu uses the configured warning window and prioritizes unpaid invoices due today or earlier", () =>
+        {
+            var today = new DateOnly(2026, 12, 10);
+            var data = new InvoiceData { Reminders = new(DaysBefore: 5) };
+            var upcoming = new PayableInvoice { DueDate = today.AddDays(5), IsNew = true };
+            Equal(default(InvoiceMenuStatus), InvoiceMenuStatus.From(data, today));
+            data.Invoices.Add(upcoming);
+            Equal(new InvoiceMenuStatus(true, InvoiceMenuDeadline.None), InvoiceMenuStatus.From(data, today.AddDays(-1)));
+            Equal(new InvoiceMenuStatus(true, InvoiceMenuDeadline.Soon), InvoiceMenuStatus.From(data, today));
+            data.Invoices.Add(new() { DueDate = today });
+            Equal(new InvoiceMenuStatus(true, InvoiceMenuDeadline.Due), InvoiceMenuStatus.From(data, today));
+            Equal(new InvoiceMenuStatus(true, InvoiceMenuDeadline.Due), InvoiceMenuStatus.From(data, today.AddDays(1)));
+            data.Invoices[1] = data.Invoices[1] with { PaidOn = today };
+            Equal(new InvoiceMenuStatus(true, InvoiceMenuDeadline.Soon), InvoiceMenuStatus.From(data, today));
+            data.Invoices[0] = upcoming with { DueDate = null };
+            Equal(new InvoiceMenuStatus(true, InvoiceMenuDeadline.None), InvoiceMenuStatus.From(data, today));
+        });
         yield return ("Schema 26 migration and backups preserve invoice and delivery state while pausing integrations on restore", () => InDirectory(directory =>
         {
             var path = Path.Combine(directory, "source.db");
@@ -170,13 +188,20 @@ internal static class InvoiceTests
         using (var writer = new AdministrationCoordinator(directory, initialize: true))
         {
             var gmail = new InvoiceGmailSync(writer, recognition, client, forwarding, home);
+            var reminders = new InvoiceReminders(writer, home, http);
+            var sessions = new WebsiteSessions(new() { Enabled = true }, new() { DataDirectory = directory, EditorToken = "test-editor", ReaderToken = "test-reader" });
+            var administration = new InvoiceAdministration(writer, recognition, gmail, reminders, new TestAuth(sessions.Create(false)), sessions);
             var (generation, _) = writer.ReadInvoices();
             writer.UpdateInvoices(generation, data => { data.Providers.Add(Portal); return true; });
             await gmail.ConnectAsync(generation, GmailAddress, JsonSerializer.SerializeToUtf8Bytes(new InvoiceGmailCredentials("test.apps.googleusercontent.com", "secret", "token")));
             await gmail.ConfigureAsync(generation, new(GmailAddress, true, PaidLabel: "Paid", Forwarders: [Forwarder], Senders: [new(Original, "4411", Portal.Id)]));
             await gmail.RunAsync(true, CancellationToken.None);
-            var state = writer.ReadInvoices().Data;
+            var shown = await administration.ReadAsync();
+            var state = shown.Data;
             Equal(3, state.Invoices.Count); Equal(2, state.Messages.Count(m => !m.Registered));
+            Equal(true, (await administration.ReadMenuAsync()).HasNew);
+            Equal(3, state.Invoices.Count(i => i.IsNew));
+            Equal(2, state.Messages.Count(m => m.IsNew));
             Equal(Iban, state.Invoices.Single(i => i.Issuer == "Demo School").Iban);
             Equal(state.Messages.Single(m => m.MessageId == "read").InvoiceIds.Single(), state.Messages.Single(m => m.MessageId == "repeat").InvoiceIds.Single());
             Equal(false, fixture.Modifications.Any(m => m.Id is "read" or "untrusted" or "spoofed"));
@@ -189,11 +214,17 @@ internal static class InvoiceTests
                 current.Messages[index].InvoiceIds.Add(first.Id);
                 return true;
             });
-            var reminders = new InvoiceReminders(writer, home, http);
-            var sessions = new WebsiteSessions(new() { Enabled = true }, new() { DataDirectory = directory, EditorToken = "test-editor", ReaderToken = "test-reader" });
-            var administration = new InvoiceAdministration(writer, recognition, gmail, reminders, new TestAuth(sessions.Create(false)), sessions);
             var pending = state.Messages.Single(m => m.MessageId == "untrusted");
             await administration.SaveAsync(generation, [pending.Proposals.Single().Invoice with { DueDate = null }], pending.Mailbox, pending.MessageId, false);
+            Equal(true, await administration.MarkViewedAsync(shown));
+            Equal(false, await administration.MarkViewedAsync(shown));
+            var latest = await administration.ReadAsync();
+            Equal("A-102", latest.Data.Invoices.Single(i => i.IsNew).Number);
+            Equal(0, latest.Data.Messages.Count(m => m.IsNew));
+            await administration.EditAsync(generation, first, first with { DueDate = null });
+            Equal(false, (await administration.ReadAsync()).Data.Invoices.Single(i => i.Id == first.Id).IsNew);
+            Equal(true, await administration.MarkViewedAsync(latest));
+            Equal(false, (await administration.ReadMenuAsync()).HasNew);
             Equal(1, writer.ReadInvoices().Data.Mail.Forwarders!.Length);
             await reminders.MarkPaidAsync(generation, first.Id);
             fixture.FailPaid = true;

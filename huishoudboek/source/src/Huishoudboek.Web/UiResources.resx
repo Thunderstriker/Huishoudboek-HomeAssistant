@@ -208,6 +208,10 @@
   <data name="NavigationOverviews" xml:space="preserve"><value>Overzichten</value></data>
   <data name="NavigationPlanning" xml:space="preserve"><value>Planning</value></data>
   <data name="NavigationOutlook" xml:space="preserve"><value>Vooruitblik</value></data>
+  <data name="PayableInvoicesTitle" xml:space="preserve"><value>Te betalen facturen</value></data>
+  <data name="InvoiceMenuNew" xml:space="preserve"><value>Nieuwe facturen</value></data>
+  <data name="InvoiceMenuDueSoon" xml:space="preserve"><value>Een open factuur vervalt binnenkort</value></data>
+  <data name="InvoiceMenuDue" xml:space="preserve"><value>Een open factuur vervalt vandaag of is al vervallen</value></data>
   <data name="NavigationMore" xml:space="preserve"><value>Meer</value></data>
   <data name="AllPages" xml:space="preserve"><value>Alle pagina’s</value></data>
   <data name="NavigationBanking" xml:space="preserve"><value>Bankzaken</value></data>

@@ -208,6 +208,10 @@
   <data name="NavigationOverviews" xml:space="preserve"><value>Overviews</value></data>
   <data name="NavigationPlanning" xml:space="preserve"><value>Planning</value></data>
   <data name="NavigationOutlook" xml:space="preserve"><value>Outlook</value></data>
+  <data name="PayableInvoicesTitle" xml:space="preserve"><value>Bills to pay</value></data>
+  <data name="InvoiceMenuNew" xml:space="preserve"><value>New invoices</value></data>
+  <data name="InvoiceMenuDueSoon" xml:space="preserve"><value>An unpaid invoice is due soon</value></data>
+  <data name="InvoiceMenuDue" xml:space="preserve"><value>An unpaid invoice is due today or overdue</value></data>
   <data name="NavigationMore" xml:space="preserve"><value>More</value></data>
   <data name="AllPages" xml:space="preserve"><value>All pages</value></data>
   <data name="NavigationBanking" xml:space="preserve"><value>Banking</value></data>

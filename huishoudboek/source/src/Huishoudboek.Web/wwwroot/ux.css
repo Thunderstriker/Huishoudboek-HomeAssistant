@@ -99,6 +99,12 @@
 :root .sidebar nav.primary-navigation a.active { background: #dcebbf; color: #213f2e; }
 :root .sidebar nav.primary-navigation .nav-item.section-current:not(.active) { background: #284c3d; color: #eef4e2; }
 :root .sidebar nav.primary-navigation .nav-item:hover:not(.active) { background: #ffffff0b; color: #fff; }
+:root .sidebar nav.primary-navigation a.nav-item.invoice-menu-new { font-weight: 750; }
+:root .sidebar nav.primary-navigation a.nav-item.invoice-menu-due-soon,
+:root .sidebar nav.primary-navigation a.nav-item.invoice-menu-due-soon:hover { background: #ffe08a; color: #4f3400; }
+:root .sidebar nav.primary-navigation a.nav-item.invoice-menu-due,
+:root .sidebar nav.primary-navigation a.nav-item.invoice-menu-due:hover { background: #9c2c32; color: #fff; }
+:root .sidebar nav.primary-navigation a.nav-item:is(.invoice-menu-due-soon, .invoice-menu-due):is(.active, :hover) .nav-label { text-decoration: underline; }
 :root .sidebar nav.primary-navigation .nav-submenu a { color: #c9d8cd; }
 :root .sidebar nav.primary-navigation .nav-submenu a.active { color: #213f2e; }
 :root .dashboard { color: var(--ink); --dash-ink: var(--ink); --dash-muted: var(--muted); --dash-line: var(--border); }

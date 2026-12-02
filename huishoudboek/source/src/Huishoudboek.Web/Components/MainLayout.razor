@@ -5,12 +5,13 @@
 @inject IJSRuntime JS
 @inject WebHostSettings HostSettings
 @inject NavigationManager NavigationManager
+@inject IInvoiceAdministration InvoiceAdministration
 
 <a class="skip-link" href="#content">@L["SkipToContent"]</a>
 <div class="app-shell">
     <aside class="sidebar">
         <div class="brand">huishoudboek<small>@L["Tagline"]</small></div>
-        <MainNavigation />
+        <MainNavigation InvoiceStatus="invoiceStatus" />
         <LanguageSwitch />
         <label class="theme-picker">@L["Appearance"]<select value="@Preferences.Theme" @onchange="ChangeTheme" disabled="@(!Preferences.Loaded)"><option value="auto">@L["ThemeAuto"]</option><option value="light">@L["ThemeLight"]</option><option value="dark">@L["ThemeDark"]</option></select></label>
         @if (Preferences.Loaded && !Preferences.CanPersist) { <small role="status">@L["DashboardPreferenceSessionOnly"]</small> }
@@ -59,25 +60,36 @@
 @if (navigationOpen)
 {
     <Modal Title="@L["MainNavigation"]" Cancel="() => navigationOpen = false">
-        <div class="drawer-nav sidebar"><MainNavigation IdPrefix="mobile" /><LanguageSwitch /></div>
+        <div class="drawer-nav sidebar"><MainNavigation IdPrefix="mobile" InvoiceStatus="invoiceStatus" /><LanguageSwitch /></div>
         <label>@L["Appearance"]<select value="@Preferences.Theme" @onchange="ChangeTheme"><option value="auto">@L["ThemeAuto"]</option><option value="light">@L["ThemeLight"]</option><option value="dark">@L["ThemeDark"]</option></select></label>
         <button type="button" @onclick="() => navigationOpen = false">@L["CloseNavigation"]</button>
     </Modal>
 }
 
 @code {
+    private InvoiceMenuStatus invoiceStatus;
+    private readonly CancellationTokenSource invoiceMenuLifetime = new();
+
     protected override async Task OnInitializedAsync()
     {
-        State.Changed += Changed;
+        State.Changed += RecordsChanged;
         Preferences.Changed += Changed;
         NavigationManager.LocationChanged += LocationChanged;
         period = UiNavigation.Period(NavigationManager.ToBaseRelativePath(NavigationManager.Uri));
         if (!State.Loaded) await State.RunAsync(State.LoadAsync);
+        await RefreshInvoiceMenuAsync();
     }
     private void Changed() => _ = InvokeAsync(StateHasChanged);
+    private void RecordsChanged() => _ = InvokeAsync(async () =>
+    {
+        StateHasChanged();
+        if (!State.Busy) await RefreshInvoiceMenuAsync();
+    });
+
     private bool ready;
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (firstRender) _ = WatchInvoiceMenuAsync(invoiceMenuLifetime.Token);
         if (!ready && State.Loaded)
         {
             ready = true;
@@ -85,11 +97,35 @@
             await JS.InvokeVoidAsync("huishoudboek.markReady");
         }
     }
+
+    private async Task RefreshInvoiceMenuAsync()
+    {
+        if (invoiceMenuLifetime.IsCancellationRequested) return;
+        InvoiceMenuStatus updated;
+        try { updated = await InvoiceAdministration.ReadMenuAsync(); }
+        catch (Exception) { updated = default; }
+        if (invoiceMenuLifetime.IsCancellationRequested || updated == invoiceStatus) return;
+        invoiceStatus = updated;
+        StateHasChanged();
+    }
+
+    private async Task WatchInvoiceMenuAsync(CancellationToken token)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(1));
+        try { while (await timer.WaitForNextTickAsync(token)) await InvokeAsync(RefreshInvoiceMenuAsync); }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+    }
+
     private async Task Reload() => await State.RunAsync(State.LoadAsync, L["RecordsRefreshed"]);
     private ToolbarPeriod period;
     private bool navigationOpen;
-    private void LocationChanged(object? sender, LocationChangedEventArgs args) => _ = InvokeAsync(() =>
-    { period = UiNavigation.Period(NavigationManager.ToBaseRelativePath(args.Location)); navigationOpen = false; StateHasChanged(); });
+    private void LocationChanged(object? sender, LocationChangedEventArgs args) => _ = InvokeAsync(async () =>
+    {
+        period = UiNavigation.Period(NavigationManager.ToBaseRelativePath(args.Location));
+        navigationOpen = false;
+        StateHasChanged();
+        await RefreshInvoiceMenuAsync();
+    });
     private void CurrentMonth() { State.Year = State.Today.Year; State.Month = State.Today.Month; State.Notify(); }
     private async Task ChangeTheme(ChangeEventArgs args) => await Preferences.SetThemeAsync(args.Value?.ToString() ?? "auto");
     private void Shift(int step)
@@ -99,5 +135,12 @@
         State.Year = date.Year; State.Month = date.Month; State.Notify();
     }
     private void YearChanged(ChangeEventArgs args) { if (int.TryParse(args.Value?.ToString(), out var year) && year is >= 1900 and <= 2200) State.Year = year; State.Notify(); }
-    public void Dispose() { State.Changed -= Changed; Preferences.Changed -= Changed; NavigationManager.LocationChanged -= LocationChanged; }
+    public void Dispose()
+    {
+        State.Changed -= RecordsChanged;
+        Preferences.Changed -= Changed;
+        NavigationManager.LocationChanged -= LocationChanged;
+        invoiceMenuLifetime.Cancel();
+        invoiceMenuLifetime.Dispose();
+    }
 }

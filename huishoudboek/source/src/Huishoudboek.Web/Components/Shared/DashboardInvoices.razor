@@ -9,7 +9,7 @@
     if (due.Length > 0 || forReview > 0)
     {
         <section class="card">
-            <h2><a href="facturen">Te betalen facturen</a></h2>
+            <h2><a href="facturen">@L["PayableInvoicesTitle"]</a></h2>
             <ul>@foreach (var bill in due)
                 { <li><a href="facturen/@bill.Id">@bill.Name</a> · @Money(bill.Amount) · <span class="@(bill.DueDate < today ? "negative" : "")">@(bill.DueDate < today ? "Vervallen" : "Vervalt") @bill.DueDate?.ToString("dd-MM-yyyy")</span></li> }
             </ul>

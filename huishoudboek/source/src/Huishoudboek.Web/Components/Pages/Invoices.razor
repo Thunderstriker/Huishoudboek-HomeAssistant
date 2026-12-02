@@ -5,8 +5,8 @@
 @inject IInvoiceAdministration Administration
 @inject IJSRuntime JS
 
-<PageTitle>Te betalen facturen · Huishoudboek</PageTitle>
-<h1>Te betalen facturen</h1>
+<PageTitle>@L["PayableInvoicesTitle"] · Huishoudboek</PageTitle>
+<h1>@L["PayableInvoicesTitle"]</h1>
 @if (overview is not { } current)
 {
     <button type="button" @onclick="Reload">Vernieuwen</button>
@@ -174,6 +174,7 @@ else
 @code {
     [Parameter] public Guid? BillId { get; set; }
     private InvoiceOverview? overview;
+    private InvoiceOverview? viewedOverview;
     private string mode = "";
     private InvoiceDraft draft = InvoiceDraft.Empty();
     private InvoiceDraft? edit;
@@ -193,6 +194,19 @@ else
         try { await Load(); }
         catch (Exception) { overview = null; }
     }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (BillId != null || overview is not { } shown || ReferenceEquals(shown, viewedOverview)) return;
+        viewedOverview = shown;
+        // Acknowledge only what the interactive overview displayed, even if a scan imports more meanwhile.
+        try
+        {
+            if (await Administration.MarkViewedAsync(shown) && !lifetime.IsCancellationRequested) State.Notify();
+        }
+        catch (Exception) { /* Viewing invoices remains possible if the acknowledgement cannot be saved. */ }
+    }
+
     private async Task Load() => overview = await Administration.ReadAsync();
     private Task Reload() => State.RunAsync(Load);
 

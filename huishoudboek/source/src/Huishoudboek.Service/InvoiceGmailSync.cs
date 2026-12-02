@@ -264,6 +264,7 @@ internal sealed class InvoiceGmailSync(AdministrationCoordinator coordinator, Re
             var ids = item.Proposals.Select(p => InvoiceAdministration.Register(data, p.Invoice)).Distinct().ToList();
             item = item with { Registered = true, Proposals = [], InvoiceIds = ids };
         }
+        else item = item with { IsNew = true };
         data.Messages.Add(item);
         return true;
     }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1.1
+
+- Te betalen facturen staat in het hoofdmenu: vet bij nieuwe facturen totdat je het
+  overzicht opent, geel binnen de ingestelde herinneringstermijn en rood als een
+  open factuur vandaag vervalt of al vervallen is.
+
 ## 0.5.1
 
 - Te betalen facturen op het dashboard: scan foto’s of meerbladige PDF’s lokaal,

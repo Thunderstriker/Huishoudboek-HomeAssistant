@@ -8,7 +8,10 @@
             <li @key="section.Id" class="nav-section">
                 @if (section.Path is { } path)
                 {
-                    <NavLink class="@(section.Related.Any(IsCurrent) ? "nav-item section-current" : "nav-item")" href="@path.TrimStart('/')" Match="NavLinkMatch.All" aria-current="@(IsCurrent(path) ? "page" : null)">
+                    var isInvoices = section.Id == "invoices";
+                    var statusLabel = isInvoices ? InvoiceStatusLabel : null;
+                    <NavLink class="@LinkClass(section, isInvoices)" href="@path.TrimStart('/')" Match="@(isInvoices ? NavLinkMatch.Prefix : NavLinkMatch.All)"
+                             aria-current="@(IsCurrent(path) ? "page" : null)" aria-label="@statusLabel" title="@statusLabel">
                         <DashboardIcon Name="@section.Icon" /><span class="nav-label">@L[section.Label]</span>
                     </NavLink>
                 }
@@ -36,6 +39,7 @@
 
 @code {
     [Parameter] public string IdPrefix { get; set; } = "";
+    [Parameter] public InvoiceMenuStatus InvoiceStatus { get; set; }
     private string Target(string section) => (IdPrefix.Length > 0 ? IdPrefix + "-" : "") + "nav-" + section;
     private sealed record NavigationEntry(string Path, string Label);
     private sealed record NavigationSection(string Id, string Icon, string Label, string? Path, NavigationEntry[] Entries, params string[] Related);
@@ -45,6 +49,7 @@
         new("transactions", "wallet", "Transactions", "/transacties", [], "/categoriseren", "/herkenning", "/importeren", "/overboekingen"),
         new("outlook", "calendar", "NavigationOutlook", "/vooruitblik", []),
         new("recurring", "list", "RecurringPayments", "/vaste-posten", []),
+        new("invoices", "invoice", "PayableInvoicesTitle", "/facturen", []),
         new("overviews", "budget", "NavigationOverviews", null, [
             new("/kalender", "CalendarTitle"), new("/maand", "MonthlyOverview"), new("/jaar", "AnnualOverview"), new("/budgetten", "Budgets"),
             new("/categorietrends", "CategoryTrends"), new("/inzichten", "FinancialInsights")]),
@@ -53,6 +58,34 @@
 
     private string currentPath = "";
     private string? expandedSection;
+
+    private string LinkClass(NavigationSection section, bool isInvoices)
+    {
+        if (!isInvoices) return section.Related.Any(IsCurrent) ? "nav-item section-current" : "nav-item";
+        var deadline = InvoiceStatus.Deadline switch
+        {
+            InvoiceMenuDeadline.Soon => " invoice-menu-due-soon",
+            InvoiceMenuDeadline.Due => " invoice-menu-due",
+            _ => ""
+        };
+        return "nav-item" + deadline + (InvoiceStatus.HasNew ? " invoice-menu-new" : "");
+    }
+
+    private string? InvoiceStatusLabel
+    {
+        get
+        {
+            var deadline = InvoiceStatus.Deadline switch
+            {
+                InvoiceMenuDeadline.Soon => L["InvoiceMenuDueSoon"].Value,
+                InvoiceMenuDeadline.Due => L["InvoiceMenuDue"].Value,
+                _ => null
+            };
+            if (!InvoiceStatus.HasNew && deadline == null) return null;
+            var newInvoices = InvoiceStatus.HasNew ? L["InvoiceMenuNew"].Value : null;
+            return string.Join(" · ", new[] { L["PayableInvoicesTitle"].Value, newInvoices, deadline }.OfType<string>());
+        }
+    }
 
     protected override void OnInitialized()
     {

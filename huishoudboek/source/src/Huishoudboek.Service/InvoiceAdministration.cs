@@ -21,6 +21,41 @@ internal sealed class InvoiceAdministration(AdministrationCoordinator coordinato
         return new(generation, data, coordinator.InvoiceBankMatches(data.Invoices));
     }
 
+    public async Task<InvoiceMenuStatus> ReadMenuAsync()
+    {
+        await AuthorizeAsync();
+        return InvoiceMenuStatus.From(coordinator.ReadInvoices().Data, DateOnly.FromDateTime(DateTime.Today));
+    }
+
+    public async Task<bool> MarkViewedAsync(InvoiceOverview overview)
+    {
+        var invoiceIds = overview.Data.Invoices.Where(i => i.IsNew).Select(i => i.Id).ToHashSet();
+        var messageIds = overview.Data.Messages.Where(m => m.IsNew).Select(m => (m.Mailbox, m.MessageId)).ToHashSet();
+        if (invoiceIds.Count == 0 && messageIds.Count == 0) return false;
+
+        await AuthorizeAsync();
+        var changed = false;
+        coordinator.UpdateInvoices(overview.Generation, data =>
+        {
+            for (var index = 0; index < data.Invoices.Count; index++)
+            {
+                var invoice = data.Invoices[index];
+                if (!invoice.IsNew || !invoiceIds.Contains(invoice.Id)) continue;
+                data.Invoices[index] = invoice with { IsNew = false };
+                changed = true;
+            }
+            for (var index = 0; index < data.Messages.Count; index++)
+            {
+                var message = data.Messages[index];
+                if (!message.IsNew || !messageIds.Contains((message.Mailbox, message.MessageId))) continue;
+                data.Messages[index] = message with { IsNew = false };
+                changed = true;
+            }
+            return changed;
+        });
+        return changed;
+    }
+
     public async Task<InvoiceScan> ScanAsync(Stream source, string name, CancellationToken token)
     {
         await AuthorizeAsync();
@@ -57,7 +92,7 @@ internal sealed class InvoiceAdministration(AdministrationCoordinator coordinato
         {
             var index = messageId == null ? -1 : PendingMessage(data, mailbox!, messageId);
             var ids = invoices.Select(i => Register(data, i, keepSeparate)).Distinct().ToList();
-            if (index >= 0) data.Messages[index] = data.Messages[index] with { Registered = true, Proposals = [], InvoiceIds = ids, ReviewReason = "" };
+            if (index >= 0) data.Messages[index] = data.Messages[index] with { Registered = true, Proposals = [], InvoiceIds = ids, ReviewReason = "", IsNew = false };
         });
     }
 
@@ -72,7 +107,7 @@ internal sealed class InvoiceAdministration(AdministrationCoordinator coordinato
             if (matches.Length == 1 && PayableInvoices.SamePayment(matches[0], invoice)) return matches[0].Id;
             throw new InvalidOperationException("Er bestaat al een factuur met dit kenmerk maar andere betaalgegevens. Controleer de bestaande factuur of bevestig dat dit een aparte factuur is.");
         }
-        data.Invoices.Add(invoice);
+        data.Invoices.Add(invoice with { IsNew = true });
         return invoice.Id;
     }
 
@@ -82,7 +117,7 @@ internal sealed class InvoiceAdministration(AdministrationCoordinator coordinato
         Change(generation, data =>
         {
             var index = PendingMessage(data, mailbox, messageId);
-            data.Messages[index] = data.Messages[index] with { Ignored = true, Proposals = [], ReviewReason = "" };
+            data.Messages[index] = data.Messages[index] with { Ignored = true, Proposals = [], ReviewReason = "", IsNew = false };
         });
     }
 

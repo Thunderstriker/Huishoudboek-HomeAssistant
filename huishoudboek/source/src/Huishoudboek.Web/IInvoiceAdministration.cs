@@ -6,9 +6,26 @@ public sealed record InvoiceOverview(Guid Generation, InvoiceData Data, InvoiceB
 public sealed record InvoiceScan(IReadOnlyList<InvoicePage> Pages, string DocumentHash, string Warning);
 public sealed record InvoiceSyncStatus(bool CredentialsPresent, DateTimeOffset? LastScan, string MailError, string ReminderError);
 
+public enum InvoiceMenuDeadline { None, Soon, Due }
+
+public readonly record struct InvoiceMenuStatus(bool HasNew, InvoiceMenuDeadline Deadline)
+{
+    public static InvoiceMenuStatus From(InvoiceData data, DateOnly today)
+    {
+        var unpaid = data.Invoices.Where(i => i.PaidOn == null);
+        var hasNew = unpaid.Any(i => i.IsNew) || data.Messages.Any(m => m.IsNew && !m.Registered && !m.Ignored);
+        var days = unpaid.Min(i => i.DueDate?.DayNumber) - today.DayNumber;
+        var deadline = days <= 0 ? InvoiceMenuDeadline.Due :
+            days <= data.Reminders.DaysBefore ? InvoiceMenuDeadline.Soon : InvoiceMenuDeadline.None;
+        return new(hasNew, deadline);
+    }
+}
+
 public interface IInvoiceAdministration
 {
     Task<InvoiceOverview> ReadAsync();
+    Task<InvoiceMenuStatus> ReadMenuAsync();
+    Task<bool> MarkViewedAsync(InvoiceOverview overview);
     Task<InvoiceScan> ScanAsync(Stream source, string name, CancellationToken token);
     Task SaveAsync(Guid generation, IReadOnlyList<PayableInvoice> invoices, string? mailbox = null, string? messageId = null, bool keepSeparate = false);
     Task IgnoreAsync(Guid generation, string mailbox, string messageId);

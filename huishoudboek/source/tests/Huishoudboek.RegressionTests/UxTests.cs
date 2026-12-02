@@ -165,13 +165,26 @@ internal static class UxTests
         {
             var state = Fixture();
             var nav = WebUtility.HtmlDecode(Render<MainNavigation>(state));
-            Equal(6, Regex.Matches(nav, "<li class=\"nav-section\">").Count);
-            foreach (var target in new[] { "transacties", "vooruitblik", "vaste-posten", "meer", "budgetten" }) True(nav.Contains($"href=\"{target}\""));
+            Equal(7, Regex.Matches(nav, "<li class=\"nav-section\">").Count);
+            foreach (var target in new[] { "transacties", "vooruitblik", "vaste-posten", "facturen", "meer", "budgetten" }) True(nav.Contains($"href=\"{target}\""));
             var weekly = WebUtility.HtmlDecode(Render<WeeklyReview>(state));
             var account = state.Data.Accounts[0].Id;
             True(weekly.Contains($"href=\"importeren?account={account:D}\""));
             True(weekly.Contains($"href=\"rekeningen#balance-checks-{account:D}\""));
             True(weekly.Contains("href=\"categoriseren?inbox=true\""));
+        }));
+        yield return ("Invoice menu shows independent new and deadline statuses, including on an invoice detail route", () => WithCultures(() =>
+        {
+            var path = "facturen/" + Guid.NewGuid();
+            var nav = WebUtility.HtmlDecode(Render<MainNavigation>(Fixture(), new Dictionary<string, object?>
+            {
+                [nameof(MainNavigation.IdPrefix)] = "mobile",
+                [nameof(MainNavigation.InvoiceStatus)] = new InvoiceMenuStatus(true, InvoiceMenuDeadline.Due)
+            }, path: path));
+            var link = Regex.Match(nav, "<a [^>]*href=\"facturen\"[^>]*>.*?</a>", RegexOptions.Singleline).Value;
+            True(link.Contains("invoice-menu-due invoice-menu-new active"));
+            True(link.Contains("aria-current=\"page\""));
+            True(link.Contains($"aria-label=\"{UiCulture.Text("PayableInvoicesTitle")} · {UiCulture.Text("InvoiceMenuNew")} · {UiCulture.Text("InvoiceMenuDue")}\""));
         }));
         yield return ("More links directly to every available app page exactly once in both languages", () => WithCultures(() =>
         {
@@ -301,6 +314,8 @@ internal static class UxTests
     }
     private sealed class NoInvoices : IInvoiceAdministration
     {
+        public Task<InvoiceMenuStatus> ReadMenuAsync() => Task.FromResult(default(InvoiceMenuStatus));
+        public Task<bool> MarkViewedAsync(InvoiceOverview overview) => Task.FromResult(false);
         public Task<InvoiceOverview> ReadAsync() => Task.FromResult(new InvoiceOverview(Guid.Empty, new(), new(new Dictionary<Guid, Guid>(), new HashSet<Guid>())));
         public Task<InvoiceScan> ScanAsync(Stream source, string name, CancellationToken token) => throw new NotSupportedException();
         public Task SaveAsync(Guid generation, IReadOnlyList<PayableInvoice> invoices, string? mailbox, string? messageId, bool keepSeparate) => throw new NotSupportedException();

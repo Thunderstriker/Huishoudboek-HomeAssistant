@@ -53,9 +53,10 @@ internal sealed class InvoiceReminders(AdministrationCoordinator coordinator, Ho
             {
                 var index = data.Invoices.FindIndex(i => i.Id == invoice.Id && i.PaidOn == null);
                 if (index < 0) throw new InvalidOperationException("Alleen een open factuur kan worden gewijzigd.");
-                if (previous != data.Invoices[index]) throw new AdministrationConflictException();
+                var current = data.Invoices[index];
+                if (previous with { IsNew = current.IsNew } != current) throw new AdministrationConflictException();
                 data.Invoices[index] = PayableInvoices.Confirm(data, invoice with { PaidOn = null, DocumentHash = previous.DocumentHash }) with
-                { RegisteredOn = previous.RegisteredOn };
+                { RegisteredOn = previous.RegisteredOn, IsNew = current.IsNew };
                 return true;
             });
         }
