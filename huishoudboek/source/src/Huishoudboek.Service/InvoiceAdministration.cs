@@ -63,12 +63,14 @@ internal sealed class InvoiceAdministration(AdministrationCoordinator coordinato
             await ReadLimitedAsync(source, PurchaseReceipts.MaximumDocumentBytes, token)), token);
     }
 
-    internal static async Task<InvoiceScan> ReadDocumentAsync(ReceiptRecognition recognition, ReceiptDocument document, CancellationToken token)
+    internal static string DocumentHash(ReceiptDocument document) => Convert.ToHexString(SHA256.HashData(document.Content));
+
+    internal static async Task<InvoiceScan> ReadDocumentAsync(ReceiptRecognition recognition, ReceiptDocument document, CancellationToken token, string? hash = null)
     {
         var (pages, state) = await recognition.ReadInvoicePagesAsync(document, token);
         var warning = state == ReceiptRecognitionState.Recognized ? "" : "Het document is niet volledig leesbaar. Controleer het origineel of vul de gegevens zelf in.";
         return new(pages.Select((text, index) => new InvoicePage($"{document.Name} · pagina {index + 1}", text)).ToArray(),
-            Convert.ToHexString(SHA256.HashData(document.Content)), warning);
+            hash ?? DocumentHash(document), warning);
     }
 
     internal static async Task<byte[]> ReadLimitedAsync(Stream source, long limit, CancellationToken token)

@@ -23,6 +23,20 @@
                 </label>
             </div>
 
+            <label><input type="checkbox" @bind="editor.DownloadLinkedPdfs" /> PDF-facturen via e-maillinks ophalen</label>
+            @if (editor.DownloadLinkedPdfs)
+            {
+                <div class="form-grid">
+                    <label>Toegestane downloadhosts (één per regel)
+                        <textarea @bind="editor.DownloadHosts" maxlength="@InvoiceLinkPolicy.MaximumHostListLength" rows="3"></textarea>
+                    </label>
+                    <label>Exact factuurpad (optioneel)
+                        <input @bind="editor.DownloadPath" maxlength="@InvoiceLinkPolicy.MaximumPathLength" placeholder="/pad/naar/factuur" />
+                    </label>
+                </div>
+                <p class="muted">Vul alleen hostnamen en eventueel een pad in, zonder queryparameters. Alleen vertrouwde doorgestuurde berichten kunnen downloads starten.</p>
+            }
+
             @if (portalDraft is { } portal)
             {
                 <fieldset class="invoice-directory-editor">
@@ -70,6 +84,10 @@
                         <strong>@(sender.Issuer.Length == 0 ? sender.Address : sender.Issuer)</strong>
                         @if (sender.Issuer.Length > 0) { <span>@sender.Address</span> }
                         <small>@(provider == null ? "Geen portaal" : $"Betaalportaal: {provider.Name}")</small>
+                        @if (sender.DownloadLinkedPdfs)
+                        {
+                            <small>PDF-downloads: @sender.DownloadHosts.Replace("\n", ", ")</small>
+                        }
                     </div>
                     <div class="actions">
                         <button type="button" disabled="@SenderActionsDisabled" aria-label="@($"Bewerk afzender {sender.Address}")" @onclick="() => Edit(sender)">Bewerken</button>
@@ -101,6 +119,9 @@
         public string Address { get; set; } = previous?.Address ?? "";
         public string Issuer { get; set; } = previous?.Issuer ?? "";
         public Guid? ProviderId { get; set; } = previous?.ProviderId;
+        public bool DownloadLinkedPdfs { get; set; } = previous?.DownloadLinkedPdfs ?? false;
+        public string DownloadHosts { get; set; } = previous?.DownloadHosts ?? "";
+        public string DownloadPath { get; set; } = previous?.DownloadPath ?? "";
     }
 
     private sealed class PortalDraft(string name)
@@ -144,7 +165,12 @@
 
     private Task SaveSender(SenderDraft editor) => State.RunAsync(async () =>
     {
-        await Administration.SaveSenderAsync(editGeneration, editor.Previous, new(editor.Address, editor.Issuer, editor.ProviderId));
+        await Administration.SaveSenderAsync(editGeneration, editor.Previous, new(editor.Address, editor.Issuer, editor.ProviderId)
+        {
+            DownloadLinkedPdfs = editor.DownloadLinkedPdfs,
+            DownloadHosts = editor.DownloadHosts,
+            DownloadPath = editor.DownloadPath
+        });
         CloseEditor();
         await OnChanged.InvokeAsync();
     }, "Factuurafzender opgeslagen.");

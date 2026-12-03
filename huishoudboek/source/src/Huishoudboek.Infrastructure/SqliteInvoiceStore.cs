@@ -31,6 +31,7 @@ public sealed partial class SqliteHouseholdStore
                 data.Reminders.DaysBefore is < 1 or > 30 || data.Mail.Senders?.Any(s => s.ProviderId is { } id && !providerIds.Contains(id)) == true)
                 throw new InvalidDataException("De factuurgegevens bevatten ongeldige koppelingen of instellingen.");
             foreach (var invoice in data.Invoices) PayableInvoices.Confirm(data, invoice);
+            if (data.Mail.Senders is { } senders) data.Mail = data.Mail with { Senders = senders.Select(InvoiceLinkPolicy.Normalize).ToArray() };
             return data;
         }
         catch (Exception ex) when (ex is JsonException or NullReferenceException or InvalidOperationException or ArgumentException)

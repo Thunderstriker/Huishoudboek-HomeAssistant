@@ -12,7 +12,7 @@ using Microsoft.Data.Sqlite;
 using MimeKit;
 using MimeKit.Cryptography;
 
-internal static class InvoiceTests
+internal static partial class InvoiceTests
 {
     private const string Iban = "BE68539007547034";
     private const string Reference = "+++123/4567/89002+++";
@@ -198,6 +198,7 @@ internal static class InvoiceTests
             InDirectory(directory => GmailScenario(directory).GetAwaiter().GetResult()));
         yield return ("Rechecking Gmail uses saved senders and removing a portal preserves invoices, senders and review items", () =>
             InDirectory(directory => GmailRecheckScenario(directory).GetAwaiter().GetResult()));
+        foreach (var test in LinkedPdfTests()) yield return test;
         yield return ("Home Assistant receives generic linked reminders once across restart and skips paid invoices", () =>
             InDirectory(directory => ReminderScenario(directory).GetAwaiter().GetResult()));
     }
@@ -228,9 +229,10 @@ internal static class InvoiceTests
         var home = new HomeAssistantOptions { Enabled = true };
         var client = new InvoiceGmailClient(http);
         var forwarding = new InvoiceForwarding(http);
+        using var downloader = new InvoiceLinkDownloader(InvoiceLinkDownloader.CreateHandler());
         using (var writer = new AdministrationCoordinator(directory, initialize: true))
         {
-            var gmail = new InvoiceGmailSync(writer, recognition, client, forwarding, home);
+            var gmail = new InvoiceGmailSync(writer, recognition, client, forwarding, home, downloader);
             var reminders = new InvoiceReminders(writer, home, http);
             var sessions = new WebsiteSessions(new() { Enabled = true }, new() { DataDirectory = directory, EditorToken = "test-editor", ReaderToken = "test-reader" });
             var administration = new InvoiceAdministration(writer, recognition, gmail, reminders, new TestAuth(sessions.Create(false)), sessions);
@@ -292,7 +294,7 @@ internal static class InvoiceTests
         fixture.FailPaid = false;
         using (var writer = new AdministrationCoordinator(directory))
         {
-            var gmail = new InvoiceGmailSync(writer, recognition, client, forwarding, home);
+            var gmail = new InvoiceGmailSync(writer, recognition, client, forwarding, home, downloader);
             await gmail.RunAsync(true, CancellationToken.None);
             Equal(3, writer.ReadInvoices().Data.Messages.Count(m => m.PaidLabelApplied == "Paid"));
             Equal(0, writer.Read().Data.Transactions.Count);
@@ -366,7 +368,8 @@ internal static class InvoiceTests
         using var recognition = new ReceiptRecognition();
         using var writer = new AdministrationCoordinator(directory, initialize: true);
         var home = new HomeAssistantOptions { Enabled = true };
-        var gmail = new InvoiceGmailSync(writer, recognition, new(http), new(http), home);
+        using var downloader = new InvoiceLinkDownloader(InvoiceLinkDownloader.CreateHandler());
+        var gmail = new InvoiceGmailSync(writer, recognition, new(http), new(http), home, downloader);
         var reminders = new InvoiceReminders(writer, home, http);
         var sessions = new WebsiteSessions(new() { Enabled = true }, new() { DataDirectory = directory, EditorToken = "test-editor", ReaderToken = "test-reader" });
         var administration = new InvoiceAdministration(writer, recognition, gmail, reminders, new TestAuth(sessions.Create(false)), sessions);
@@ -463,7 +466,8 @@ internal static class InvoiceTests
         finally { Environment.SetEnvironmentVariable("SUPERVISOR_TOKEN", oldToken); }
     }
 
-    private static string CreateMail(DkimSigner? signer, string number, string sender, string original = Original, string? content = null, bool forwarded = true)
+    private static string CreateMail(DkimSigner? signer, string number, string sender, string original = Original, string? content = null,
+        bool forwarded = true, string? html = null, byte[][]? attachments = null, bool htmlOnly = false)
     {
         var statement = content ?? $"Afschrift nummer: {number}\nOpenstaand saldo: EUR 13,40\nBetaal vóór 20/12/2026";
         var body = forwarded ? $"""
@@ -474,7 +478,9 @@ internal static class InvoiceTests
 
             {statement}
             """ : statement;
-        var message = new MimeMessage { Subject = forwarded ? "Fwd: afschrift" : "Afschrift", Body = new TextPart("plain") { Text = body } };
+        var builder = new BodyBuilder { TextBody = htmlOnly ? null : body, HtmlBody = html };
+        foreach (var pdf in attachments ?? []) builder.Attachments.Add("factuur.pdf", pdf, new ContentType("application", "pdf"));
+        var message = new MimeMessage { Subject = forwarded ? "Fwd: afschrift" : "Afschrift", Body = builder.ToMessageBody() };
         message.From.Add(MailboxAddress.Parse(sender)); message.To.Add(MailboxAddress.Parse(GmailAddress));
         if (signer != null) signer.Sign(message, [HeaderId.From, HeaderId.To, HeaderId.Subject]);
         else message.Headers.Add("Authentication-Results", "mx.google.com; dkim=pass header.d=example.test");

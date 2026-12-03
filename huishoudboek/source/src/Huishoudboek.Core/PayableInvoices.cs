@@ -5,7 +5,12 @@ using System.Text.RegularExpressions;
 namespace Huishoudboek.Core;
 
 public sealed record InvoiceProvider(Guid Id, string Name, string Portal);
-public sealed record InvoiceSender(string Address, string Issuer, Guid? ProviderId);
+public sealed record InvoiceSender(string Address, string Issuer, Guid? ProviderId)
+{
+    public bool DownloadLinkedPdfs { get; init; }
+    public string DownloadHosts { get; init; } = "";
+    public string DownloadPath { get; init; } = "";
+}
 public sealed record InvoiceMailSettings(string Mailbox = "", bool Enabled = false, int IntervalMinutes = 15, string PaidLabel = "Betaald",
     string[]? Forwarders = null, InvoiceSender[]? Senders = null);
 public sealed record InvoiceReminderSettings(bool Enabled = false, int DaysBefore = 3, bool OnDueDate = false, string PanelPath = "");

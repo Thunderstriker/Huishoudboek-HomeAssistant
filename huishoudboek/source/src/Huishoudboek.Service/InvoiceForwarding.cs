@@ -36,12 +36,14 @@ internal sealed class InvoiceForwarding(HttpClient http)
         return false;
     }
 
-    public static (string Sender, string InvoiceText) ForwardedBody(string body)
+    public static (string Sender, string InvoiceText, int InvoiceTextStart) ForwardedBody(string body)
     {
         var marker = Regex.Match(body, @"(?im)^\s*(?:[-]+\s*)?(?:forwarded message|doorgestuurd bericht|message transféré|begin forwarded message)\b[^\r\n]*",
             RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(150));
-        if (!marker.Success) return ("", body);
-        var lines = body[(marker.Index + marker.Length)..].TrimStart().Split('\n');
+        if (!marker.Success) return ("", body, 0);
+        var forwarded = body.AsSpan(marker.Index + marker.Length).TrimStart();
+        var start = body.Length - forwarded.Length;
+        var lines = forwarded.ToString().Split('\n');
         var sender = "";
         var index = 0;
         for (; index < Math.Min(lines.Length, 12); index++)
@@ -55,7 +57,8 @@ internal sealed class InvoiceForwarding(HttpClient http)
             }
             if (match.Groups[1].Value.ToLowerInvariant() is "from" or "van" or "de") sender = PayableInvoices.Address(match.Groups[2].Value);
         }
-        return (sender, string.Join('\n', lines.Skip(index)));
+        start = Math.Min(body.Length, start + lines.Take(index).Sum(line => line.Length + 1));
+        return (sender, body[start..], start);
     }
 
     private sealed class PublicKeyLocator(HttpClient http) : DkimPublicKeyLocatorBase

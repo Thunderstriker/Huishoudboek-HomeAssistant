@@ -11,8 +11,11 @@ using MimeKit.Text;
 namespace Huishoudboek.Service;
 
 internal sealed class InvoiceGmailSync(AdministrationCoordinator coordinator, ReceiptRecognition recognition, InvoiceGmailClient client,
-    InvoiceForwarding forwarding, HomeAssistantOptions host)
+    InvoiceForwarding forwarding, HomeAssistantOptions host, InvoiceLinkDownloader downloader)
 {
+    private const int MaximumDocuments = 8;
+    private const int MaximumHtmlLength = 512 * 1024;
+    private const int MaximumAnchors = 256;
     private sealed record Connection(string Mailbox, InvoiceGmailCredentials Credentials);
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private readonly SemaphoreSlim _gate = new(1, 1);
@@ -97,7 +100,7 @@ internal sealed class InvoiceGmailSync(AdministrationCoordinator coordinator, Re
         sender = sender with { Address = PayableInvoices.Address(sender.Address), Issuer = sender.Issuer.Trim() };
         if (sender.Address.Length is 0 or > 254) throw new InvalidOperationException("Vul een geldig e-mailadres in.");
         if (sender.Issuer.Length > 200 || sender.Issuer.Any(char.IsControl)) throw new InvalidOperationException("Controleer de naam van de factuurafzender.");
-        return ChangeSenderAsync(generation, previous, sender);
+        return ChangeSenderAsync(generation, previous, InvoiceLinkPolicy.Normalize(sender));
     }
 
     public Task DeleteSenderAsync(Guid generation, InvoiceSender sender) => ChangeSenderAsync(generation, sender, null);
@@ -280,53 +283,134 @@ internal sealed class InvoiceGmailSync(AdministrationCoordinator coordinator, Re
         var outer = InvoiceForwarding.OuterSender(message);
         var alreadyRead = result.LabelIds is { } labels && !labels.Contains("UNREAD");
         var plain = message.TextBody;
-        var body = plain ?? (message.HtmlBody is { } html ? TextFromHtml(html) : "");
-        var (original, text) = InvoiceForwarding.ForwardedBody(body[..Math.Min(body.Length, ReceiptTextParser.MaximumTextLength)]);
+        var html = plain == null ? message.HtmlBody : null;
+        var htmlTruncated = false;
+        var body = plain ?? TextFromHtml(html ?? "", null, out htmlTruncated);
+        var (original, text, _) = InvoiceForwarding.ForwardedBody(body[..Math.Min(body.Length, ReceiptTextParser.MaximumTextLength)]);
         var trusted = await forwarding.TrustedAsync(message, outer, data.Mail, token);
         // A direct or automatically forwarded supplier message can suggest a portal for review.
         var senderAddress = original.Length == 0 && !trusted ? outer : original;
         var sender = data.Mail.Senders?.FirstOrDefault(s => string.Equals(s.Address, senderAddress, StringComparison.OrdinalIgnoreCase));
         var provider = data.Providers.SingleOrDefault(p => p.Id == sender?.ProviderId);
         var pdfs = message.BodyParts.OfType<MimePart>().Where(p => p.ContentType.IsMimeType("application", "pdf") ||
-            p.FileName?.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) == true).Take(9).ToArray();
-        var bodyPage = new InvoicePage("E-mailtekst", text);
-        var proposals = new List<InvoiceProposal>();
-        var incomplete = body.Length > ReceiptTextParser.MaximumTextLength || pdfs.Length > 8 ||
+            p.FileName?.EndsWith(".pdf", StringComparison.OrdinalIgnoreCase) == true).Take(MaximumDocuments + 1).ToArray();
+        var bodyPage = new InvoicePage("E-mailtekst", RedactWebLinks(text));
+        var scans = new List<(InvoiceScan Scan, bool Linked)>();
+        var hashes = new HashSet<string>(StringComparer.Ordinal);
+        var attachmentsMissing = pdfs.Length > MaximumDocuments;
+        var incomplete = htmlTruncated || body.Length > ReceiptTextParser.MaximumTextLength ||
             message.Attachments.Any(a => a is MessagePart || a is MimePart p && !pdfs.Contains(p) &&
                 (p.ContentType.MediaType != "image" || p.ContentDisposition?.IsAttachment == true));
-        foreach (var pdf in pdfs.Take(8))
+        var pdfIndex = 0;
+        foreach (var pdf in pdfs.Take(MaximumDocuments))
         {
-            if (pdf.Content is not { Stream: { } source } content || source.Length > PurchaseReceipts.MaximumDocumentBytes * 2) { incomplete = true; continue; }
-            using var file = new MemoryStream();
-            await content.DecodeToAsync(file, token);
+            pdfIndex++;
+            if (pdf.Content is not { Stream: { } source } content || source.Length > PurchaseReceipts.MaximumDocumentBytes * 2) { attachmentsMissing = true; continue; }
             try
             {
-                var document = ReceiptDocuments.Create(Guid.Empty, "bijlage-" + (proposals.Count + 1) + ".pdf", file.ToArray());
-                var scan = await InvoiceAdministration.ReadDocumentAsync(recognition, document, token);
-                if (scan.Warning.Length > 0) incomplete = true;
-                var pages = pdfs.Length == 1 ? scan.Pages.Append(bodyPage).ToArray() : scan.Pages.ToArray();
-                proposals.Add(Prepare(InvoiceRecognition.Parse(pages, scan.DocumentHash), original, sender, provider, scan.Pages.FirstOrDefault()));
+                using var file = new MemoryStream();
+                await content.DecodeToAsync(file, token);
+                var document = ReceiptDocuments.Create(Guid.Empty, $"bijlage-{pdfIndex}.pdf", file.ToArray());
+                attachmentsMissing |= !await ReadPdfAsync(document, linked: false);
             }
-            catch (InvalidDataException) { incomplete = true; }
+            catch (Exception ex) when (UnreadableMessage(ex)) { attachmentsMissing = true; }
+        }
+
+        var linksIncomplete = false;
+        if (trusted && sender is { DownloadLinkedPdfs: true } && (html ?? message.HtmlBody) is { Length: > 0 } linkHtml)
+        {
+            IReadOnlyList<Uri> links = [];
+            try { links = LinkedPdfs(linkHtml, sender, out linksIncomplete); }
+            catch (Exception ex) when (UnreadableMessage(ex)) { linksIncomplete = true; }
+            var remaining = Math.Max(0, MaximumDocuments - pdfs.Length);
+            linksIncomplete |= links.Count > remaining;
+            var linkIndex = 0;
+            foreach (var link in links.Take(remaining))
+            {
+                var document = await downloader.DownloadAsync(sender, link, $"factuurlink-{++linkIndex}.pdf", token);
+                linksIncomplete |= document == null || !await ReadPdfAsync(document, linked: true);
+            }
+        }
+
+        var proposals = new List<InvoiceProposal>();
+        var useBodyWithDocument = scans.Count == 1 && !attachmentsMissing && !linksIncomplete;
+        foreach (var (scan, linked) in scans)
+        {
+            try
+            {
+                var pages = scan.Pages.Select(page => page with { Text = RedactWebLinks(page.Text) }).ToArray();
+                proposals.Add(Prepare(InvoiceRecognition.Parse(useBodyWithDocument ? pages.Append(bodyPage) : pages, scan.DocumentHash),
+                    original, sender, provider, pages.FirstOrDefault()));
+            }
+            catch (Exception ex) when (UnreadableMessage(ex))
+            {
+                if (linked) linksIncomplete = true;
+                else incomplete = true;
+            }
         }
         var bodyProposal = Prepare(InvoiceRecognition.Parse([bodyPage]), original, sender, provider, null);
+        var bodyHasDetails = bodyProposal.Invoice.Amount > 0 || linksIncomplete && bodyProposal.Candidates.Any(c => c.Field != InvoiceField.Issuer);
         if (proposals.Count == 0) proposals.Add(bodyProposal);
-        else if (pdfs.Length > 1 && bodyProposal.Invoice.Amount > 0 && !proposals.Any(p => PayableInvoices.SameIdentity(p.Invoice, bodyProposal.Invoice) &&
-            PayableInvoices.SamePayment(p.Invoice, bodyProposal.Invoice))) incomplete = true;
+        else if (!useBodyWithDocument && bodyHasDetails && !proposals.Any(p => PayableInvoices.SameIdentity(p.Invoice, bodyProposal.Invoice) &&
+            PayableInvoices.SamePayment(p.Invoice, bodyProposal.Invoice)))
+        {
+            incomplete = true;
+            if (linksIncomplete) proposals.Add(bodyProposal);
+        }
+        token.ThrowIfCancellationRequested();
         var reason = !trusted ? "Het doorstuuraccount kon niet als vertrouwd worden vastgesteld. Controleer afzender en betaalgegevens." :
-            incomplete ? "Een deel van de e-mail of bijlagen kon niet worden verwerkt. Controleer het origineel in Gmail." :
-            plain == null && pdfs.Length == 0 && provider == null ? "Deze e-mail bevat alleen HTML en heeft geen herkend betaalportaal. Controleer de betaalgegevens." :
+            linksIncomplete ? "Een PDF-factuur via een e-maillink kon niet veilig of volledig worden verwerkt. Controleer het origineel in Gmail." :
+            incomplete || attachmentsMissing ? "Een deel van de e-mail of bijlagen kon niet worden verwerkt. Controleer het origineel in Gmail." :
+            plain == null && scans.Count == 0 && provider == null ? "Deze e-mail bevat alleen HTML en heeft geen herkend betaalportaal. Controleer de betaalgegevens." :
             proposals.Select(PaymentReviewReason).FirstOrDefault(r => r.Length > 0) ?? "";
-        var subject = new string((message.Subject ?? "Gmail-bericht").Where(c => !char.IsControl(c)).Take(180).ToArray());
+        var subject = message.Subject ?? "Gmail-bericht";
+        subject = new string(RedactWebLinks(subject[..Math.Min(subject.Length, 512)]).Where(c => !char.IsControl(c)).Take(180).ToArray());
         return new(data.Mail.Mailbox, result.Id, subject, outer, original, reason, proposals, []) { ReadApplied = alreadyRead };
+
+        async Task<bool> ReadPdfAsync(ReceiptDocument document, bool linked)
+        {
+            try
+            {
+                var hash = InvoiceAdministration.DocumentHash(document);
+                if (!hashes.Add(hash)) return true;
+                var scan = await InvoiceAdministration.ReadDocumentAsync(recognition, document, token, hash);
+                if (scan.Pages.Count > 0) scans.Add((scan, linked));
+                return scan.Warning.Length == 0;
+            }
+            catch (Exception ex) when (UnreadableMessage(ex)) { return false; }
+        }
     }
 
-    private static string TextFromHtml(string html)
+    private static IReadOnlyList<Uri> LinkedPdfs(string html, InvoiceSender sender, out bool incomplete)
+    {
+        var anchors = new List<(int Position, string Href)>();
+        var text = TextFromHtml(html, anchors, out incomplete);
+        var (htmlSender, _, start) = InvoiceForwarding.ForwardedBody(text[..Math.Min(text.Length, ReceiptTextParser.MaximumTextLength)]);
+        var links = new List<Uri>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var (position, href) in anchors)
+        {
+            if (!InvoiceLinkPolicy.TryAllowedUrl(sender, href, out var url)) continue;
+            // The plain text still establishes the sender. The HTML version must identify the same forwarded section.
+            if (!string.Equals(htmlSender, sender.Address, StringComparison.OrdinalIgnoreCase)) { incomplete = true; continue; }
+            if (position >= start && seen.Add(InvoiceLinkDownloader.RequestUrl(url))) links.Add(url);
+        }
+        return links;
+    }
+
+    // Recognition stores candidate excerpts; a URL can carry a token in either its query or its path.
+    private static string RedactWebLinks(string text) => Regex.Replace(text, """https?://[^\s<>"]+""", " ",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking, TimeSpan.FromMilliseconds(150));
+
+    private static string TextFromHtml(string html, List<(int Position, string Href)>? anchors, out bool incomplete)
     {
         var text = new StringBuilder();
-        using var reader = new StringReader(html);
-        var tokenizer = new HtmlTokenizer(reader);
+        incomplete = html.Length > MaximumHtmlLength;
+        using var reader = new StringReader(incomplete ? html[..MaximumHtmlLength] : html);
+        var tokenizer = new HtmlTokenizer(reader) { DecodeCharacterReferences = true };
+        var anchorCount = 0;
         string? skip = null;
+        var skipDepth = 0;
         while (text.Length <= ReceiptTextParser.MaximumTextLength && tokenizer.ReadNextToken(out var token))
         {
             if (token is HtmlTagToken tag)
@@ -334,14 +418,26 @@ internal sealed class InvoiceGmailSync(AdministrationCoordinator coordinator, Re
                 var name = tag.Name.ToLowerInvariant();
                 if (skip != null)
                 {
-                    if (tag.IsEndTag && name == skip) skip = null;
+                    if (name == skip)
+                    {
+                        if (!tag.IsEndTag) skipDepth++;
+                        else if (--skipDepth == 0) skip = null;
+                    }
                 }
-                else if (!tag.IsEndTag && name is "head" or "script" or "style" or "template") skip = name;
+                else if (!tag.IsEndTag && name is "head" or "script" or "style" or "template") { skip = name; skipDepth = 1; }
                 else if (name is "br" or "div" or "p" or "tr" or "li" or "table" or "blockquote") text.Append('\n');
                 else if (name is "td" or "th") text.Append(' ');
+                else if (anchors != null && !tag.IsEndTag && name == "a")
+                {
+                    if (++anchorCount > MaximumAnchors) { incomplete = true; break; }
+                    var href = tag.Attributes.FirstOrDefault(a => a.Id == HtmlAttributeId.Href)?.Value;
+                    if (href != null) anchors.Add((text.Length, href.Trim()));
+                }
             }
-            else if (skip == null && token is HtmlDataToken { Kind: HtmlTokenKind.Data } data) text.Append(data.Data);
+            else if (skip == null && token is HtmlDataToken { Kind: HtmlTokenKind.Data } data)
+                text.Append(data.Data.AsSpan(0, Math.Min(data.Data.Length, ReceiptTextParser.MaximumTextLength + 1 - text.Length)));
         }
+        incomplete |= text.Length > ReceiptTextParser.MaximumTextLength;
         return text.ToString();
     }
 

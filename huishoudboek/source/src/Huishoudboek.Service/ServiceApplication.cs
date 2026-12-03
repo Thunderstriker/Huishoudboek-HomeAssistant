@@ -53,6 +53,7 @@ public static class ServiceApplication
         builder.Services.AddScoped<IInvoiceAdministration, InvoiceAdministration>();
         builder.Services.AddSingleton(_ => new InvoiceGmailClient(new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false })));
         builder.Services.AddSingleton(_ => new InvoiceForwarding(new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false })));
+        builder.Services.AddSingleton(_ => new InvoiceLinkDownloader(InvoiceLinkDownloader.CreateHandler()));
         builder.Services.AddSingleton<InvoiceGmailSync>();
         builder.Services.AddSingleton(sp => new InvoiceReminders(sp.GetRequiredService<AdministrationCoordinator>(), homeAssistant,
             new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, UseCookies = false, UseProxy = false })));

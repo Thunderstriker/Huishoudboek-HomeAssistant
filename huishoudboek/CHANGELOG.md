@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1.5
+
+- Haal PDF-facturen via e-maillinks op voor ingestelde oorspronkelijke afzenders,
+  met beperkte downloadlocaties en controle van de documenten.
+- Een verwijzing naar de gestructureerde mededeling op de factuur wordt niet als
+  betaalreferentie overgenomen.
+
 ## 0.5.1.4
 
 - Te betalen facturen heeft aparte tabbladen voor open facturen, betaalde facturen

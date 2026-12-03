@@ -18,7 +18,8 @@ public static class InvoiceRecognition
     private const string Payer = @"(?:opdrachtgever|betaler|debiteur|payer|donneur d['’]ordre)";
     private const string IssuerLabel = @"(?:factuurafzender|factuur van|afzender|afz\.(?=\s)|leverancier|uitgereikt door|fournisseur|émis par|issued by)";
     private const string NumberLabel = @"(?:factuur\s*(?:nummer|nr\.?|n[°º]|#)|afschrift\s*(?:nummer|nr\.?|#)|(?:n[°ºo]|numéro)\s*(?:de\s+)?facture|(?:invoice|statement)\s*(?:number|no\.?|#))";
-    private const string RefLabel = @"(?:(?:gestructureerde|vrije)\s+mededeling|mededeling|(?:betalings|overschrijvings)referentie|communication(?: structurée)?|référence (?:de paiement|du paiement)|payment reference)";
+    private const string StructuredRefLabel = @"(?:gestructureerde\s+(?:mededeling|betalingsreferentie|overschrijvingsreferentie)|communication structurée|structured payment reference)";
+    private const string RefLabel = $@"(?:{StructuredRefLabel}|(?:vrije\s+)?mededeling|(?:betalings|overschrijvings)referentie|communication|référence (?:de paiement|du paiement)|payment reference)";
     private const string Date = @"(?:\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}[-/.](?:\d{4}|\d{2})|\d{1,2}\s+[\p{L}.]+\s+\d{4})";
     private const string Money = @"(?<![\d.,])[-−]?(?:\d{1,3}(?:[.\u00a0\u202f ]\d{3})+|\d+)(?:[,.]\d{2})?(?![\d.,])";
     private const string Structured = @"(?:\+{2,}|\*{3})\s*[0-9 /\t]{8,24}\s*(?:\+{2,}|\*{3})";
@@ -65,8 +66,7 @@ public static class InvoiceRecognition
                 if (candidates.Count < 150 && !candidates.Contains(suggestion)) candidates.Add(suggestion);
             }
 
-            var valuesAfterAmount = Segments(line, AmountLabel).ToArray();
-            foreach (var segment in valuesAfterAmount)
+            foreach (var (_, segment) in Segments(line, AmountLabel))
             {
                 var portion = segment.Trim().Trim(':', '：').Trim();
                 var here = IsMatch(portion, EuroCentsHeader);
@@ -96,7 +96,7 @@ public static class InvoiceRecognition
             }
 
             foreach (var label in new[] { (DueLabel, InvoiceField.DueDate), (DateLabel, InvoiceField.InvoiceDate) })
-                foreach (var segment in Segments(line, label.Item1))
+                foreach (var (_, segment) in Segments(line, label.Item1))
                 {
                     var plain = segment.Trim(' ', ':', '：', '-', '*');
                     var nearby = plain.Length == 0 && !Labels.IsMatch(next) ? next : plain;
@@ -107,18 +107,18 @@ public static class InvoiceRecognition
                 foreach (Match deadline in Matches(line, $@"\b(?:voor|vóór|uiterlijk|avant)\s+({Date})\s+(?:te\s+)?(?:storten|betalen|overschrijven|verser)\b"))
                     AddDate(InvoiceField.DueDate, deadline.Groups[1].Value, line, Add);
 
-            foreach (var value in Segments(line, IssuerLabel))
+            foreach (var (_, value) in Segments(line, IssuerLabel))
             {
                 var name = FieldText(value, next);
                 if (IsMatch(line, @"\bAfz\.\s")) name = name.Split(" - ", 2)[0];
                 Add(InvoiceField.Issuer, name, line + " · " + name);
             }
-            foreach (var value in Segments(line, NumberLabel))
+            foreach (var (_, value) in Segments(line, NumberLabel))
             {
                 var number = Match(FieldText(value, next), @"^[\p{L}0-9][\p{L}0-9./_-]{0,80}").Value.TrimEnd('.', '/');
                 if (number.Any(char.IsAsciiDigit)) Add(InvoiceField.Number, number, line + " · " + FieldText(value, next));
             }
-            foreach (var value in Segments(line, BeneficiaryLabel))
+            foreach (var (_, value) in Segments(line, BeneficiaryLabel))
             {
                 // Never promote the next unlabeled line after an empty “Op naam van”.
                 var name = value.Split('|', 2)[0].Trim(' ', ':', '：', '-', '*');
@@ -131,11 +131,19 @@ public static class InvoiceRecognition
                 var valid = PayableInvoices.ValidReference(reference.Value);
                 Add(InvoiceField.Reference, PayableInvoices.NormalizeReference(reference.Value), line, valid);
             }
-            foreach (var value in Segments(line, RefLabel))
+            foreach (var (label, value) in Segments(line, RefLabel))
             {
-                var reference = FieldText(value, next).TrimEnd('.');
+                var reference = value.Trim(' ', ':', '：', '-');
+                if (reference.Length == 0 && !Labels.IsMatch(next)) reference = next;
+                reference = reference.TrimEnd('.');
                 var structured = Match(reference, Structured);
                 if (structured.Success) reference = structured.Value;
+                else if (IsMatch(label, StructuredRefLabel) && !PayableInvoices.Structured(reference))
+                {
+                    // A reminder to use the structured reference printed on the invoice is not a payment reference.
+                    if (!IsMatch(reference, @"^[0-9][0-9 \t/]*$")) continue;
+                    reference = "+++" + reference + "+++";
+                }
                 if (reference.Length > 0) Add(InvoiceField.Reference, PayableInvoices.NormalizeReference(reference), line + " · " + reference,
                     PayableInvoices.ValidReference(reference));
             }
@@ -204,13 +212,13 @@ public static class InvoiceRecognition
         return text;
     }
 
-    private static IEnumerable<string> Segments(string line, string label)
+    private static IEnumerable<(string Label, string Value)> Segments(string line, string label)
     {
         foreach (Match match in Matches(line, $@"(?<![\p{{L}}]){label}(?![\p{{L}}])"))
         {
             var suffix = line[(match.Index + match.Length)..];
             var boundary = Labels.Match(suffix);
-            yield return boundary.Success ? suffix[..boundary.Index] : suffix;
+            yield return (match.Value, boundary.Success ? suffix[..boundary.Index] : suffix);
         }
     }
 
