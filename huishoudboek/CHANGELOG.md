@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.1.6
+
+- Gewone tekst zoals ‘de 30 dagen’ wordt bij factuurherkenning niet meer als
+  ongeldig IBAN gemeld.
+
 ## 0.5.1.5
 
 - Haal PDF-facturen via e-maillinks op voor ingestelde oorspronkelijke afzenders,

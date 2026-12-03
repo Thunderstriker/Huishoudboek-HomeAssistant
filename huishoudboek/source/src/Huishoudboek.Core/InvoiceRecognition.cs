@@ -24,6 +24,7 @@ public static class InvoiceRecognition
     private const string Money = @"(?<![\d.,])[-−]?(?:\d{1,3}(?:[.\u00a0\u202f ]\d{3})+|\d+)(?:[,.]\d{2})?(?![\d.,])";
     private const string Structured = @"(?:\+{2,}|\*{3})\s*[0-9 /\t]{8,24}\s*(?:\+{2,}|\*{3})";
     private const string IbanStart = @"(?<![A-Z0-9])[A-Z]{2}[ \t]*[0-9]{2}(?=[ \t]*[A-Z0-9])";
+    private const string IbanLabel = @"\b(?:IBAN(?:[ \t]+(?:begunstigde|bénéficiaire|beneficiary))?|rekening(?:nummer)?[ \t]+begunstigde)\b[ \t():：-]*$";
     private const string Bic = @"(?:\b(?:BIC|SWIFT)\b\s*[:：]?\s*)?\b[A-Z]{6}[A-Z0-9]{2}(?:[A-Z0-9]{3})?\b";
     private static readonly ConcurrentDictionary<string, Regex> Patterns = new();
     private static readonly Regex Labels = Pattern($@"(?<![\p{{L}}])(?:{DueLabel}|{AmountLabel}|{DateLabel}|{Execution}|{NumberLabel}|{RefLabel}|{IssuerLabel}|{BeneficiaryLabel}|{Payer}|\bIBAN\b|\bBIC\b)(?![\p{{L}}])");
@@ -148,11 +149,13 @@ public static class InvoiceRecognition
                     PayableInvoices.ValidReference(reference));
             }
 
-            var ibanStarts = Matches(line, IbanStart).Cast<Match>().Where(m => PayableInvoices.IbanLength(m.Value[..2]) > 0 ||
-                IsMatch(line[..m.Index], @"\bIBAN\b|rekening begunstigde")).ToArray();
             var previous = lines.ElementAtOrDefault(index - 1) ?? "";
+            var previousIbanLabel = IsMatch(previous, IbanLabel);
+            var ibanStarts = Matches(line, IbanStart).Cast<Match>().Where(m => PayableInvoices.IbanLength(m.Value[..2]) > 0 ||
+                IsMatch(line[..m.Index], IbanLabel) || m.Index == 0 && previousIbanLabel).ToArray();
             var previousPayer = Match(previous, Payer);
             var previousBeneficiary = Match(previous, BeneficiaryLabel);
+            var twoIbanColumns = previousPayer.Success && previousBeneficiary.Success && ibanStarts.Length == 2;
             foreach (var start in ibanStarts)
             {
                 var before = line[..start.Index];
@@ -160,13 +163,15 @@ public static class InvoiceRecognition
                 var beneficiary = Matches(before, BeneficiaryLabel).Cast<Match>().LastOrDefault();
                 if (payer is not null && (beneficiary is null || payer.Index > beneficiary.Index) ||
                     before.Trim().Length == 0 && previousPayer.Success && !previousBeneficiary.Success) continue;
-                if (payer == null && beneficiary == null && previousPayer.Success && previousBeneficiary.Success && ibanStarts.Length == 2 &&
+                if (payer == null && beneficiary == null && twoIbanColumns &&
                     start == ibanStarts[previousPayer.Index < previousBeneficiary.Index ? 0 : 1]) continue;
                 var length = PayableInvoices.IbanLength(start.Value[..2]);
                 var remainder = line[start.Index..];
                 var value = ReadIban(remainder, length > 0 ? length : 34, out var tail);
-                if (value.Length < 8 && !IsMatch(before, @"\bIBAN\b|rekening|begunstigde")) continue;
                 var valid = PayableInvoices.ValidIban(value);
+                // In running text a country code and check digits can simply be words and a number (e.g. "de 30 dagen").
+                var labelled = IsMatch(before, IbanLabel) || previousIbanLabel && (start.Index == 0 || twoIbanColumns);
+                if (!valid && !labelled) continue;
                 Add(InvoiceField.Iban, value, line, valid);
                 if (!valid) continue;
                 var bicHere = IsMatch(tail.Trim(' ', '|', ':'), "^" + Bic + "$");

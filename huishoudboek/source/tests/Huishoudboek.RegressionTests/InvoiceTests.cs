@@ -116,6 +116,32 @@ internal static partial class InvoiceTests
             var conflicting = InvoiceRecognition.Parse([new("P1", "Vervaldatum 21-12-2026"), new("P2", "Uiterste betaaldatum 23-12-2026")]);
             Equal<DateOnly?>(null, conflicting.Invoice.DueDate); Equal(2, conflicting.Candidates.Count);
         });
+        yield return ("Invoice recognition ignores IBAN lookalikes in prose and still checks labelled and genuine IBANs", () =>
+        {
+            var body = new InvoicePage("E-mailtekst", $"IBAN: {Iban}");
+            var pdf = new InvoicePage("factuurlink-1.pdf · pagina 3", "wanneer binnen de 30 dagen geen betwisting is ontvangen. Eventuele aanmaningskosten blijven verschuldigd.");
+            var result = InvoiceRecognition.Parse([body, pdf]);
+            Equal(Iban, result.Invoice.Iban);
+            Equal(body.Source, result.Candidates.Single(c => c.Field == InvoiceField.Iban).Source);
+            Equal("", result.Warning);
+            Equal(0, InvoiceRecognition.Parse([new("PDF", "HET IBAN STAAT HIERBOVEN. WANNEER BINNEN DE 30 DAGEN GEEN BETWISTING IS ONTVANGEN.")]).Candidates.Count);
+
+            const string germanIban = "DE89 3704 0044 0532 0130 00";
+            var german = InvoiceRecognition.Parse([new("PDF", germanIban)]);
+            Equal("DE89370400440532013000", german.Invoice.Iban);
+            Equal("", german.Warning);
+            var conflicting = InvoiceRecognition.Parse([body, new("PDF", germanIban)]);
+            Equal("", conflicting.Invoice.Iban);
+            Equal(true, conflicting.Warning.Length > 0);
+
+            foreach (var malformed in new[] { $"IBAN: {Iban} 99", "IBAN begunstigde:\nDE88 3704 0044 0532 0130 00" })
+            {
+                var invalid = InvoiceRecognition.Parse([body, new("PDF", malformed)]);
+                Equal("", invalid.Invoice.Iban);
+                Equal(1, invalid.Candidates.Count(c => c.Field == InvoiceField.Iban && !c.Valid));
+                Equal(true, invalid.Warning.Length > 0);
+            }
+        });
         yield return ("Bank confirmation requires unique reference evidence, and paid or undated invoices suppress reminders", () =>
         {
             var today = new DateOnly(2026, 12, 10);
