@@ -284,6 +284,32 @@ instellingenmetadata en vereisen geen schema-upgrade. Oudere back-ups zonder dez
 voorkeur krijgen de standaardselectie; een bewust lege selectie blijft leeg.
 Hernoemen behoudt de categorievoorkeur. Er is geen externe AI, telemetrie of cloudverwerking.
 
+### Verwacht vs. werkelijk
+
+Gebruik **←** om een vorige maand te openen. U kunt terug tot de eerste maand
+met boekingen, bevestigde afschriftdekking of een bewaarde raming van de gekozen
+rekening. **Vandaag** brengt u terug. Open een dag voor de gedateerde raming,
+het geboekte bedrag en het verschil. Vaste inkomsten en betalingen tonen de
+verwachte en de werkelijke bankdatum; bij een afwijking kunt u naar beide dagen
+springen. Ontbreekt een bankkoppeling, controleer die bij **Vaste posten**.
+
+De service bewaart verwachtingen automatisch terwijl hij draait. De vergelijking
+gebruikt een raming van vóór de verwachte dag. Imports en correcties kunnen de
+werkelijke uitkomst wijzigen. Oudere dagen die vóór het bewaren liggen tonen wel
+boekingen, maar hebben geen bewaarde verwachting. Voor aankopen telt het
+bankgefinancierde categoriebedrag op de aankoopdag. Zolang de afschriftdekking van
+het boekingsvenster ontbreekt of de aankoopdatum onzeker is, blijft het verschil
+open. De algemene dagreserve telt niet mee.
+
+**Maandcontrole** toont het verschil per uitgavencategorie en vergelijkt de huidige
+en lerende raming op dezelfde afgeronde dagen of gekoppelde ontvangsten. De lerende
+raming combineert beschikbare oudere waarnemingen met een schatting die sneller op
+nieuwe gegevens reageert. Ze leert per weekdag hoe vaak aankopen voorkomen en
+welke bedragen gebruikelijk zijn. Bij gekoppelde terugkerende inkomsten leert ze
+de datumafwijking en het bedrag afzonderlijk. Op toekomstige dagen met voldoende
+bewijs staat een voorbeeld; de officiële planning en geraamde saldi wijzigen niet.
+Volledige databaseback-ups bevatten de bewaarde ramingen vanaf schema 28.
+
 ## Voorwaarden
 
 - Home Assistant OS met Supervisor, architectuur **amd64** (x64 VM).

@@ -6,6 +6,7 @@ namespace Huishoudboek.Web;
 public interface IWebAdministration
 {
     Task<AdministrationSnapshot> ReadAsync();
+    Task<CalendarForecastHistory> CalendarForecastsAsync(Guid accountId, DateOnly month, DateOnly today);
     Task<AdministrationSnapshot> UpdateAsync(string revision, Action<HouseholdData> change);
     Task<UploadResponse> UploadAsync(Stream source, string name, CancellationToken cancellationToken);
     Task<PreviewResponse> PreviewAsync(PreviewRequest request, string revision);

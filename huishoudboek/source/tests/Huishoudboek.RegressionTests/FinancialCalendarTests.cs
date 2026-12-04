@@ -611,6 +611,150 @@ internal static class FinancialCalendarTests
             True(HasAmount(future, -applied));
             True(!future.Contains(UiCulture.Text("CalendarPendingReserve", WebState.Money(forecast.PendingHabitReserve))));
         }));
+        yield return ("Saved groceries reconcile purchase dates, splits, late bookings and statement gaps without learning zero from ambiguity", () =>
+        {
+            var f = new History(); var habit = f.Accept(); var date = Today.AddDays(2);
+            SpendingLearning.SetAdjustment(f.Data, habit.Id, date, 27);
+            var saved = AdaptiveCalendarForecast.Capture(f.Data, Today).Single(d => d.Date == date);
+            var prediction = saved.Spending.Single(s => s.CategoryId == f.Food.Id);
+            Equal(27m, prediction.Amount); Equal(null, prediction.LearnedAmount); // A manual override is not a model trial.
+            var first = f.Add(date, 15, 0); var mixed = f.Add(date, 35, 2);
+            var other = f.Data.Categories.Single(c => c.Name == "Vrije tijd");
+            f.Data.TransactionAllocations.AddRange([new() { TransactionId = mixed.Id, Amount = -25, CategoryId = f.Food.Id },
+                new() { TransactionId = mixed.Id, Amount = -10, CategoryId = other.Id }]);
+            var end = date.AddDays(7);
+            SpendingForecast.SetIncluded(f.Data, f.Food.Id, false);
+            var categories = new HashSet<Guid> { f.Food.Id };
+            var actuals = new CalendarActuals(f.Data, f.Account, end, categories);
+            var pending = actuals.Compare(date, prediction);
+            Equal(CalendarOutcome.AwaitingBankData, pending.Outcome); Equal(40m, pending.Actual);
+            f.Data.ImportBatches[0].CoverageThrough = end;
+            var actual = new CalendarActuals(f.Data, f.Account, end, categories).Compare(date, prediction);
+            True(actual.Settled); Equal(13m, actual.Actual - actual.Forecast.Amount);
+            True(actual.Purchases.Any(p => p.TransactionId == mixed.Id && p.BookingDate == date.AddDays(2)));
+            f.Data.PurchaseDateDecisions.Add(new() { TransactionId = first.Id });
+            actuals = new CalendarActuals(f.Data, f.Account, end, categories);
+            Equal(CalendarOutcome.UncertainDate, actuals.Compare(date, prediction).Outcome);
+            True(!actuals.SpendingObservations(f.Food.Id).Any(o => o.Date == date));
+            f.Data.Transactions.RemoveAll(t => t.Id == first.Id || t.Id == mixed.Id);
+            f.Data.TransactionAllocations.Clear(); f.Data.PurchaseDateDecisions.Clear();
+            actual = new CalendarActuals(f.Data, f.Account, end, categories).Compare(date, prediction);
+            True(actual.Settled); Equal(0m, actual.Actual);
+        });
+        yield return ("An early cross-month salary preserves the original expected amount and can be found on both calendar days", () => InDirectory(directory =>
+        {
+            using var coordinator = new AdministrationCoordinator(directory, initialize: true);
+            var f = new History(); var due = new DateOnly(2026, 12, 1); var arrived = due.AddDays(-2);
+            var salary = new RecurringPayment { AccountId = f.Account.Id, Name = "Synthetic salary", Amount = 2500,
+                StartDate = due, DayOfMonth = due.Day };
+            f.Data.RecurringPayments.Add(salary);
+            var initial = coordinator.Replace(coordinator.Read().Revision, f.Data);
+            Equal(initial.Revision, coordinator.CaptureCalendarForecasts(Today, null));
+            Equal(initial.Revision, coordinator.Read().Revision);
+            var booking = new Transaction { AccountId = f.Account.Id, Date = arrived, Amount = 2420,
+                RecurringPaymentId = salary.Id, RecurringOccurrenceDate = due, Description = "Synthetic salary" };
+            var updated = coordinator.Update(initial.Revision, d =>
+            {
+                d.Transactions.Add(booking);
+                d.RecurringPayments.Single().Amount = 2600;
+            });
+            coordinator.CaptureCalendarForecasts(arrived, initial.Revision);
+            var history = coordinator.CalendarForecasts(f.Account.Id, new(2026, 11, 1), arrived);
+            True(history.Days.Any(d => d.Date == due)); // The due date is outside the visible month.
+            var review = new CalendarMonthReview(updated.Data, f.Account, new(2026, 11, 1), arrived, history.Days);
+            var comparison = review.Payments[arrived].Single();
+            Equal(comparison, review.Payments[due].Single()); Equal(due, comparison.Date);
+            Equal(Today, comparison.Forecast.CapturedOn); Equal(2500m, comparison.Forecast.Amount);
+            Equal(2420m, comparison.Actual!.Amount); Equal(CalendarOutcome.Recorded, comparison.Outcome);
+            var corrected = coordinator.Update(updated.Revision, d => HouseholdEdits.DeleteTransaction(d, booking.Id));
+            var later = due.AddDays(10); coordinator.CaptureCalendarForecasts(later, updated.Revision);
+            history = coordinator.CalendarForecasts(f.Account.Id, due, later);
+            review = new CalendarMonthReview(corrected.Data, f.Account, due, later, history.Days);
+            comparison = review.Payments[due].Single();
+            Equal(CalendarOutcome.AwaitingBankData, comparison.Outcome); Equal(null, comparison.Actual);
+            Equal(2500m, comparison.Forecast.Amount);
+            Equal(0, coordinator.CalendarForecasts(Guid.NewGuid(), due, later).Days.Count);
+        }));
+        yield return ("Adaptive spending uses more than twelve weeks, resists an outlier and learns a sustained weekday shift", () =>
+        {
+            var f = new History(); f.Accept(); f.Data.Transactions.Clear();
+            var start = Today.AddDays(-7 * 40); f.Account.OpeningDate = start;
+            var batch = f.Data.ImportBatches.Single(); batch.CoverageFrom = start;
+            for (var week = start; week < Today; week = week.AddDays(7)) f.Add(week.AddDays(2), 27, 0);
+            var before = ForecastOn(Today, DayOfWeek.Wednesday);
+            Equal(27m, before.LearnedAmount); True(before.LearningSamples > 12);
+            f.Add(Today.AddDays(2), 125, 0);
+            var afterOutlier = Today.AddDays(14); batch.CoverageThrough = afterOutlier;
+            True(ForecastOn(afterOutlier, DayOfWeek.Wednesday).LearnedAmount is > 27 and < 34);
+            for (var i = 1; i <= 10; i++) f.Add(Today.AddDays(i * 7 + 3), 40, 0);
+            var afterChange = Today.AddDays(84); batch.CoverageThrough = afterChange;
+            True(ForecastOn(afterChange, DayOfWeek.Thursday).LearnedAmount is > 25 and <= 40);
+            Equal(0m, ForecastOn(afterChange, DayOfWeek.Wednesday).LearnedAmount);
+
+            SavedSpendingForecast ForecastOn(DateOnly asOf, DayOfWeek day) => AdaptiveCalendarForecast.Capture(f.Data, asOf)
+                .First(d => d.Date.DayOfWeek == day).Spending.Single(s => s.CategoryId == f.Food.Id);
+        });
+        yield return ("Adaptive salary timing and amount are scored separately against saved predictions on the same deposit", () =>
+        {
+            var f = new History(); f.Account.OpeningDate = new(2026, 1, 1);
+            var salary = new RecurringPayment { AccountId = f.Account.Id, Name = "Synthetic salary", Amount = 2500,
+                StartDate = f.Account.OpeningDate, DayOfMonth = 31 };
+            f.Data.RecurringPayments.Add(salary);
+            foreach (var date in RecurringSchedule.Occurrences(salary, salary.StartDate, Today))
+                f.Data.Transactions.Add(Deposit(date));
+            var due = new DateOnly(2027, 1, 31); var actual = Deposit(due);
+            var saved = AdaptiveCalendarForecast.Capture(f.Data, Today).Single(d => d.Date == due);
+            var prediction = saved.Payments.Single();
+            Equal(2420m, prediction.LearnedAmount); Equal(actual.Date, prediction.LearnedDate);
+            f.Data.Transactions.Add(actual);
+            var review = new CalendarMonthReview(f.Data, f.Account, new(2027, 1, 1), due, [saved]);
+            Equal(new IncomeReview(1, -2, 2500, 2420, new(1, 2m, 0m, 80m, 0m)), review.Income);
+
+            Transaction Deposit(DateOnly nominal)
+            {
+                var date = nominal;
+                while (date.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday) date = date.AddDays(-1);
+                return new() { AccountId = f.Account.Id, Date = date, Amount = 2420, RecurringPaymentId = salary.Id,
+                    RecurringOccurrenceDate = nominal, Description = salary.Name };
+            }
+        });
+        yield return ("Schema 28 backs up forecast days and restores older databases without inventing predictions", () => InDirectory(directory =>
+        {
+            var f = new History(); f.Accept(); var path = Path.Combine(directory, "source.db");
+            var store = new SqliteHouseholdStore(path); store.Save(f.Data);
+            var days = AdaptiveCalendarForecast.Capture(f.Data, Today);
+            store.SaveCalendarForecasts(days, new HashSet<(Guid, DateOnly, Guid)>());
+            var copy = Path.Combine(directory, "copy.db"); store.Backup(copy);
+            var restored = new SqliteHouseholdStore(Path.Combine(directory, "restored.db")); restored.Restore(copy);
+            var first = Today.AddDays(1);
+            Equal(JsonSerializer.Serialize(days[0]), JsonSerializer.Serialize(restored.LoadCalendarForecasts(f.Account.Id, first, first, []).Days.Single()));
+            Sql(path, "DROP TABLE calendar_forecast_days; PRAGMA user_version=27;");
+            var upgraded = new SqliteHouseholdStore(path);
+            Equal(28L, Scalar(path, "PRAGMA user_version"));
+            var old = Directory.GetFiles(directory, "source.db.voor-versie-28-*.db").Single();
+            Equal(27L, Scalar(old, "PRAGMA user_version"));
+            restored.Restore(old);
+            Equal(null, upgraded.LoadCalendarForecasts(f.Account.Id, first, first, []).FirstDate);
+            Equal(0, restored.LoadCalendarForecasts(f.Account.Id, first, first, []).Days.Count);
+        }));
+        yield return ("Previous-month days expose saved comparisons and separate missing forecasts in both UI languages", () => WithCultures(() =>
+        {
+            var now = DateOnly.FromDateTime(DateTime.Today); var f = new History(now);
+            var date = new DateOnly(now.Year, now.Month, 1).AddMonths(-1).AddDays(4);
+            f.Data.Transactions.RemoveAll(t => SpendingLearning.PurchaseDate(f.Data, t).Date == date);
+            f.Add(date, 40, 2);
+            var day = new SavedCalendarDay(f.Account.Id, date, date.AddDays(-1), [new(f.Food.Id, f.Food.Name, 27, 35, 15)], []);
+            var forecast = CashFlow.Project(f.Data, now, minimumDays: 90).Accounts.Single(); var state = State(f.Data);
+            var html = RenderCalendar(state, forecast, date, [day]);
+            var detail = DayDetail(html); var tile = DayHtml(html, date);
+            True(tile.Contains("aria-pressed=\"true\"")); True(tile.Contains(UiCulture.Text("CalendarReviewTitle")));
+            True(detail.Contains(UiCulture.Text("CalendarReviewExpected", WebState.Money(27))));
+            True(detail.Contains(UiCulture.Text("CalendarReviewActual", WebState.Money(40))));
+            True(detail.Contains(UiCulture.Text("CalendarReviewDifference", "+ " + WebState.Money(13))));
+            True(detail.Contains(UiCulture.Text("CalendarBookedOn", date.AddDays(2).ToString("d MMM yyyy", UiCulture.Culture))));
+            True(html.Contains(UiCulture.Text("CalendarMonthReview")));
+            True(DayDetail(RenderCalendar(state, forecast, date.AddDays(-1), [day])).Contains(UiCulture.Text("CalendarNoSavedForecast")));
+        }));
         yield return ("The separate calendar page owns the calendar and learning while outlook keeps spending checks in both languages", () => WithCultures(() =>
         {
             var f = new History(DateOnly.FromDateTime(DateTime.Today)); f.Accept(); var state = State(f.Data);
@@ -707,8 +851,8 @@ internal static class FinancialCalendarTests
     {
         var state = new WebState(null!); typeof(WebState).GetProperty(nameof(WebState.Data))!.SetValue(state, data); return state;
     }
-    private static string RenderCalendar(WebState state, AccountCashFlow forecast, DateOnly date) =>
-        WebUtility.HtmlDecode(Render<CalendarAtDate>(state, new Dictionary<string, object?> { [nameof(CashCalendar.Forecast)] = forecast, [nameof(CalendarAtDate.Date)] = date }));
+    private static string RenderCalendar(WebState state, AccountCashFlow forecast, DateOnly date, IReadOnlyList<SavedCalendarDay>? saved = null) =>
+        WebUtility.HtmlDecode(Render<CalendarAtDate>(state, new Dictionary<string, object?> { [nameof(CashCalendar.Forecast)] = forecast, [nameof(CalendarAtDate.Date)] = date }, saved));
     private static string DayHtml(string html, DateOnly date) => Regex.Matches(html, "<button[^>]*class=\"calendar-day [^>]*>.*?</button>", RegexOptions.Singleline)
         .Cast<Match>().Single(m => m.Value.Contains($"datetime=\"{date:yyyy-MM-dd}\"")).Value;
     private static string DayDetail(string html) => Regex.Match(html, "<section class=\"calendar-detail\".*?</section>", RegexOptions.Singleline).Value;
@@ -718,23 +862,39 @@ internal static class FinancialCalendarTests
     private sealed class CalendarAtDate : CashCalendar
     {
         [Parameter] public DateOnly Date { get; set; }
-        protected override void OnParametersSet()
+        protected override async Task OnParametersSetAsync()
         {
-            base.OnParametersSet();
-            typeof(CashCalendar).GetField("month", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(this, new DateOnly(Date.Year, Date.Month, 1));
-            typeof(CashCalendar).GetField("selectedDate", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(this, Date);
+            await base.OnParametersSetAsync();
+            await (Task)typeof(CashCalendar).GetMethod("GoToDate", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(this, [Date])!;
         }
     }
-    private static string Render<T>(WebState state, IDictionary<string, object?>? parameters = null) where T : IComponent
+    private static string Render<T>(WebState state, IDictionary<string, object?>? parameters = null, IReadOnlyList<SavedCalendarDay>? saved = null) where T : IComponent
     {
         var services = new ServiceCollection(); services.AddLogging(); services.AddLocalization(); services.AddSingleton(state); services.AddSingleton<IJSRuntime>(new NoJs());
         services.AddSingleton<NavigationManager>(new CalendarNavigation()); services.AddSingleton<UiPreferences>();
+        services.AddSingleton<IWebAdministration>(new CalendarTestAdministration(saved ?? []));
         using var provider = services.BuildServiceProvider(); return Run().GetAwaiter().GetResult();
         async Task<string> Run()
         {
             await using var renderer = new HtmlRenderer(provider, provider.GetRequiredService<ILoggerFactory>());
             return await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync<T>(ParameterView.FromDictionary(parameters ?? new Dictionary<string, object?>()))).ToHtmlString());
         }
+    }
+    private sealed class CalendarTestAdministration(IReadOnlyList<SavedCalendarDay> saved) : IWebAdministration
+    {
+        public Task<CalendarForecastHistory> CalendarForecastsAsync(Guid accountId, DateOnly month, DateOnly today)
+        {
+            var account = saved.Where(d => d.AccountId == accountId).ToList();
+            return Task.FromResult(new CalendarForecastHistory(account.Select(d => (DateOnly?)d.Date).Min(),
+                account.Where(d => d.Date >= month && d.Date < month.AddMonths(1)).ToList()));
+        }
+        public Task<AdministrationSnapshot> ReadAsync() => throw new NotSupportedException();
+        public Task<AdministrationSnapshot> UpdateAsync(string revision, Action<HouseholdData> change) => throw new NotSupportedException();
+        public Task<UploadResponse> UploadAsync(Stream source, string name, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<PreviewResponse> PreviewAsync(PreviewRequest request, string revision) => throw new NotSupportedException();
+        public Task<PreviewRow> AdjustAsync(AdjustImportRequest request) => throw new NotSupportedException();
+        public Task<CommitImportResponse> CommitAsync(CommitImportRequest request, string revision) => throw new NotSupportedException();
+        public Task<string> RestoreAsync(Stream source, string revision, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
     private sealed class CalendarNavigation : NavigationManager
     {

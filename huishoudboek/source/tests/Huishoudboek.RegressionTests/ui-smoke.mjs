@@ -114,6 +114,22 @@ try {
         assert.equal(await page.locator(".period-controls input.year").count(), 1);
         await ready("maand"); assert.equal(await page.locator(".period-controls select").count(), 1);
     });
+    await check("Financial calendar browses a previous month and returns to today", async () => {
+        await ready("kalender");
+        const calendar = page.locator(".cash-calendar");
+        const month = calendar.locator(".calendar-navigation strong");
+        const current = await month.innerText();
+        await calendar.getByRole("button", { name: "Vorige maand", exact: true }).click();
+        await page.waitForFunction(current => document.querySelector(".calendar-navigation strong")?.textContent !== current, current);
+        await calendar.getByText("Geen bewaarde verwachting voor deze dag.", { exact: true }).waitFor();
+        assert.notEqual(await month.innerText(), current);
+        assert.equal(await calendar.locator('.calendar-day[aria-current="date"][aria-pressed="true"]').count(), 0);
+        await calendar.locator('.calendar-day:not([disabled])').nth(2).click();
+        await calendar.locator(".calendar-detail").getByText("Demo supermarkt", { exact: true }).waitFor();
+        await calendar.getByRole("button", { name: "Vandaag", exact: true }).click();
+        await calendar.locator('.calendar-day[aria-current="date"][aria-pressed="true"]').waitFor();
+        assert.equal(await month.innerText(), current);
+    });
     await check("Source-booking links preserve the selected owner", async () => {
         await ready();
         const picker = page.locator(".toolbar > label select");

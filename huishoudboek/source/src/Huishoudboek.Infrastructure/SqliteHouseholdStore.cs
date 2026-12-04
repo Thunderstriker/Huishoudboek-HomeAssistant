@@ -14,7 +14,7 @@ namespace Huishoudboek.Infrastructure;
 public sealed partial class SqliteHouseholdStore : IAdministrationStore
 {
     public const long MaximumRestoreBytes = 256L * 1024 * 1024;
-    public const int SchemaVersion = 27;
+    public const int SchemaVersion = 28;
     private readonly string _path;
     public string DatabasePath => _path;
 
@@ -48,6 +48,7 @@ public sealed partial class SqliteHouseholdStore : IAdministrationStore
             CreateCryptoTables(connection, transaction);
             CreateCryptoSyncTables(connection, transaction);
             CreateInvoiceTable(connection, transaction);
+            CreateCalendarForecastTable(connection, transaction);
             Execute(connection, transaction, "CREATE INDEX ix_transactions_date_account ON [Transaction] ([Date], [AccountId])");
             Execute(connection, transaction, $"PRAGMA user_version={SchemaVersion}");
             transaction.Commit();
@@ -210,6 +211,7 @@ public sealed partial class SqliteHouseholdStore : IAdministrationStore
         if (version < 25) CreateCryptoTables(connection, tx);
         if (version < 26) CreateCryptoSyncTables(connection, tx);
         if (version < 27) CreateInvoiceTable(connection, tx);
+        if (version < 28) CreateCalendarForecastTable(connection, tx);
         Execute(connection, tx, $"PRAGMA user_version={SchemaVersion}");
         tx.Commit();
         CheckDatabase(connection);
@@ -312,6 +314,7 @@ public sealed partial class SqliteHouseholdStore : IAdministrationStore
         {
             RestoreCrypto(connection, tx, restoreFrom);
             RestoreInvoices(connection, tx, restoreFrom);
+            RestoreCalendarForecasts(connection, tx, restoreFrom);
             Execute(connection, tx, "DELETE FROM receipt_documents");
             if (Version(restoreFrom) >= 12)
             {
@@ -321,6 +324,7 @@ public sealed partial class SqliteHouseholdStore : IAdministrationStore
                 while (reader.Read()) WriteReceiptDocument(connection, tx, new(Guid.Parse(reader.GetString(0)), reader.GetString(1), reader.GetString(2), (byte[])reader[3]));
             }
         }
+        Execute(connection, tx, "DELETE FROM calendar_forecast_days WHERE account_id NOT IN (SELECT Id FROM [Account])");
         if (document != null) WriteReceiptDocument(connection, tx, document);
         Execute(connection, tx, "DELETE FROM receipt_documents WHERE receipt_id NOT IN (SELECT Id FROM PurchaseReceipt WHERE DocumentName <> '')");
         CheckReceiptDocuments(connection, tx, data);
@@ -522,6 +526,7 @@ public sealed partial class SqliteHouseholdStore : IAdministrationStore
         if (version >= 25) ValidateCryptoBackup(candidate);
         if (version >= 26) ValidateCryptoSyncBackup(candidate);
         if (version >= 27) ReadInvoices(candidate);
+        if (version >= 28) ValidateCalendarForecasts(candidate, data);
         if (version == 1)
             foreach (var profile in data.ImportProfiles.Where(p => p.AccountReferenceColumn == "Rekening opdrachtgever"))
                 profile.CounterAccountReferenceColumn = "Rekening tegenpartij";

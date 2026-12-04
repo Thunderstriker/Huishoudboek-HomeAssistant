@@ -68,6 +68,7 @@ public static class ServiceApplication
         builder.Services.AddScoped<WebState>();
         builder.Services.AddScoped<UiPreferences>();
         builder.Services.AddSingleton(_ => new AdministrationCoordinator(options.DataDirectory, initialize, claim, allowUpgrade: homeAssistant.Enabled));
+        if (website.Enabled) builder.Services.AddHostedService<CalendarForecastWorker>();
         builder.Services.AddSingleton(sp => new ImportWorkspace(sp.GetRequiredService<AdministrationCoordinator>().DirectoryPath));
         builder.Services.AddSingleton(sp => new InvestmentMarketStore(sp.GetRequiredService<AdministrationCoordinator>().DirectoryPath));
         builder.Services.AddSingleton<AlphaVantageClient>();

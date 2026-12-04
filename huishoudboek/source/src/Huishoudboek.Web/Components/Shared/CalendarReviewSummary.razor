@@ -1,0 +1,37 @@
+@if (Review.SpendingScores.Count > 0 || Review.Income != null)
+{
+    <details class="calendar-method">
+        <summary>@L["CalendarMonthReview"]</summary>
+        <p class="muted">@L["CalendarMonthReviewHelp"]</p>
+        <ul>
+            @foreach (var score in Review.SpendingScores)
+            {
+                var difference = score.Actual - score.Expected;
+                <li><strong>@score.Name</strong> · @L["CalendarMonthSpending", Money(score.Expected), Money(score.Actual),
+                    (difference > 0 ? "+ " : "") + Money(difference), score.Days]
+                    @if (score.BaselineError is { } baseline && score.LearnedError is { } learned)
+                    {
+                        <div>@L["CalendarSpendingError", Money(baseline), Money(learned), score.ScoredDays]</div>
+                    }
+                </li>
+            }
+            @if (Review.Income is { } income)
+            {
+                <li><strong>@L["CalendarReviewIncome"]</strong> · @L["CalendarMonthIncome", Money(income.Expected), Money(income.Actual),
+                    Number(income.AverageDelay), income.Count]
+                    @if (income.Accuracy is { } score)
+                    {
+                        <div>@L["CalendarIncomeError", score.ScoredOccurrences, Number(score.BaselineDays), Number(score.LearnedDays),
+                            Money(score.BaselineAmount), Money(score.LearnedAmount)]</div>
+                    }
+                </li>
+            }
+        </ul>
+    </details>
+}
+
+@code {
+    [Parameter, EditorRequired] public CalendarMonthReview Review { get; set; } = null!;
+
+    private static string Number(decimal value) => value.ToString("0.##", UiCulture.Culture);
+}

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.2
+
+- Blader in de financiële kalender naar eerdere maanden. Vergelijk bewaarde
+  verwachtingen met werkelijke uitgaven en met de werkelijke datum en het bedrag
+  van gekoppelde vaste posten en inkomsten.
+- Bekijk hoe een lokale, lerende raming voor bestedingen en inkomsten scoort ten
+  opzichte van de huidige prognose. De lerende raming verandert de planning niet.
+- Databaseschema 28 bewaart kalenderramingen in volledige back-ups.
+
 ## 0.5.1.6
 
 - Gewone tekst zoals ‘de 30 dagen’ wordt bij factuurherkenning niet meer als

@@ -1630,6 +1630,46 @@ Bedragen, bankteksten, saldi, aflossingen en importgeschiedenis blijven behouden
   <data name="CalendarReasonBusy" xml:space="preserve"><value>De verwachte uitgaven zijn hoger dan de toegelichte dagdrempel.</value></data>
   <data name="CalendarReasonComfortable" xml:space="preserve"><value>Het verwachte saldo blijft op of boven de beschermde buffer, op basis van de bekende gegevens.</value></data>
   <data name="CalendarActual" xml:space="preserve"><value>Geregistreerde activiteit</value></data>
+  <data name="CalendarReviewTitle" xml:space="preserve"><value>Verwacht vs. werkelijk</value></data>
+  <data name="CalendarReviewKey" xml:space="preserve"><value>Selecteer een gemarkeerde dag voor verwacht vs. werkelijk.</value></data>
+  <data name="CalendarMonthReview" xml:space="preserve"><value>Maandcontrole: verwachtingen en leerresultaten</value></data>
+  <data name="CalendarMonthReviewHelp" xml:space="preserve"><value>Alleen gedateerde ramingen en afgeronde vergelijkingen tellen mee. De dagreserve is niet inbegrepen. Beide methoden worden op dezelfde dagen of ontvangsten beoordeeld; een lagere gemiddelde afwijking is beter.</value></data>
+  <data name="CalendarMonthSpending" xml:space="preserve"><value>{0} verwacht · {1} uitgegeven · verschil {2} · {3} gecontroleerde dagen</value></data>
+  <data name="CalendarSpendingError" xml:space="preserve"><value>Gemiddelde afwijking op {2} vergelijkbare dagen: huidige raming {0} · lerende raming {1}.</value></data>
+  <data name="CalendarReviewIncome" xml:space="preserve"><value>Inkomsten</value></data>
+  <data name="CalendarMonthIncome" xml:space="preserve"><value>{0} verwacht · {1} ontvangen · gemiddeld {2} d. verschil met de verwachte datum (positief = later) bij {3} gekoppelde ontvangsten.</value></data>
+  <data name="CalendarIncomeError" xml:space="preserve"><value>Gemiddelde afwijking bij {0} gekoppelde ontvangsten: huidige raming {1} d. en {3} · lerende raming {2} d. en {4}.</value></data>
+  <data name="CalendarUnconfirmedDay" xml:space="preserve"><value>Afschriftdekking op deze dag is niet bevestigd. Getoonde boekingen en saldi kunnen onvolledig zijn.</value></data>
+  <data name="CalendarReviewUnavailable" xml:space="preserve"><value>De bewaarde verwachtingen konden niet worden geladen.</value></data>
+  <data name="CalendarNoSavedForecast" xml:space="preserve"><value>Geen bewaarde verwachting voor deze dag.</value></data>
+  <data name="CalendarNoComparableItems" xml:space="preserve"><value>Geen gedateerde verwachtingen of vergelijkbare aankopen gevonden.</value></data>
+  <data name="CalendarSavedForecast" xml:space="preserve"><value>Verwachting bewaard op {0}.</value></data>
+  <data name="CalendarReviewExpected" xml:space="preserve"><value>Verwacht {0}</value></data>
+  <data name="CalendarNoDatedEstimate" xml:space="preserve"><value>Geen gedateerde raming</value></data>
+  <data name="CalendarReviewExpectedOn" xml:space="preserve"><value>Verwacht {0} op {1}</value></data>
+  <data name="CalendarReviewActual" xml:space="preserve"><value>Werkelijk {0}</value></data>
+  <data name="CalendarReviewActualOn" xml:space="preserve"><value>Werkelijk {0} op {1}</value></data>
+  <data name="CalendarReviewSoFar" xml:space="preserve"><value>Tot nu toe geboekt: {0}</value></data>
+  <data name="CalendarReviewDifference" xml:space="preserve"><value>Verschil {0}</value></data>
+  <data name="CalendarReviewOnTime" xml:space="preserve"><value>Op de verwachte dag</value></data>
+  <data name="CalendarReviewLate" xml:space="preserve"><value>{0} d. later</value></data>
+  <data name="CalendarReviewEarly" xml:space="preserve"><value>{0} d. eerder</value></data>
+  <data name="CalendarGoToExpectedDay" xml:space="preserve"><value>Naar verwachte dag</value></data>
+  <data name="CalendarGoToActualDay" xml:space="preserve"><value>Naar boekingsdag</value></data>
+  <data name="CalendarOutcomeAwaitingBankData" xml:space="preserve"><value>Wacht op volledige afschriftdekking voor de boekingsperiode.</value></data>
+  <data name="CalendarOutcomeUncertainDate" xml:space="preserve"><value>Aankoopdatum onzeker: er zijn uitgaven in deze categorie zonder bruikbare aankoopdatum.</value></data>
+  <data name="CalendarOutcomeCategoryUnavailable" xml:space="preserve"><value>Deze categorie bestaat niet meer of telt niet meer als gewone uitgave.</value></data>
+  <data name="CalendarOutcomeNoneFound" xml:space="preserve"><value>Geen gekoppelde boeking in de gecontroleerde periode.</value></data>
+  <data name="CalendarOutcomeNeedsReview" xml:space="preserve"><value>Koppeling met een boeking controleren.</value></data>
+  <data name="CalendarLearningPreview" xml:space="preserve"><value>Voorbeeld van de lerende raming</value></data>
+  <data name="CalendarLearningPreviewHelp" xml:space="preserve"><value>De app beoordeelt deze raming zodra de werkelijke uitkomst bekend is. De ingestelde planning en geraamde saldi blijven gelden.</value></data>
+  <data name="CalendarLearnedSpendResult" xml:space="preserve"><value>Lerende raming: {0}, op basis van {1} gecontroleerde dagen op deze weekdag.</value></data>
+  <data name="CalendarLearnedIncomeResult" xml:space="preserve"><value>Lerende raming: {0} op {1}, op basis van {2} gekoppelde ontvangsten ({3}).</value></data>
+  <data name="CalendarTimingConfiguredDate" xml:space="preserve"><value>de ingestelde datum</value></data>
+  <data name="CalendarTimingPreviousWeekday" xml:space="preserve"><value>in het weekend naar de voorafgaande vrijdag</value></data>
+  <data name="CalendarTimingNextWeekday" xml:space="preserve"><value>in het weekend naar de volgende maandag</value></data>
+  <data name="CalendarTimingLastWeekday" xml:space="preserve"><value>de laatste maandag t/m vrijdag van de maand</value></data>
+  <data name="CalendarTimingUsualOffset" xml:space="preserve"><value>de gebruikelijke afwijking van de ingestelde datum</value></data>
   <data name="CalendarOutside" xml:space="preserve"><value>Buiten de beschikbare periode</value></data>
   <data name="CalendarInvalidAmount" xml:space="preserve"><value>Vul een niet-negatief bedrag in met maximaal twee decimalen, zonder duizendtalscheiding.</value></data>
   <data name="HabitTitle" xml:space="preserve"><value>Geleerde bestedingspatronen</value></data>

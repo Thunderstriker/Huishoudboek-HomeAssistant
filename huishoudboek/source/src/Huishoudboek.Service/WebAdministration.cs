@@ -14,6 +14,8 @@ public sealed class WebAdministration(AdministrationCoordinator coordinator, Imp
         if (!sessions.Valid((await authentication.GetAuthenticationStateAsync()).User)) throw new UnauthorizedAccessException();
     }
     public async Task<AdministrationSnapshot> ReadAsync() { await AuthorizeAsync(); return await Task.Run(coordinator.Read); }
+    public async Task<CalendarForecastHistory> CalendarForecastsAsync(Guid accountId, DateOnly month, DateOnly today)
+    { await AuthorizeAsync(); return await Task.Run(() => coordinator.CalendarForecasts(accountId, month, today)); }
     public async Task<AdministrationSnapshot> UpdateAsync(string revision, Action<HouseholdData> change)
     { await AuthorizeAsync(); return await Task.Run(() => coordinator.Update(revision, change)); }
     public async Task<UploadResponse> UploadAsync(Stream source, string name, CancellationToken cancellationToken)

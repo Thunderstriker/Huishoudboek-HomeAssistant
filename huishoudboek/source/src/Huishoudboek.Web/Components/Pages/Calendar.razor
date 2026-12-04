@@ -2,7 +2,7 @@
 @attribute [Authorize]
 @inherits PageBase
 <PageTitle>@L["CalendarTitle"] · Huishoudboek</PageTitle>
-@{ var forecast = CashFlow.Project(State.Data, State.Today, State.Scope, minimumDays: 90); var selected = forecast.Accounts.FirstOrDefault(a => a.Account.Id == accountId) ?? forecast.Accounts.FirstOrDefault(); }
+@{ var forecast = CashFlow.Project(State.Data, State.Today, State.Scope, minimumDays: AdaptiveCalendarForecast.HorizonDays); var selected = forecast.Accounts.FirstOrDefault(a => a.Account.Id == accountId) ?? forecast.Accounts.FirstOrDefault(); }
 
 @if (selected == null)
 {

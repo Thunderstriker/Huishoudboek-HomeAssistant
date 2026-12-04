@@ -1630,6 +1630,46 @@ Amounts, bank text, balances, principal repayments and import history are preser
   <data name="CalendarReasonBusy" xml:space="preserve"><value>Expected outgoings exceed the explained daily threshold.</value></data>
   <data name="CalendarReasonComfortable" xml:space="preserve"><value>The projected balance stays at or above the protected buffer, based on known information.</value></data>
   <data name="CalendarActual" xml:space="preserve"><value>Recorded activity</value></data>
+  <data name="CalendarReviewTitle" xml:space="preserve"><value>Expected vs. actual</value></data>
+  <data name="CalendarReviewKey" xml:space="preserve"><value>Select a marked day for expected vs. actual.</value></data>
+  <data name="CalendarMonthReview" xml:space="preserve"><value>Month review: forecasts and learning results</value></data>
+  <data name="CalendarMonthReviewHelp" xml:space="preserve"><value>Only dated forecasts and settled comparisons count. The daily reserve is excluded. Both methods are scored on the same days or payments; a lower average error is better.</value></data>
+  <data name="CalendarMonthSpending" xml:space="preserve"><value>{0} expected · {1} spent · difference {2} · {3} reviewed days</value></data>
+  <data name="CalendarSpendingError" xml:space="preserve"><value>Average error on {2} comparable days: current forecast {0} · adaptive forecast {1}.</value></data>
+  <data name="CalendarReviewIncome" xml:space="preserve"><value>Income</value></data>
+  <data name="CalendarMonthIncome" xml:space="preserve"><value>{0} expected · {1} received · average difference from the expected date: {2} days (positive = later) across {3} linked deposits.</value></data>
+  <data name="CalendarIncomeError" xml:space="preserve"><value>Average error across {0} linked deposits: current forecast {1} days and {3} · adaptive forecast {2} days and {4}.</value></data>
+  <data name="CalendarUnconfirmedDay" xml:space="preserve"><value>Statement coverage for this day is unconfirmed. Recorded activity and balances may be incomplete.</value></data>
+  <data name="CalendarReviewUnavailable" xml:space="preserve"><value>The saved forecasts could not be loaded.</value></data>
+  <data name="CalendarNoSavedForecast" xml:space="preserve"><value>No saved forecast for this day.</value></data>
+  <data name="CalendarNoComparableItems" xml:space="preserve"><value>No dated forecasts or comparable purchases found.</value></data>
+  <data name="CalendarSavedForecast" xml:space="preserve"><value>Forecast saved on {0}.</value></data>
+  <data name="CalendarReviewExpected" xml:space="preserve"><value>Expected {0}</value></data>
+  <data name="CalendarNoDatedEstimate" xml:space="preserve"><value>No dated estimate</value></data>
+  <data name="CalendarReviewExpectedOn" xml:space="preserve"><value>Expected {0} on {1}</value></data>
+  <data name="CalendarReviewActual" xml:space="preserve"><value>Actual {0}</value></data>
+  <data name="CalendarReviewActualOn" xml:space="preserve"><value>Actual {0} on {1}</value></data>
+  <data name="CalendarReviewSoFar" xml:space="preserve"><value>Recorded so far: {0}</value></data>
+  <data name="CalendarReviewDifference" xml:space="preserve"><value>Difference {0}</value></data>
+  <data name="CalendarReviewOnTime" xml:space="preserve"><value>On the expected day</value></data>
+  <data name="CalendarReviewLate" xml:space="preserve"><value>{0} day(s) later</value></data>
+  <data name="CalendarReviewEarly" xml:space="preserve"><value>{0} day(s) earlier</value></data>
+  <data name="CalendarGoToExpectedDay" xml:space="preserve"><value>Go to expected day</value></data>
+  <data name="CalendarGoToActualDay" xml:space="preserve"><value>Go to booking day</value></data>
+  <data name="CalendarOutcomeAwaitingBankData" xml:space="preserve"><value>Awaiting complete statement coverage for the booking period.</value></data>
+  <data name="CalendarOutcomeUncertainDate" xml:space="preserve"><value>Uncertain purchase date: some spending in this category has no usable purchase date.</value></data>
+  <data name="CalendarOutcomeCategoryUnavailable" xml:space="preserve"><value>This category was removed or no longer counts as ordinary spending.</value></data>
+  <data name="CalendarOutcomeNoneFound" xml:space="preserve"><value>No linked booking in the reviewed period.</value></data>
+  <data name="CalendarOutcomeNeedsReview" xml:space="preserve"><value>Review the link to a bank booking.</value></data>
+  <data name="CalendarLearningPreview" xml:space="preserve"><value>Adaptive forecast preview</value></data>
+  <data name="CalendarLearningPreviewHelp" xml:space="preserve"><value>The app scores this forecast once the actual outcome is known. The configured schedule and projected balances still apply.</value></data>
+  <data name="CalendarLearnedSpendResult" xml:space="preserve"><value>Adaptive forecast: {0}, based on {1} reviewed days on this weekday.</value></data>
+  <data name="CalendarLearnedIncomeResult" xml:space="preserve"><value>Adaptive forecast: {0} on {1}, based on {2} linked deposits ({3}).</value></data>
+  <data name="CalendarTimingConfiguredDate" xml:space="preserve"><value>the configured date</value></data>
+  <data name="CalendarTimingPreviousWeekday" xml:space="preserve"><value>weekends move to the preceding Friday</value></data>
+  <data name="CalendarTimingNextWeekday" xml:space="preserve"><value>weekends move to the following Monday</value></data>
+  <data name="CalendarTimingLastWeekday" xml:space="preserve"><value>the last Monday-to-Friday day of the month</value></data>
+  <data name="CalendarTimingUsualOffset" xml:space="preserve"><value>the usual shift from the configured date</value></data>
   <data name="CalendarOutside" xml:space="preserve"><value>Outside the available period</value></data>
   <data name="CalendarInvalidAmount" xml:space="preserve"><value>Enter a non-negative amount with at most two decimal places and no thousands separators.</value></data>
   <data name="HabitTitle" xml:space="preserve"><value>Learned spending patterns</value></data>

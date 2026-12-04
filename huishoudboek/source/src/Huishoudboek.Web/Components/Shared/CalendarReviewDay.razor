@@ -1,0 +1,117 @@
+@inherits PageBase
+
+@{
+    var past = Date <= State.Today;
+    var saved = Review.SavedDays.GetValueOrDefault(Date);
+    var spending = Review.Spending[Date].ToList();
+    var payments = Review.Payments[Date].Where(p => past || p.Actual != null).ToList();
+}
+@if (past || payments.Count > 0)
+{
+    <section class="calendar-review-day" aria-label="@L["CalendarReviewTitle"]">
+        <h4>@L["CalendarReviewTitle"]</h4>
+        @if (spending.Count == 0 && payments.Count == 0)
+        {
+            <p class="muted">@L[saved == null ? "CalendarNoSavedForecast" : "CalendarNoComparableItems"]</p>
+        }
+        @if (past && saved != null && spending.Count > 0)
+        {
+            <p class="muted">@L["CalendarSavedForecast", DateText(saved.CapturedOn)]</p>
+        }
+        <ul class="calendar-review-list">
+            @foreach (var entry in spending)
+            {
+                <li>
+                    <strong>@entry.Forecast.Name</strong> · @(entry.Forecast.Amount > 0 ? L["CalendarReviewExpected", Money(entry.Forecast.Amount)] : L["CalendarNoDatedEstimate"])
+                    @if (entry.Settled)
+                    {
+                        <span> · @L["CalendarReviewActual", Money(entry.Actual)] · @L["CalendarReviewDifference", Difference(entry.Actual - entry.Forecast.Amount)]</span>
+                    }
+                    else
+                    {
+                        @if (entry.Actual > 0) { <span> · @L["CalendarReviewSoFar", Money(entry.Actual)]</span> }
+                        <small>@L[OutcomeKey(entry.Outcome)]</small>
+                    }
+                    @foreach (var purchase in entry.Purchases)
+                    {
+                        <small><a href="@UiNavigation.Transactions(transaction: purchase.TransactionId, owner: State.OwnerId)">@Money(purchase.Amount) · @L["CalendarBookedOn", DateText(purchase.BookingDate)]</a></small>
+                    }
+                    @if (entry.Forecast.LearnedAmount is { } amount)
+                    {
+                        <small>@L["CalendarLearnedSpendResult", Money(amount), entry.Forecast.LearningSamples]</small>
+                    }
+                </li>
+            }
+            @foreach (var payment in payments)
+            {
+                <li>
+                    <strong>@payment.Forecast.Name</strong> · @L["CalendarReviewExpectedOn", Money(payment.Forecast.Amount), DateText(payment.Date)]
+                    @if (Date != payment.Date)
+                    {
+                        <button class="calendar-review-link" type="button" @onclick="() => FollowDate.InvokeAsync(payment.Date)">@L["CalendarGoToExpectedDay"]</button>
+                    }
+                    @if (payment.Actual is { } actual)
+                    {
+                        <div>@L["CalendarReviewActualOn", Money(actual.Amount), DateText(actual.Date)] · @Timing(actual.Date, payment.Date)
+                            · @L["CalendarReviewDifference", Difference(Math.Abs(actual.Amount) - Math.Abs(payment.Forecast.Amount))]</div>
+                        <a href="@UiNavigation.Transactions(transaction: actual.Id, owner: State.OwnerId)">@L["ViewTransactions"] →</a>
+                        @if (Date != actual.Date)
+                        {
+                            <button class="calendar-review-link" type="button" @onclick="() => FollowDate.InvokeAsync(actual.Date)">@L["CalendarGoToActualDay"]</button>
+                        }
+                    }
+                    else
+                    {
+                        <small>@L[OutcomeKey(payment.Outcome)]
+                            @if (payment.Outcome is CalendarOutcome.NeedsReview or CalendarOutcome.NoneFound)
+                            { <a href="vaste-posten">@L["RecurringPayments"] →</a> }
+                        </small>
+                    }
+                    <small>@L["CalendarSavedForecast", DateText(payment.Forecast.CapturedOn)]</small>
+                    @if (payment.Forecast.LearnedDate is { } learnedDate && payment.Forecast.LearnedAmount is { } learnedAmount)
+                    {
+                        <small>@IncomeResult(payment.Forecast, learnedDate, learnedAmount)</small>
+                    }
+                </li>
+            }
+        </ul>
+    </section>
+}
+@if (!past && saved != null)
+{
+    var learningSpending = saved.Spending.Where(s => s.LearnedAmount != null && (s.LearnedAmount > 0 || s.Amount > 0)).ToList();
+    var learningIncome = saved.Payments.Where(p => p.LearnedDate != null && p.LearnedAmount != null &&
+        (p.LearnedDate != Date || p.LearnedAmount != p.Amount) && payments.All(m => m.Forecast.PaymentId != p.PaymentId)).ToList();
+    @if (learningSpending.Count > 0 || learningIncome.Count > 0)
+    {
+        <details>
+            <summary>@L["CalendarLearningPreview"]</summary>
+            <p class="muted">@L["CalendarLearningPreviewHelp"]</p>
+            <ul>
+                @foreach (var entry in learningSpending)
+                { <li>@entry.Name · @L["CalendarLearnedSpendResult", Money(entry.LearnedAmount!.Value), entry.LearningSamples]</li> }
+                @foreach (var entry in learningIncome)
+                { <li>@entry.Name · @IncomeResult(entry, entry.LearnedDate!.Value, entry.LearnedAmount!.Value)</li> }
+            </ul>
+        </details>
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public CalendarMonthReview Review { get; set; } = null!;
+    [Parameter] public DateOnly Date { get; set; }
+    [Parameter] public EventCallback<DateOnly> FollowDate { get; set; }
+
+    private static string DateText(DateOnly date) => date.ToString("d MMM yyyy", UiCulture.Culture);
+    private static string Difference(decimal value) => (value > 0 ? "+ " : "") + Money(value);
+    private static string OutcomeKey(CalendarOutcome outcome) => "CalendarOutcome" + outcome;
+
+    private string Timing(DateOnly actual, DateOnly expected)
+    {
+        var days = actual.DayNumber - expected.DayNumber;
+        return days == 0 ? L["CalendarReviewOnTime"].Value : L[days > 0 ? "CalendarReviewLate" : "CalendarReviewEarly", Math.Abs(days)].Value;
+    }
+
+    private string IncomeResult(SavedPaymentForecast forecast, DateOnly date, decimal amount) =>
+        L["CalendarLearnedIncomeResult", Money(amount), DateText(date), forecast.LearningSamples, L["CalendarTiming" + forecast.TimingRule].Value].Value;
+}

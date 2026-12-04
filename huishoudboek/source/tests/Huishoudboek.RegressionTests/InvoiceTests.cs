@@ -198,12 +198,12 @@ internal static partial class InvoiceTests
             {
                 sqlite.Open();
                 using var command = sqlite.CreateCommand();
-                command.CommandText = "DROP TABLE payable_invoices; PRAGMA user_version=26";
+                command.CommandText = "DROP TABLE calendar_forecast_days; DROP TABLE payable_invoices; PRAGMA user_version=26";
                 command.ExecuteNonQuery();
             }
             var store = new SqliteHouseholdStore(path);
             Equal(0, store.LoadInvoices().Invoices.Count);
-            Equal(1, Directory.GetFiles(directory, "*.voor-versie-27-*.db").Length);
+            Equal(1, Directory.GetFiles(directory, $"*.voor-versie-{SqliteHouseholdStore.SchemaVersion}-*.db").Length);
             var data = new InvoiceData { Mail = new(Mailbox, true), Reminders = new(true) };
             var invoice = new PayableInvoice { Issuer = "Voorbeeld", Amount = 50, DueDate = new(2026, 12, 30) };
             data.Invoices.Add(invoice);

@@ -93,9 +93,10 @@ public static partial class SpendingLearning
         return DateFromDescription(transaction);
     }
 
-    public static IReadOnlyList<AccountingLine> VariableLines(HouseholdData data, Guid accountId)
+    public static IReadOnlyList<AccountingLine> VariableLines(HouseholdData data, Guid accountId,
+        IReadOnlySet<Guid>? categories = null)
     {
-        var selected = SpendingForecast.CategoryIds(data);
+        var selected = categories ?? SpendingForecast.CategoryIds(data);
         return TransactionAccounting.Lines(data, data.Transactions.Where(t => t.AccountId == accountId && t.Amount < 0 &&
             t.Kind == TransactionKind.Normal && t.RecurringPaymentId == null))
             .Where(l => l.Treatment == AllocationTreatment.Ordinary && l.TypicalSpending > 0 &&

@@ -1,0 +1,7 @@
+.calendar-review-day { margin: 1rem 0; }
+.calendar-review-day h4 { margin: 0 0 .45rem; }
+.calendar-review-list { margin: 0; padding: 0; list-style: none; }
+.calendar-review-list:empty { display: none; }
+.calendar-review-list li { padding: .65rem 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+.calendar-review-list small { display: block; color: var(--muted); }
+.calendar-review-link { margin: .2rem .4rem; }

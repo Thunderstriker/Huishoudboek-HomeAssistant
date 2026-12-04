@@ -134,3 +134,29 @@ never creates transactions or changes recorded bank balances.
   allocations, year-long Wednesday/Saturday history, rare off-day purchases, medical
   irregularity, no double deduction, empty/legacy settings and both UI languages
   with synthetic regression tests. Record Dutch release notes under 0.3.3.3.
+
+## Forecast follow-up and adaptive learning — 0.5.2
+
+- Go back to the earliest month with recorded activity, confirmed coverage or a
+  saved forecast for the selected account. Today returns to the current date;
+  the calendar still looks up to 90 days ahead. Earlier months without a saved
+  forecast show recorded activity and disclose missing statement coverage.
+- The service saves dated forecasts locally at startup and updates future dates
+  when the date or administration changes. Keep the last snapshot made before the
+  target day. Keep a scheduled item's earlier prediction if an early booking
+  replaces it or its learned date has already arrived. Never backfill predictions.
+- Compare bank-funded category allocations by supported purchase date, with the
+  original booking date available. A covered quiet day can settle at zero once its
+  booking window is complete; gaps and ambiguous purchase dates remain open.
+  Compare fixed items via their existing occurrence links, showing both dates
+  and amounts. Undated spending reserves are excluded from comparisons.
+- Fit the adaptive forecast from the available confirmed history, without a fixed
+  lookback: long-term and faster-moving estimates track weekday frequency and
+  amount separately. Linked recurring income teaches amount and timing separately;
+  date candidates include weekend shifts, month-end weekdays and repeatable offsets.
+- Save the adaptive prediction alongside the existing forecast and score both on
+  the same completed days or linked receipts. The month review shows observed
+  differences and average absolute error. The adaptive forecast is for evaluation;
+  it does not apply changes to scheduled payments or projected balances.
+- Schema 28 stores snapshots in the existing SQLite database and includes them in
+  full backups. Older backups restore without historical predictions.

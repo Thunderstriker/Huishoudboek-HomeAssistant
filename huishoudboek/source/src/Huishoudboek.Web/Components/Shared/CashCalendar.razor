@@ -1,4 +1,5 @@
 @inherits PageBase
+@inject IWebAdministration Administration
 
 <section class="cash-calendar" aria-labelledby="cash-calendar-title">
     <div class="calendar-heading">
@@ -13,6 +14,8 @@
             </div>
         </div>
     </div>
+    @if (month >= CurrentMonth)
+    {
     <div class="calendar-summary">
         <div><span>@L["CalendarNextRisk"]</span><strong>@(nextRisk?.ToString("dd-MM-yyyy") ?? L["None"].Value)</strong></div>
         <div><span>@L["CalendarLowest"]</span><strong>@Money(calendarLowest)</strong><small>@calendarLowestDate.ToString("dd-MM-yyyy")</small></div>
@@ -26,6 +29,15 @@
         <li><span class="estimate-key">@EstimateIcon("CalendarLearned")</span>@L["CalendarLearned"]</li>
         <li><span class="estimate-key">@EstimateIcon("CalendarEveryday")</span>@L["CalendarEveryday"]</li>
     </ul>
+    }
+    @if (month <= CurrentMonth && review != null)
+    {
+        <CalendarReviewSummary Review="review" />
+        @if (GridDates().Any(date => MonthStart(date) == month && date <= State.Today && HasReview(date)))
+        {
+            <p class="muted calendar-review-key"><span aria-hidden="true">Δ · </span>@L["CalendarReviewKey"]</p>
+        }
+    }
     <div class="calendar-weekdays" aria-hidden="true">
         @for (var i = 0; i < 7; i++)
         { <span>@(new DateOnly(2026, 11, 16).AddDays(i).ToString("ddd", UiCulture.Culture))</span> }
@@ -33,7 +45,7 @@
     <div class="calendar-grid" role="group" aria-label="@month.ToString("MMMM yyyy", UiCulture.Culture)">
         @foreach (var date in GridDates())
         {
-            var available = date.Month == month.Month && date >= FirstMonth && date <= End && date >= Forecast.Account.OpeningDate;
+            var available = MonthStart(date) == month && date <= End && date >= Forecast.Account.OpeningDate;
             var balance = Balance(date);
             var risk = date > State.Today && balance != null ? Risk(date, balance) : (FinancialDayRisk?)null;
             var items = Items(date).ToList();
@@ -41,7 +53,7 @@
             <button type="button" class="calendar-day @(risk is { } level ? RiskClass(level) : "actual-day") @(date == selectedDate ? "selected" : "") @(date == State.Today ? "today" : "")"
                     disabled="@(!available)" aria-pressed="@(date == selectedDate ? "true" : "false")" aria-current="@(date == State.Today ? "date" : null)"
                     aria-label="@DayLabel(date, balance, risk, items)" @onclick="() => SelectDay(date)">
-                <span class="day-heading"><time datetime="@date.ToString("yyyy-MM-dd")">@date.Day</time><span aria-hidden="true">@(risk is { } r ? RiskSymbol(r) : "")</span></span>
+                <span class="day-heading"><time datetime="@date.ToString("yyyy-MM-dd")">@date.Day</time><span aria-hidden="true">@(risk is { } r ? RiskSymbol(r) : available && HasReview(date) ? "Δ" : "")</span></span>
                 @if (available)
                 {
                     <span class="day-items">
@@ -74,8 +86,16 @@
             <dl class="day-metrics">
                 <div><dt>@L["OpeningBalance"]</dt><dd>@Money(selected.OpeningBalance)</dd></div>
                 @if (selectedDate > State.Today) { <div><dt>@L["LowestBalance"]</dt><dd>@Money(selected.LowestBalance)</dd></div> }
-                <div><dt>@L[selectedDate > State.Today ? "ClosingBalance" : "BalanceToday"]</dt><dd>@Money(selected.ClosingBalance)</dd></div>
+                <div><dt>@L[selectedDate == State.Today ? "BalanceToday" : "ClosingBalance"]</dt><dd>@Money(selected.ClosingBalance)</dd></div>
             </dl>
+            @if (selectedDate <= State.Today && !coverage.Any(p => p.From <= selectedDate && p.Through >= selectedDate))
+            { <p class="notice warning">@L["CalendarUnconfirmedDay"]</p> }
+            @if (reviewUnavailable)
+            { <p class="notice warning">@L["CalendarReviewUnavailable"]</p> }
+            else if (review != null)
+            {
+                <CalendarReviewDay Review="review" Date="selectedDate" FollowDate="GoToDate" />
+            }
             @if (!Items(selectedDate).Any()) { <p class="muted">@L["CalendarNoItems"]</p> }
             <ul class="calendar-item-list">
                 @foreach (var item in Items(selectedDate))
@@ -138,16 +158,51 @@
     private int shortfallDays;
     private decimal calendarLowest;
     private DateOnly calendarLowestDate;
-    private DateOnly FirstMonth => new(State.Today.Year, State.Today.Month, 1);
-    private DateOnly End => State.Today.AddDays(90);
+    private DateOnly CurrentMonth => MonthStart(State.Today);
+    private DateOnly FirstMonth { get; set; }
+    private DateOnly End => State.Today.AddDays(AdaptiveCalendarForecast.HorizonDays);
+    private DateOnly firstActual;
+    private IReadOnlyList<StatementPeriod> coverage = [];
+    private List<(DateOnly Date, CalendarItem Item)> actualItems = [];
+    private CalendarMonthReview? review;
+    private int reviewRequest;
+    private bool reviewUnavailable;
     private decimal CommittedReserve => -Forecast.Events.Where(e => e.PurchaseDate <= State.Today && e.Amount < 0).Sum(e => e.Amount);
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
-        if (month == default || month < FirstMonth || month > End) month = FirstMonth;
-        if (selectedDate == default || accountId != Forecast.Account.Id) { selectedDate = month == FirstMonth ? State.Today : month; adjustments.Clear(); }
+        var accountChanged = month == default || accountId != Forecast.Account.Id;
         accountId = Forecast.Account.Id;
+        coverage = BankImportCoverage.ConfirmedPeriods(State.Data, accountId).Where(p => p.From <= State.Today && p.Through >= Forecast.Account.OpeningDate).ToList();
+        actualItems = State.Data.Transactions.Where(t => t.Date <= State.Today && (t.AccountId == accountId || t.CounterAccountId == accountId))
+            .Select(t =>
+            {
+                var date = t.Kind == TransactionKind.Normal && t.Amount < 0 && t.RecurringPaymentId == null
+                    ? SpendingLearning.PurchaseDate(State.Data, t).Date ?? t.Date : t.Date;
+                return (date < Forecast.Account.OpeningDate ? t.Date : date,
+                    new CalendarItem(TransactionRecognition.DisplayName(State.Data, t), Finance.AccountEffect(t, accountId), "RecordedEntry", false, t.Id, t.Date));
+            }).ToList();
+        firstActual = actualItems.Select(t => t.Date).Concat(coverage.Select(p => p.From)).Append(State.Today).Min();
+        if (firstActual < Forecast.Account.OpeningDate) firstActual = Forecast.Account.OpeningDate;
+        if (accountChanged)
+        {
+            FirstMonth = MonthStart(firstActual);
+            month = CurrentMonth;
+            SelectDay(State.Today);
+        }
+        if (month > End || selectedDate < Forecast.Account.OpeningDate) { month = CurrentMonth; SelectDay(State.Today); }
         days = Forecast.Days.Where(d => d.Date <= End).ToDictionary(d => d.Date);
+        RebuildItems();
+        shortfallDays = days.Values.Count(d => d.LowestBalance < 0);
+        nextRisk = days.Values.Where(d => Risk(d.Date, d) >= FinancialDayRisk.BufferRisk).Select(d => (DateOnly?)d.Date).Min();
+        var low = days.Values.OrderBy(d => d.LowestBalance).ThenBy(d => d.Date).FirstOrDefault();
+        calendarLowest = low != null ? Math.Min(Forecast.CurrentBalance, low.LowestBalance) : Forecast.CurrentBalance;
+        calendarLowestDate = low != null && low.LowestBalance < Forecast.CurrentBalance ? low.Date : State.Today;
+        await LoadReview();
+    }
+
+    private void RebuildItems()
+    {
         items = [];
         foreach (var e in Forecast.Events.Where(e => !e.IsUncertain && e.Date <= End))
         {
@@ -165,20 +220,36 @@
             var residual = Math.Max(0, day.VariableSpending - learned);
             if (residual > 0) Add(day.Date, new(L["CalendarEverydayName"], -residual, "CalendarEveryday", true));
         }
-        foreach (var t in State.Data.Transactions.Where(t => t.Date <= State.Today &&
-            (t.AccountId == Forecast.Account.Id || t.CounterAccountId == Forecast.Account.Id)))
-        {
-            var date = t.Kind == TransactionKind.Normal && t.Amount < 0 && t.RecurringPaymentId == null
-                ? SpendingLearning.PurchaseDate(State.Data, t).Date ?? t.Date : t.Date;
-            if (date >= FirstMonth && date <= State.Today)
-                Add(date, new(TransactionRecognition.DisplayName(State.Data, t), Finance.AccountEffect(t, Forecast.Account.Id), "RecordedEntry", false, t.Id, t.Date));
-        }
-        shortfallDays = days.Values.Count(d => d.LowestBalance < 0);
-        nextRisk = days.Values.Where(d => Risk(d.Date, d) >= FinancialDayRisk.BufferRisk).Select(d => (DateOnly?)d.Date).Min();
-        var low = days.Values.OrderBy(d => d.LowestBalance).ThenBy(d => d.Date).FirstOrDefault();
-        calendarLowest = low != null ? Math.Min(Forecast.CurrentBalance, low.LowestBalance) : Forecast.CurrentBalance;
-        calendarLowestDate = low != null && low.LowestBalance < Forecast.CurrentBalance ? low.Date : State.Today;
+        foreach (var entry in actualItems.Where(e => MonthStart(e.Date) == month)) Add(entry.Date, entry.Item);
     }
+
+    private async Task LoadReview()
+    {
+        var request = ++reviewRequest;
+        review = null;
+        reviewUnavailable = false;
+        try
+        {
+            var saved = await Administration.CalendarForecastsAsync(accountId, month, State.Today);
+            if (request != reviewRequest) return;
+            var first = saved.FirstDate is { } date && date < firstActual ? date : firstActual;
+            if (first < Forecast.Account.OpeningDate) first = Forecast.Account.OpeningDate;
+            FirstMonth = MonthStart(first);
+            if (month < FirstMonth)
+            {
+                await GoToDate(first);
+                return;
+            }
+            review = new CalendarMonthReview(State.Data, Forecast.Account, month, State.Today, saved.Days);
+        }
+        catch (Exception)
+        {
+            if (request == reviewRequest) reviewUnavailable = true;
+        }
+    }
+
+    private bool HasReview(DateOnly date) => review != null && (review.Spending[date].Any() ||
+        review.Payments[date].Any(p => date <= State.Today || p.Actual != null));
     private void Add(DateOnly date, CalendarItem item)
     { if (!items.TryGetValue(date, out var list)) items[date] = list = []; list.Add(item); }
     private IEnumerable<CalendarItem> Items(DateOnly date) => items.GetValueOrDefault(date) ?? Enumerable.Empty<CalendarItem>();
@@ -190,7 +261,7 @@
     private DailyBalance? Balance(DateOnly date)
     {
         if (date > State.Today) return days.GetValueOrDefault(date);
-        if (date < FirstMonth || date < Forecast.Account.OpeningDate) return null;
+        if (MonthStart(date) != month || date < Forecast.Account.OpeningDate) return null;
         var closing = Finance.Balance(State.Data, Forecast.Account, date);
         return new(date, date > Forecast.Account.OpeningDate ? Finance.Balance(State.Data, Forecast.Account, date.AddDays(-1)) : Forecast.Account.OpeningBalance, 0, 0, 0, closing, closing);
     }
@@ -213,15 +284,31 @@
         Risk(date, balance) == FinancialDayRisk.Busy ? L["CalendarReasonBusy"] : L["CalendarReasonComfortable"];
     private string DayLabel(DateOnly date, DailyBalance? balance, FinancialDayRisk? risk, List<CalendarItem> items) =>
         $"{date.ToString("D", UiCulture.Culture)} · {(risk is { } r ? L[RiskKey(r)].Value : L["CalendarActual"].Value)} · {L["CalendarItemCount", items.Count]} · {(balance != null ? Money(balance.ClosingBalance) : L["CalendarOutside"].Value)}" +
-        (date.Month == month.Month && items.Any(i => i.Estimated) ? " · " + string.Join(" · ", items.Where(i => i.Estimated).GroupBy(i => i.Source).Select(g => EstimateDescription(g))) : "");
+        (MonthStart(date) == month && HasReview(date) ? " · " + L["CalendarReviewTitle"].Value : "") +
+        (MonthStart(date) == month && items.Any(i => i.Estimated) ? " · " + string.Join(" · ", items.Where(i => i.Estimated).GroupBy(i => i.Source).Select(g => EstimateDescription(g))) : "");
     private string EstimateDescription(IEnumerable<CalendarItem> estimates) =>
         $"{L[estimates.First().Source]} · {string.Join(" · ", estimates.Select(i => $"{i.Name}: {SignedMoney(i.Amount)}"))}";
     private RenderFragment EstimateIcon(string source) => @<span class="estimate-icon" aria-hidden="true">
         @if (source == "CalendarLearned") { <DashboardIcon Name="trends" /> }
         else { <span>≈</span> }
     </span>;
-    private void MoveMonth(int offset) { month = month.AddMonths(offset); SelectDay(month < State.Today ? State.Today : month); }
-    private void Today() { month = FirstMonth; SelectDay(State.Today); }
+    private static DateOnly MonthStart(DateOnly date) => new(date.Year, date.Month, 1);
+    private Task MoveMonth(int offset)
+    {
+        var target = month.AddMonths(offset);
+        if (target == CurrentMonth) return GoToDate(State.Today);
+        return GoToDate(target < Forecast.Account.OpeningDate ? Forecast.Account.OpeningDate : target);
+    }
+    private Task Today() => GoToDate(State.Today);
+    private async Task GoToDate(DateOnly date)
+    {
+        var next = MonthStart(date);
+        SelectDay(date);
+        if (next == month) return;
+        month = next;
+        RebuildItems();
+        await LoadReview();
+    }
     private void SelectDay(DateOnly date) { selectedDate = date; adjustments.Clear(); }
     private string AdjustmentText(ExpectedSpending estimate) => adjustments.GetValueOrDefault(estimate.HabitId) ?? estimate.Amount.ToString(UiCulture.Culture);
     private Task Skip(ExpectedSpending estimate) => State.RunAsync(() => State.SaveAsync(d => SpendingLearning.SetAdjustment(d, estimate.HabitId, estimate.Date, 0)));
@@ -234,4 +321,5 @@
         adjustments.Clear();
     });
     private sealed record CalendarItem(string Name, decimal Amount, string Source, bool Estimated, Guid? TransactionId = null, DateOnly? BookingDate = null);
+    public override void Dispose() { reviewRequest++; base.Dispose(); }
 }

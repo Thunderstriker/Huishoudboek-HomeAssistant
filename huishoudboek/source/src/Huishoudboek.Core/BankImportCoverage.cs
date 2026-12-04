@@ -16,7 +16,7 @@ public static class BankImportCoverage
         if (through < from) return [];
         var missing = new List<StatementPeriod>();
         var next = from;
-        foreach (var period in Periods(data, accountId).OrderBy(p => p.From))
+        foreach (var period in ConfirmedPeriods(data, accountId).OrderBy(p => p.From))
         {
             if (period.Through < next) continue;
             if (period.From > through) break;
@@ -28,13 +28,13 @@ public static class BankImportCoverage
         return missing;
     }
 
-    private static IEnumerable<StatementPeriod> Periods(HouseholdData data, Guid accountId) => data.ImportBatches
+    public static IEnumerable<StatementPeriod> ConfirmedPeriods(HouseholdData data, Guid accountId) => data.ImportBatches
         .Where(b => b.AccountId == accountId && !b.Undone && b.CoverageFrom != null && b.CoverageThrough != null)
         .Select(b => new StatementPeriod(b.CoverageFrom!.Value, b.CoverageThrough!.Value))
         .Concat(data.AccountStatementPeriods.Where(p => p.AccountId == accountId && IsCurrent(data, p))
             .Select(p => new StatementPeriod(p.From, p.Through)));
 
-    public static DateOnly? ConfirmedThrough(HouseholdData data, Guid accountId) => Periods(data, accountId)
+    public static DateOnly? ConfirmedThrough(HouseholdData data, Guid accountId) => ConfirmedPeriods(data, accountId)
         .Select(p => (DateOnly?)p.Through).Max();
 
     public static void ConfirmAccountPeriod(HouseholdData data, Guid accountId, DateOnly from, DateOnly through, DateOnly today, Guid? periodId = null)
