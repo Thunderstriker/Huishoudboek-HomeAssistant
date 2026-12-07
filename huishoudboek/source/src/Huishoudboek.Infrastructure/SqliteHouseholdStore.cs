@@ -14,7 +14,7 @@ namespace Huishoudboek.Infrastructure;
 public sealed partial class SqliteHouseholdStore : IAdministrationStore
 {
     public const long MaximumRestoreBytes = 256L * 1024 * 1024;
-    public const int SchemaVersion = 28;
+    public const int SchemaVersion = 29;
     private readonly string _path;
     public string DatabasePath => _path;
 
@@ -212,6 +212,7 @@ public sealed partial class SqliteHouseholdStore : IAdministrationStore
         if (version < 26) CreateCryptoSyncTables(connection, tx);
         if (version < 27) CreateInvoiceTable(connection, tx);
         if (version < 28) CreateCalendarForecastTable(connection, tx);
+        if (version < 29) Execute(connection, tx, "ALTER TABLE [Category] ADD COLUMN [Icon] TEXT NULL");
         Execute(connection, tx, $"PRAGMA user_version={SchemaVersion}");
         tx.Commit();
         CheckDatabase(connection);
@@ -376,6 +377,7 @@ public sealed partial class SqliteHouseholdStore : IAdministrationStore
 
     private static string? PreviousDefault(Type type, string property, int version)
     {
+        if (version < 29 && type == typeof(Category) && property == nameof(Category.Icon)) return "NULL";
         if (version < 22 && type == typeof(EnergyReading) && property == nameof(EnergyReading.Resolution)) return "0";
         if (version < 21 && type == typeof(SubscriptionContract) && property == nameof(SubscriptionContract.IsIndefinite)) return "0";
         if (version < 18 && type == typeof(Category) && property == nameof(Category.ParentId)) return "NULL";

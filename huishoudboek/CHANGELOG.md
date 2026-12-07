@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.1
+
+- Budgetten toont uitzonderlijke categorieën met een pictogram en plaatst de
+  pictogrammen dichter bij de categorienaam.
+- Transacties toont het boekingstype één keer, na de categorie.
+- Vaste posten toont bij de geplande datum en het geplande bedrag of de gekoppelde
+  bankboeking overeenkomt. Open een afwijking om de werkelijke waarde te zien.
+- Vaste posten, Transactieherkenning en Rekeningen & eigenaren hebben directe
+  pictogramknoppen voor rijacties zoals bewerken, bekijken en verwijderen.
+- Kies een pictogram bij het aanmaken of bewerken van een categorie. Het staat
+  naast de categorienaam en blijft bewaard in databaseback-ups (schema 29).
+
 ## 0.6
 
 - Overzichtelijkere pagina’s met herkenbare pictogrammen, kortere teksten en

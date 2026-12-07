@@ -14,8 +14,9 @@
     gap: .15rem .4rem;
 }
 
-.category-title ::deep .info-trigger {
+.category-title ::deep > .info-trigger {
     margin-block: -.5rem;
+    justify-content: start;
 }
 
 .budget-table-scroll { container-type: inline-size; }
@@ -54,7 +55,7 @@
 
     .budget-table .category-cell { grid-area: 1 / 1 / 2 / -1; padding-inline-end: 3.25rem; min-height: 44px; align-content: center; }
     .category-name { padding-inline-start: calc(var(--category-depth, 0) * .4rem); }
-    .category-title ::deep .info-trigger { margin-block: 0; }
+    .category-title ::deep > .info-trigger { margin-block: 0; }
     .category-actions { grid-area: 1 / 2; justify-self: end; width: auto; }
     .budget-cell-label { display: block; color: var(--muted); font-size: .85rem; }
     .budget-table ::deep .budget-usage { min-width: 0; }

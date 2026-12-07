@@ -276,6 +276,7 @@ public sealed class EditorDraft(string title, string revision)
         if (!renameOnly)
         {
             draft._category = true;
+            draft.Choice("categoryIcon", "CategoryIcon", CategoryIcons.Options(), CategoryIcons.Contains(item.Icon) ? item.Icon! : "");
             var excluded = CategoryHierarchy.SubtreeIds(s.Data, item.Id);
             draft.Choice("parent", "ParentCategory", new[] { new FieldOption("", UiCulture.Text("RootCategory")) }
                 .Concat(CategoryHierarchy.Ordered(s.Data).Where(e => !excluded.Contains(e.Category.Id))
@@ -288,6 +289,7 @@ public sealed class EditorDraft(string title, string revision)
         draft.Apply = d => { if (renameOnly) Categorization.RenameCategory(d, item.Id, draft.Text("name"));
             else HouseholdEdits.SaveCategory(d, item with { Name = draft.Text("name"), ParentId = draft.OptionalId("parent"), MonthlyBudget = draft.Number("budget"),
                 Purpose = Enum.Parse<CategoryPurpose>(draft.Text("purpose")),
+                Icon = draft.Text("categoryIcon") is { Length: > 0 } icon ? icon : null,
                 IsEssential = draft.Text("purpose") == "Normal" && bool.Parse(draft.Text("essential")),
                 IsExceptional = draft.Text("purpose") == "Normal" && bool.Parse(draft.Text("exceptional")) }); }; return draft;
     }

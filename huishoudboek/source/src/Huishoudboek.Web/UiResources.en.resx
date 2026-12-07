@@ -984,6 +984,16 @@ Amounts, bank text, balances, principal repayments and import history are preser
   <data name="SavingsPurpose" xml:space="preserve"><value>Savings &amp; investments</value></data>
   <data name="OwnAccountPurpose" xml:space="preserve"><value>Between own accounts</value></data>
   <data name="CategorySettings" xml:space="preserve"><value>Category settings</value></data>
+  <data name="CategoryIcon" xml:space="preserve"><value>Category icon</value></data>
+  <data name="NoCategoryIcon" xml:space="preserve"><value>No icon</value></data>
+  <data name="CategoryIconHome" xml:space="preserve"><value>Home</value></data>
+  <data name="CategoryIconGroceries" xml:space="preserve"><value>Groceries</value></data>
+  <data name="CategoryIconTransport" xml:space="preserve"><value>Transport</value></data>
+  <data name="CategoryIconEnergy" xml:space="preserve"><value>Energy</value></data>
+  <data name="CategoryIconDining" xml:space="preserve"><value>Food &amp; drink</value></data>
+  <data name="CategoryIconShopping" xml:space="preserve"><value>Shopping</value></data>
+  <data name="CategoryIconHealth" xml:space="preserve"><value>Health</value></data>
+  <data name="CategoryIconGifts" xml:space="preserve"><value>Gifts</value></data>
   <data name="CategoryPurposeHelp" xml:space="preserve"><value>Give savings a category that counts as ‘Savings &amp; investments’. Movements between current accounts count as ‘Between own accounts’. Use the same treatment on both sides if you import both accounts. No need to match two entries; categorizing never changes balances.</value></data>
   <data name="SavingsCountingNote" xml:space="preserve"><value>Net set aside = debits minus receipts in savings categories on current accounts, on their own bank date. The savings/investment side is not counted again. A withdrawal reduces contributions, not income. This is not a balance or investment return. The owner filter follows the current account.</value></data>
   <data name="OwnAccountCountingNote" xml:space="preserve"><value>These categories count as neither income, spending nor savings. Use this treatment on both sides of movements between your current accounts or between savings/investment accounts. Bank amounts still affect their own account balances.</value></data>
@@ -1035,6 +1045,14 @@ Amounts, bank text, balances, principal repayments and import history are preser
   <data name="ImportCoverageHelp" xml:space="preserve"><value>Optional: complete coverage lets the app distinguish missing payments from bank data still awaiting import. Confirm only an unfiltered statement where every valid row is selected or already imported. Deselected uncertain matches prevent confirmation. Empty statements can also confirm quiet periods. Otherwise leave this unchecked.</value></data>
   <data name="MonthlyPaymentStatus" xml:space="preserve"><value>Payments by month</value></data>
   <data name="RecurringMonthIntro" xml:space="preserve"><value>See what was expected in the selected month and which amounts are already linked to bank entries.</value></data>
+  <data name="RecurringComparisonNote" xml:space="preserve"><value>A check mark means the linked bank entry matches the planned date or amount. Open a cross to see the actual value.</value></data>
+  <data name="RecurringPlannedAmount" xml:space="preserve"><value>Planned amount</value></data>
+  <data name="RecurringDateMatches" xml:space="preserve"><value>Date matches</value></data>
+  <data name="RecurringDateDiffers" xml:space="preserve"><value>Date differs</value></data>
+  <data name="RecurringActualDate" xml:space="preserve"><value>Actual bank date: {0}</value></data>
+  <data name="RecurringAmountMatches" xml:space="preserve"><value>Amount matches</value></data>
+  <data name="RecurringAmountDiffers" xml:space="preserve"><value>Amount differs</value></data>
+  <data name="RecurringActualAmount" xml:space="preserve"><value>Actual bank amount: {0}</value></data>
   <data name="NoMonthlyPayments" xml:space="preserve"><value>No payments scheduled for this month. Use Schedules to view or add recurring items.</value></data>
   <data name="RecurringStatusNote" xml:space="preserve"><value>No link does not mean unpaid. A payment is only ‘Not found’ after its full recognition window is covered by confirmed complete bank periods. Coverage gaps and older imports with unknown coverage wait for bank data.</value></data>
   <data name="RecurringDefinitions" xml:space="preserve"><value>Manage schedules and recognition</value></data>
@@ -1771,6 +1789,7 @@ Amounts, bank text, balances, principal repayments and import history are preser
   <data name="BudgetPaceNotStarted" xml:space="preserve"><value>Month has not started</value></data>
   <data name="InfoAbout" xml:space="preserve"><value>More information: {0}</value></data>
   <data name="CategoryEssentialDescription" xml:space="preserve"><value>These are expenses you still need to cover if you have no income.</value></data>
+  <data name="CategoryExceptionalDescription" xml:space="preserve"><value>These expenses count towards balances and budgets, but are excluded from everyday spending estimates.</value></data>
   <data name="InvoiceChooseAuthorizationFile" xml:space="preserve"><value>Choose authorization file</value></data>
   <data name="InvoiceAuthorizationHelp" xml:space="preserve"><value>Use the authorization file created by the Gmail helper script in the guide. Scanning stays off until you enable it below.</value></data>
   <data name="InvoiceAutoScan" xml:space="preserve"><value>Scan invoices automatically</value></data>

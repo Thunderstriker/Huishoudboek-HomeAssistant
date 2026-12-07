@@ -76,6 +76,42 @@ label.check { display: flex; align-items: flex-start; gap: .55rem; overflow-wrap
 .title-with-info + :is(.actions, .table-scroll, .filters, .setup-progress) { margin-block-start: .65rem; }
 .setup-progress { display: block; width: min(100%, 22rem); accent-color: var(--accent); }
 .page-shortcuts { margin-bottom: 1rem; }
+.row-controls { display: flex; align-items: center; gap: .375rem; }
+.row-controls-heading { text-align: end; }
+.row-controls-cell { width: 1%; }
+.row-controls-cell .row-controls { justify-content: flex-end; }
+.account-check .row-controls { flex-wrap: wrap; margin-block: .5rem; }
+:root .app-shell button.row-action-button { flex: none; width: 44px; min-height: 44px; padding: 0; }
+:root .app-shell button.row-action-delete { color: var(--danger); }
+.row-name, .responsive-row-table :is(th, td) { overflow-wrap: anywhere; }
+.responsive-row-table { container-type: inline-size; }
+.responsive-row-table th { white-space: normal; }
+.responsive-row-table td small { display: block; }
+@container (max-width: 48rem) {
+    .responsive-row-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    .responsive-row-table :is(table, tbody, td) { display: block; }
+    .responsive-row-table tbody tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .6rem .85rem;
+        padding: .75rem .25rem;
+        border-top: 1px solid var(--border);
+    }
+    .responsive-row-table td { padding: 0; border: 0; }
+    .responsive-row-table td.money { text-align: start; white-space: normal; }
+    .responsive-row-table td[data-label]::before { content: attr(data-label) / ""; display: block; color: var(--muted); font-size: .85rem; }
+    .responsive-row-table td:first-child:not([data-label]) { grid-column: 1 / -1; font-weight: 600; }
+    .responsive-row-table .row-controls-cell { grid-column: 1 / -1; width: auto; }
+}
+.category-icon { display: inline-flex; margin-inline-end: .3em; vertical-align: -.2em; color: var(--accent); }
+.category-icon > svg { width: 1em; height: 1em; }
+label > .category-icon { margin-inline: .4em 0; }
 .outlook-totals { margin: .65rem 0 0; }
 .outlook-totals dt { color: inherit; }
 .invoice-count { font-variant-numeric: tabular-nums; }

@@ -63,20 +63,21 @@ internal static class ActionMenuTests
             html = Render<TransactionActions>(state, new Dictionary<string, object?> { [nameof(TransactionActions.Transaction)] = transaction });
             Actions(html, "Edit", "PurchaseNew", "TransactionHandling", "Delete");
         }));
-        yield return ("Recognition menus retain edit and preview while deletion stays unavailable for shared plans in both languages", () => WithCultures(() =>
+        yield return ("Recognition rows have labelled icon buttons, with deletion unavailable for shared plans in both languages", () => WithCultures(() =>
         {
             var (state, _) = Fixture();
             var plan = new RecurringPayment { Name = "Insurance", AccountId = state.Data.Accounts[0].Id };
             state.Data.RecurringPayments.Add(plan);
             state.Data.Rules.Add(new() { Name = "Shop", Contains = "SHOP" });
             state.Data.Rules.Add(new() { Name = "Insurance", Contains = "POLICY", RecurringPaymentId = plan.Id });
-            var html = Render<Recognition>(state); var menus = Menus(html);
-            Equal(2, menus.Count);
-            Actions(menus[0].Value, "Edit", "PreviewRecognition", "Delete");
-            Actions(menus[1].Value, "Edit", "PreviewRecognition");
-            True(menus[0].Value.Contains("class=\"menu-delete\""));
-            True(!menus[1].Value.Contains("class=\"menu-delete\""));
-            True(html.Contains(WebUtility.HtmlEncode(UiCulture.Text("ActionsFor", "SHOP"))));
+            var html = Render<Recognition>(state);
+            Equal(0, Menus(html).Count);
+            var buttons = Regex.Matches(html, "<button[^>]*class=\"row-action-button[^\"]*\"[^>]*aria-label=\"([^\"]+)\"[^>]*>\\s*<svg");
+            var labels = buttons.Select(button => WebUtility.HtmlDecode(button.Groups[1].Value));
+            var expected = new[] { "Edit", "PreviewRecognition", "Delete" }.Select(key => UiCulture.Text(key) + ": SHOP")
+                .Concat(new[] { "Edit", "PreviewRecognition" }.Select(key => UiCulture.Text(key) + ": POLICY"));
+            True(labels.SequenceEqual(expected));
+            Equal(1, Regex.Matches(html, "row-action-delete").Count);
         }));
     }
 

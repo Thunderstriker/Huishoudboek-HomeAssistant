@@ -11,6 +11,7 @@ using Microsoft.Data.Sqlite;
 
 internal static class CategoryHierarchyTests
 {
+    internal const string RemoveSchema29Column = "ALTER TABLE Category DROP COLUMN Icon;";
     private static readonly DateOnly Today = new(2026, 11, 23);
 
     public static IEnumerable<(string Name, Action Run)> All()
@@ -187,6 +188,43 @@ internal static class CategoryHierarchyTests
             var target = new SqliteHouseholdStore(System.IO.Path.Combine(directory, "target.db")); target.Save(new Fixture().Data);
             target.Restore(backup); True(target.Load().Categories.All(c => c.ParentId == null));
             Equal(FinancialSnapshot(f.Data), FinancialSnapshot(target.Load()));
+        }));
+        yield return ("Category icons are optional after a schema 28 upgrade and survive backup and restore", () => InDirectory(directory =>
+        {
+            var f = new Fixture();
+            var path = System.IO.Path.Combine(directory, "legacy.db");
+            new SqliteHouseholdStore(path).Save(f.Data);
+            Sql(path, RemoveSchema29Column + "PRAGMA user_version=28;");
+            True(SqliteHouseholdStore.ReadBackup(path).Categories.All(c => c.Icon == null));
+            var store = new SqliteHouseholdStore(path, allowCreate: false);
+            var loaded = store.Load();
+            True(loaded.Categories.All(c => c.Icon == null));
+
+            var draft = EditorDraft.Category(f.State, f.Child);
+            var field = draft.Fields.Single(field => field.Key == "categoryIcon");
+            field.Value = "unsupported";
+            True(!draft.ValidateFields());
+            field.Value = "house";
+            True(draft.ValidateFields());
+            draft.Apply(loaded);
+            store.Save(loaded);
+            var backup = System.IO.Path.Combine(directory, "backup.db");
+            store.Backup(backup);
+            var restored = new SqliteHouseholdStore(System.IO.Path.Combine(directory, "restored.db"));
+            restored.Restore(backup);
+            var data = restored.Load();
+            var category = data.Categories.Single(c => c.Id == f.Child.Id);
+            Equal("house", category.Icon);
+            Equal(f.Child.ParentId, category.ParentId);
+
+            draft = EditorDraft.Category(f.State, category);
+            field = draft.Fields.Single(field => field.Key == "categoryIcon");
+            Equal("house", field.Value);
+            field.Value = "";
+            True(draft.ValidateFields());
+            draft.Apply(data);
+            restored.Save(data);
+            Equal(null, restored.Load().Categories.Single(c => c.Id == f.Child.Id).Icon);
         }));
         yield return ("Category reparenting saves atomically and retains stale-edit conflict protection", () => InDirectory(directory =>
         {

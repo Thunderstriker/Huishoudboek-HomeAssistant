@@ -1,0 +1,9 @@
+.transaction-category {
+    display: flex;
+    align-items: center;
+    gap: .25rem;
+    overflow-wrap: anywhere;
+}
+
+.transaction-category ::deep .allocation-line { display: block; }
+.transaction-category ::deep > .info-trigger { justify-content: start; margin-block: -.5rem; }

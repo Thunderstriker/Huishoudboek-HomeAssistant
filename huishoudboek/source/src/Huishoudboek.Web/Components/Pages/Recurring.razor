@@ -20,10 +20,25 @@
         @if (payments.Count == 0) { <p class="muted">@L["NoRecurringPlans"]</p> }
         else
         {
-            <div class="table-scroll"><table><thead><tr><th>@L["Name"]</th><th>@L["Account"]</th><th class="money">@L["AmountPerPayment"]</th><th>@L["FrequencyDay"]</th><th>@L["Category"]</th><th>@L["Period"]</th><th></th></tr></thead><tbody>
+            <div class="table-scroll responsive-row-table"><table role="table">
+            <thead role="rowgroup"><tr role="row">
+                <th role="columnheader" scope="col">@L["Name"]</th><th role="columnheader" scope="col">@L["Account"]</th><th role="columnheader" scope="col" class="money">@L["AmountPerPayment"]</th>
+                <th role="columnheader" scope="col">@L["FrequencyDay"]</th><th role="columnheader" scope="col">@L["Category"]</th><th role="columnheader" scope="col">@L["Period"]</th><th role="columnheader" scope="col" class="row-controls-heading">@L["Actions"]</th>
+            </tr></thead><tbody role="rowgroup">
             @foreach (var r in payments)
             {
-                <tr @key="r.Id"><td>@r.Name @if (r.IsMortgage) { <span class="badge">@L["Mortgage"]</span> }<LinkedContract RecurringPaymentId="r.Id" /></td><td>@State.AccountName(r.AccountId)</td><td class="money">@Money(r.Amount)</td><td>@EditorDraft.Frequency(r.Frequency) @(r.Frequency == PaymentFrequency.Once ? "" : L["PaymentDay", r.DayOfMonth].Value)</td><td>@State.CategoryName(r.CategoryId)</td><td>@r.StartDate.ToString("dd-MM-yyyy") – @(r.EndDate?.ToString("dd-MM-yyyy") ?? L[r.Frequency == PaymentFrequency.Once ? "Once" : "Ongoing"].Value)</td><td><div class="actions"><button @onclick="() => Draft = EditorDraft.Recurring(State, r)">@L["Edit"]</button><button @onclick="() => AskDelete(r)">@L["Delete"]</button></div></td></tr>
+                <tr role="row" @key="r.Id">
+                    <td role="cell">@r.Name @if (r.IsMortgage) { <span class="badge">@L["Mortgage"]</span> }<LinkedContract RecurringPaymentId="r.Id" /></td>
+                    <td role="cell" data-label="@L["Account"]">@State.AccountName(r.AccountId)</td>
+                    <td role="cell" class="money" data-label="@L["AmountPerPayment"]">@Money(r.Amount)</td>
+                    <td role="cell" data-label="@L["FrequencyDay"]">@EditorDraft.Frequency(r.Frequency) @(r.Frequency == PaymentFrequency.Once ? "" : L["PaymentDay", r.DayOfMonth].Value)</td>
+                    <td role="cell" data-label="@L["Category"]"><CategoryCaption CategoryId="r.CategoryId" /></td>
+                    <td role="cell" data-label="@L["Period"]">@r.StartDate.ToString("dd-MM-yyyy") – @(r.EndDate?.ToString("dd-MM-yyyy") ?? L[r.Frequency == PaymentFrequency.Once ? "Once" : "Ongoing"].Value)</td>
+                    <td role="cell" class="row-controls-cell"><div class="row-controls">
+                        <RowActionButton Icon="pencil" Label="@L["Edit"]" Subject="@r.Name" OnClick="() => Draft = EditorDraft.Recurring(State, r)" />
+                        <RowActionButton Icon="trash" Label="@L["Delete"]" Subject="@r.Name" OnClick="() => AskDelete(r)" />
+                    </div></td>
+                </tr>
             }
             </tbody></table></div>
         }
@@ -47,6 +62,7 @@ else
                 <h2>@L["MonthlyPaymentStatus"] · @(new DateTime(State.Year, State.Month, 1).ToString("MMMM yyyy", UiCulture.Culture))</h2>
                 <InfoPopover Topic="@L["MonthlyPaymentStatus"]">
                     <p>@L["RecurringMonthIntro"] @L["MatchBankEntries"] @L["AvoidDuplicateEstimates"]</p>
+                    <p>@L["RecurringComparisonNote"]</p>
                     <p>@L["RecurringStatusNote"] <a href="beheer">@L["ConfirmExistingStatementPeriods"]</a></p>
                 </InfoPopover>
             </div>
@@ -60,13 +76,46 @@ else
         @if (monthlyPayments.Count == 0) { <p class="muted">@L["NoMonthlyPayments"]</p> }
         else
         {
-            <div class="table-scroll"><table><thead><tr><th>@L["Name"]</th><th>@L["Account"]</th><th>@L["PlannedPaymentDate"]</th><th class="money">@L["Planned"]</th><th class="money">@L["Actual"]</th><th>@L["Status"]</th><th></th></tr></thead><tbody>
+            <div class="table-scroll monthly-payment-table-scroll"><table class="monthly-payment-table" role="table">
+            <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">@L["Name"]</th><th role="columnheader" scope="col">@L["Account"]</th><th role="columnheader" scope="col">@L["PlannedPaymentDate"]</th><th role="columnheader" scope="col" class="money">@L["RecurringPlannedAmount"]</th><th role="columnheader" scope="col">@L["Status"]</th></tr></thead>
+            <tbody role="rowgroup">
             @foreach (var (r, scheduledDue, status) in monthlyPayments)
             {
                 var linkedEntry = State.Data.Transactions.FirstOrDefault(t => t.RecurringPaymentId == r.Id && RecurringSchedule.LinkedDate(r, t) == scheduledDue);
-                <tr @key="r.Id"><td>@r.Name<LinkedContract RecurringPaymentId="r.Id" /></td><td>@State.AccountName(r.AccountId)</td><td>@scheduledDue.ToString("dd-MM-yyyy")</td><td class="money">@Money(r.Amount)</td><td class="money">@(linkedEntry != null ? Money(linkedEntry.Amount) : "—") @if (linkedEntry != null) { <small>@linkedEntry.Date.ToString("dd-MM-yyyy")</small> }</td>
-                    <td><InfoPopover Topic="@L[$"RecurringStatus{status}"]" Icon="@PaymentStatusIcon(status)" /></td>
-                    <td>@if (status == RecurringPaymentStatus.NeedsReview) { <a href="vaste-posten#koppelen">@L["ReviewRecurringMatches"]</a> }</td></tr>
+                <tr role="row" @key="r.Id">
+                    <td role="cell" class="payment-name">@r.Name<LinkedContract RecurringPaymentId="r.Id" /></td>
+                    <td role="cell" class="payment-account">@State.AccountName(r.AccountId)</td>
+                    <td role="cell">
+                        <span class="payment-cell-label" aria-hidden="true">@L["PlannedPaymentDate"]</span>
+                        <div class="planned-value">
+                            <span>@scheduledDue.ToString("dd-MM-yyyy")</span>
+                            @if (linkedEntry != null)
+                            {
+                                var matches = linkedEntry.Date == scheduledDue;
+                                <InfoPopover Topic="@L[matches ? "RecurringDateMatches" : "RecurringDateDiffers"]" Icon="@(matches ? "square-check" : "close")">
+                                    @if (!matches) { <p>@L["RecurringActualDate", linkedEntry.Date.ToString("dd-MM-yyyy")]</p> }
+                                </InfoPopover>
+                            }
+                        </div>
+                    </td>
+                    <td role="cell" class="money">
+                        <span class="payment-cell-label" aria-hidden="true">@L["RecurringPlannedAmount"]</span>
+                        <div class="planned-value">
+                            <span>@Money(r.Amount)</span>
+                            @if (linkedEntry != null)
+                            {
+                                var matches = linkedEntry.Amount == r.Amount;
+                                <InfoPopover Topic="@L[matches ? "RecurringAmountMatches" : "RecurringAmountDiffers"]" Icon="@(matches ? "square-check" : "close")">
+                                    @if (!matches) { <p>@L["RecurringActualAmount", Money(linkedEntry.Amount)]</p> }
+                                </InfoPopover>
+                            }
+                        </div>
+                    </td>
+                    <td role="cell" class="payment-status-cell"><div class="payment-status-summary">
+                        <InfoPopover Topic="@L[$"RecurringStatus{status}"]" Icon="@PaymentStatusIcon(status)" />
+                        @if (status == RecurringPaymentStatus.NeedsReview) { <a href="vaste-posten#koppelen">@L["ReviewRecurringMatches"]</a> }
+                    </div></td>
+                </tr>
             }
             </tbody></table></div>
         }

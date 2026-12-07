@@ -1,0 +1,7 @@
+@inject WebState State
+
+<CategoryIcon Name="@(State.Data.Categories.FirstOrDefault(c => c.Id == CategoryId)?.Icon)" />@State.CategoryName(CategoryId)
+
+@code {
+    [Parameter] public Guid? CategoryId { get; set; }
+}

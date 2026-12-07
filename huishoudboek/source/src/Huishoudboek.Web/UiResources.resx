@@ -984,6 +984,16 @@ Bedragen, bankteksten, saldi, aflossingen en importgeschiedenis blijven behouden
   <data name="SavingsPurpose" xml:space="preserve"><value>Sparen &amp; beleggen</value></data>
   <data name="OwnAccountPurpose" xml:space="preserve"><value>Tussen eigen rekeningen</value></data>
   <data name="CategorySettings" xml:space="preserve"><value>Categorie instellen</value></data>
+  <data name="CategoryIcon" xml:space="preserve"><value>Categoriepictogram</value></data>
+  <data name="NoCategoryIcon" xml:space="preserve"><value>Geen pictogram</value></data>
+  <data name="CategoryIconHome" xml:space="preserve"><value>Wonen</value></data>
+  <data name="CategoryIconGroceries" xml:space="preserve"><value>Boodschappen</value></data>
+  <data name="CategoryIconTransport" xml:space="preserve"><value>Vervoer</value></data>
+  <data name="CategoryIconEnergy" xml:space="preserve"><value>Energie</value></data>
+  <data name="CategoryIconDining" xml:space="preserve"><value>Eten &amp; drinken</value></data>
+  <data name="CategoryIconShopping" xml:space="preserve"><value>Winkelen</value></data>
+  <data name="CategoryIconHealth" xml:space="preserve"><value>Gezondheid</value></data>
+  <data name="CategoryIconGifts" xml:space="preserve"><value>Cadeaus</value></data>
   <data name="CategoryPurposeHelp" xml:space="preserve"><value>Geef spaargeld een categorie die telt als ‘Sparen &amp; beleggen’. Verplaatsingen tussen betaalrekeningen tellen als ‘Tussen eigen rekeningen’. Gebruik dezelfde verwerking voor beide zijden als u beide rekeningen importeert. Twee boekingen koppelen is niet nodig; categoriseren verandert geen saldi.</value></data>
   <data name="SavingsCountingNote" xml:space="preserve"><value>Netto opzijgezet = afboekingen min terugontvangsten in spaarcategorieën op betaalrekeningen, op de eigen bankdatum. De spaar-/beleggingszijde telt niet nogmaals mee. Een opname verlaagt opzijgezet, niet inkomsten. Dit is geen saldo of rendement. Het eigenaarfilter volgt de betaalrekening.</value></data>
   <data name="OwnAccountCountingNote" xml:space="preserve"><value>Deze categorieën tellen niet als inkomsten, uitgaven of opzijgezet. Geef beide zijden deze verwerking bij verplaatsingen tussen eigen betaalrekeningen of tussen spaar-/beleggingsrekeningen. De bankbedragen blijven wel meetellen in hun eigen rekeningsaldo.</value></data>
@@ -1035,6 +1045,14 @@ Bedragen, bankteksten, saldi, aflossingen en importgeschiedenis blijven behouden
   <data name="ImportCoverageHelp" xml:space="preserve"><value>Optioneel: volledige afschriftperioden onderscheiden ontbrekende betalingen van bankgegevens die nog op import wachten. Bevestig alleen een ongefilterd afschrift waarvan elke geldige regel geselecteerd of al geïmporteerd is. Uitgevinkte onzekere overeenkomsten verhinderen bevestiging. Een leeg afschrift kan ook een stille periode bevestigen. Laat dit anders uitgevinkt.</value></data>
   <data name="MonthlyPaymentStatus" xml:space="preserve"><value>Betalingen per maand</value></data>
   <data name="RecurringMonthIntro" xml:space="preserve"><value>Bekijk wat in de gekozen maand verwacht werd en welke bedragen al met een bankboeking zijn gekoppeld.</value></data>
+  <data name="RecurringComparisonNote" xml:space="preserve"><value>Een vinkje betekent dat de gekoppelde bankboeking overeenkomt met de geplande datum of het geplande bedrag. Open een kruisje om de werkelijke waarde te zien.</value></data>
+  <data name="RecurringPlannedAmount" xml:space="preserve"><value>Gepland bedrag</value></data>
+  <data name="RecurringDateMatches" xml:space="preserve"><value>Datum komt overeen</value></data>
+  <data name="RecurringDateDiffers" xml:space="preserve"><value>Datum wijkt af</value></data>
+  <data name="RecurringActualDate" xml:space="preserve"><value>Werkelijke bankdatum: {0}</value></data>
+  <data name="RecurringAmountMatches" xml:space="preserve"><value>Bedrag komt overeen</value></data>
+  <data name="RecurringAmountDiffers" xml:space="preserve"><value>Bedrag wijkt af</value></data>
+  <data name="RecurringActualAmount" xml:space="preserve"><value>Werkelijk bankbedrag: {0}</value></data>
   <data name="NoMonthlyPayments" xml:space="preserve"><value>Geen betalingen gepland voor deze maand. Gebruik Planningen om vaste posten te bekijken of toe te voegen.</value></data>
   <data name="RecurringStatusNote" xml:space="preserve"><value>Geen koppeling betekent niet onbetaald. Een betaling is pas ‘Niet gevonden’ wanneer de volledige herkenningsperiode door bevestigde volledige bankperioden wordt gedekt. Gaten en oudere imports met onbekende dekking wachten op bankgegevens.</value></data>
   <data name="RecurringDefinitions" xml:space="preserve"><value>Planningen en herkenning beheren</value></data>
@@ -1771,6 +1789,7 @@ Bedragen, bankteksten, saldi, aflossingen en importgeschiedenis blijven behouden
   <data name="BudgetPaceNotStarted" xml:space="preserve"><value>Maand nog niet begonnen</value></data>
   <data name="InfoAbout" xml:space="preserve"><value>Meer uitleg: {0}</value></data>
   <data name="CategoryEssentialDescription" xml:space="preserve"><value>Deze uitgaven heb je ook nodig als je geen inkomen hebt.</value></data>
+  <data name="CategoryExceptionalDescription" xml:space="preserve"><value>Deze uitgaven tellen mee in saldi en budgetten, maar niet in de raming van gewone uitgaven.</value></data>
   <data name="InvoiceChooseAuthorizationFile" xml:space="preserve"><value>Autorisatiebestand kiezen</value></data>
   <data name="InvoiceAuthorizationHelp" xml:space="preserve"><value>Gebruik het autorisatiebestand van het Gmail-hulpscript uit de handleiding. De scan blijft uit totdat je die hieronder inschakelt.</value></data>
   <data name="InvoiceAutoScan" xml:space="preserve"><value>Facturen automatisch scannen</value></data>

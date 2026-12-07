@@ -51,14 +51,19 @@
         <td role="cell" class="category-cell">
             <div class="category-name" style="@($"--category-depth:{Math.Min(entry.Depth, 6)}")">
                 <div class="category-title">
-                    <span>@c.Name</span>
+                    <span><CategoryIcon Name="@c.Icon" />@c.Name</span>
                     @if (c.IsEssential)
                     {
                         <InfoPopover Topic="@L["CategoryEssentialBadge"]" Icon="shield-check">
                             <p>@L["CategoryEssentialDescription"]</p>
                         </InfoPopover>
                     }
-                    @if (c.IsExceptional) { <span class="badge">@L["CategoryExceptionalBadge"]</span> }
+                    @if (c.IsExceptional)
+                    {
+                        <InfoPopover Topic="@L["CategoryExceptionalBadge"]" Icon="star">
+                            <p>@L["CategoryExceptionalDescription"]</p>
+                        </InfoPopover>
+                    }
                     @if (row.IsOverBudget) { <span class="badge negative">@L["Exceeded"]</span> }
                 </div>
                 @if (c.ParentId != null) { <small>@L["ParentCategory"]: @State.CategoryName(c.ParentId)</small> }

@@ -728,10 +728,10 @@ internal static class FinancialCalendarTests
             var restored = new SqliteHouseholdStore(Path.Combine(directory, "restored.db")); restored.Restore(copy);
             var first = Today.AddDays(1);
             Equal(JsonSerializer.Serialize(days[0]), JsonSerializer.Serialize(restored.LoadCalendarForecasts(f.Account.Id, first, first, []).Days.Single()));
-            Sql(path, "DROP TABLE calendar_forecast_days; PRAGMA user_version=27;");
+            Sql(path, CategoryHierarchyTests.RemoveSchema29Column + "DROP TABLE calendar_forecast_days; PRAGMA user_version=27;");
             var upgraded = new SqliteHouseholdStore(path);
-            Equal(28L, Scalar(path, "PRAGMA user_version"));
-            var old = Directory.GetFiles(directory, "source.db.voor-versie-28-*.db").Single();
+            Equal((long)SqliteHouseholdStore.SchemaVersion, Scalar(path, "PRAGMA user_version"));
+            var old = Directory.GetFiles(directory, $"source.db.voor-versie-{SqliteHouseholdStore.SchemaVersion}-*.db").Single();
             Equal(27L, Scalar(old, "PRAGMA user_version"));
             restored.Restore(old);
             Equal(null, upgraded.LoadCalendarForecasts(f.Account.Id, first, first, []).FirstDate);

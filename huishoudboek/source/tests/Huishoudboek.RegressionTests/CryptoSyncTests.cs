@@ -13,7 +13,7 @@ using Microsoft.Data.Sqlite;
 
 internal static class CryptoSyncTests
 {
-    internal const string RemoveSchema26Tables = "DROP TABLE crypto_sync_state; DROP TABLE crypto_sync_settings;";
+    internal const string RemoveSchema26Tables = CategoryHierarchyTests.RemoveSchema29Column + "DROP TABLE crypto_sync_state; DROP TABLE crypto_sync_settings;";
     private static readonly DateTimeOffset Initial = new(2024, 1, 1, 10, 0, 0, TimeSpan.Zero);
     private static readonly DateOnly InitialDay = new(2024, 1, 1);
 

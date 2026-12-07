@@ -1,0 +1,8 @@
+.transaction-category {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: .15rem .5rem;
+}
+
+.transaction-category ::deep .allocation-line { display: block; }

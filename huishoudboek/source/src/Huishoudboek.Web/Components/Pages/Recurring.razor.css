@@ -1,0 +1,45 @@
+.monthly-payment-table-scroll { container-type: inline-size; }
+.monthly-payment-table :is(th, td) { vertical-align: middle; }
+.monthly-payment-table th { white-space: normal; }
+.payment-name, .payment-account, .payment-status-summary { overflow-wrap: anywhere; }
+.payment-cell-label { display: none; }
+
+.planned-value, .payment-status-summary {
+    display: flex;
+    align-items: center;
+    gap: .25rem;
+}
+
+.money .planned-value { justify-content: end; }
+.money .planned-value:not(:has(button)) { padding-inline-end: 3rem; }
+.planned-value ::deep > .info-trigger { justify-content: start; }
+.planned-value ::deep .info-popover { white-space: normal; }
+
+@container (max-width: 38rem) {
+    .monthly-payment-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .monthly-payment-table :is(tbody, td) { display: block; }
+    .monthly-payment-table tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .25rem .65rem;
+        padding: .75rem .25rem;
+        border-top: 1px solid var(--border);
+    }
+
+    .monthly-payment-table td { border: 0; padding: 0; }
+    .monthly-payment-table td.money { text-align: start; white-space: normal; }
+    .payment-name, .payment-account, .payment-status-cell { grid-column: 1 / -1; }
+    .payment-name { font-weight: 600; }
+    .payment-account, .payment-cell-label { color: var(--muted); }
+    .payment-cell-label { display: block; font-size: .85rem; }
+    .planned-value { flex-wrap: wrap; overflow-wrap: anywhere; }
+    .money .planned-value { justify-content: start; }
+    .money .planned-value:not(:has(button)) { padding-inline-end: 0; }
+}

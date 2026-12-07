@@ -22,7 +22,7 @@
     {
         <aside class="card category-list" aria-label="@L["CategoryGroups"]">
             @foreach (var group in Groups)
-            { <button class="@(group.Id == groupCategory ? "active" : "") @(group.Count == 0 ? "muted" : "")" @onclick="() => SelectGroup(group.Id)"><span>@group.Name</span><span class="badge">@group.Count</span></button> }
+            { <button class="@(group.Id == groupCategory ? "active" : "") @(group.Count == 0 ? "muted" : "")" @onclick="() => SelectGroup(group.Id)"><span><CategoryIcon Name="@group.Icon" />@group.Name</span><span class="badge">@group.Count</span></button> }
         </aside>
     }
     <section class="card" style="@(mode != "groups" ? "grid-column:1/-1" : null)">
@@ -108,8 +108,8 @@
         }
     }
     private Transaction? Current => WalkRows.FirstOrDefault();
-    private IEnumerable<(Guid? Id, string Name, int Count)> Groups => new[] { ((Guid?)null, L["Uncategorized"].Value, FilteredRows.Count(t => Categorization.HasCategory(State.Data, t, null))) }
-        .Concat(CategoryHierarchy.Ordered(State.Data).Select(e => ((Guid?)e.Category.Id, e.Path, FilteredRows.Count(t => Categorization.HasCategory(State.Data, t, e.Category.Id)))));
+    private IEnumerable<(Guid? Id, string Name, string? Icon, int Count)> Groups => new[] { ((Guid?)null, L["Uncategorized"].Value, (string?)null, FilteredRows.Count(t => Categorization.HasCategory(State.Data, t, null))) }
+        .Concat(CategoryHierarchy.Ordered(State.Data).Select(e => ((Guid?)e.Category.Id, e.Path, e.Category.Icon, FilteredRows.Count(t => Categorization.HasCategory(State.Data, t, e.Category.Id)))));
     protected override void OnParametersSet()
     {
         var query = (OpenInbox, RequestedBatch);

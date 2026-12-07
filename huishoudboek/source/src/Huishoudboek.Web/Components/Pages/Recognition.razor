@@ -9,17 +9,30 @@
 <div class="actions page-shortcuts"><button class="primary" @onclick="() => Draft = EditorDraft.Rule(State)"><DashboardIcon Name="plus" />@L["NewRecognition"]</button><button @onclick="() => OpenHistory(null)">@L["PreviewExistingRecognition"]</button><a class="button" href="vaste-posten">@L["RecurringPayments"]</a></div>
 @{ var rules = VisibleRules.ToList(); page = Math.Min(page, Math.Max(0, (rules.Count - 1) / 50)); }
 <section class="card"><div class="filters"><label>@L["Search"]<input type="search" @bind="search" @bind:event="oninput" @bind:after="() => page = 0" /></label></div>
-<div class="table-scroll"><table><thead><tr><th>@L["Order"]</th><th>@L["RecognizeAsName"]</th><th>@L["DescriptionContains"]</th><th>@L["Category"]</th><th>@L["Account"] / @L["PaymentDirection"]</th><th>@L["OptionalPlanning"]</th><th>@L["Actions"]</th></tr></thead><tbody>
+@{ var accountHeading = $"{L["Account"]} / {L["PaymentDirection"]}"; }
+<div class="table-scroll responsive-row-table"><table role="table"><thead role="rowgroup"><tr role="row">
+    <th role="columnheader" scope="col">@L["Order"]</th><th role="columnheader" scope="col">@L["RecognizeAsName"]</th><th role="columnheader" scope="col">@L["DescriptionContains"]</th>
+    <th role="columnheader" scope="col">@L["Category"]</th><th role="columnheader" scope="col">@accountHeading</th><th role="columnheader" scope="col">@L["OptionalPlanning"]</th><th role="columnheader" scope="col" class="row-controls-heading">@L["Actions"]</th>
+</tr></thead><tbody role="rowgroup">
 @foreach (var rule in rules.Skip(page * 50).Take(50))
 {
-    <tr @key="rule.Id"><td>@(State.Data.Rules.IndexOf(rule) + 1)</td><td>@(TransactionRecognition.RuleName(State.Data, rule) is { Length: > 0 } name ? name : L["CategoryOnlyRecognition"].Value)</td>
-        <td class="description">@rule.Contains</td><td>@State.CategoryName(rule.CategoryId)</td><td>@(rule.AccountId == null ? L["AllAccounts"].Value : State.AccountName(rule.AccountId))<small>@Direction(rule.Direction)</small></td>
-        <td>@if (rule.RecurringPaymentId is { } plan) { <a href="vaste-posten">@State.Data.RecurringPayments.Single(p => p.Id == plan).Name</a> } else { @L["NoPlanning"] }</td>
-        <td><ActionMenu Label="@L["ActionsFor", rule.Contains]">
-            <button type="button" role="menuitem" tabindex="-1" @onclick="() => Draft = EditorDraft.Rule(State, rule)">@L["Edit"]</button>
-            <button type="button" role="menuitem" tabindex="-1" @onclick="() => OpenHistory(rule.Id)">@L["PreviewRecognition"]</button>
-            @if (rule.RecurringPaymentId == null) { <button type="button" class="menu-delete" role="menuitem" tabindex="-1" @onclick="() => DeleteRule(rule)">@L["Delete"]</button> }
-        </ActionMenu></td>
+    var displayName = TransactionRecognition.RuleName(State.Data, rule) is { Length: > 0 } name ? name : L["CategoryOnlyRecognition"].Value;
+    var subject = string.IsNullOrWhiteSpace(rule.Contains) ? displayName : rule.Contains;
+    <tr role="row" @key="rule.Id">
+        <td role="cell" data-label="@L["Order"]">@(State.Data.Rules.IndexOf(rule) + 1)</td>
+        <td role="cell" data-label="@L["RecognizeAsName"]">@displayName</td>
+        <td role="cell" data-label="@L["DescriptionContains"]">@rule.Contains</td>
+        <td role="cell" data-label="@L["Category"]"><CategoryCaption CategoryId="rule.CategoryId" /></td>
+        <td role="cell" data-label="@accountHeading">@(rule.AccountId == null ? L["AllAccounts"].Value : State.AccountName(rule.AccountId))<small>@Direction(rule.Direction)</small></td>
+        <td role="cell" data-label="@L["OptionalPlanning"]">@if (rule.RecurringPaymentId is { } plan) { <a href="vaste-posten">@State.Data.RecurringPayments.Single(p => p.Id == plan).Name</a> } else { @L["NoPlanning"] }</td>
+        <td role="cell" class="row-controls-cell"><div class="row-controls">
+            <RowActionButton Icon="pencil" Label="@L["Edit"]" Subject="@subject" OnClick="() => Draft = EditorDraft.Rule(State, rule)" />
+            <RowActionButton Icon="eye" Label="@L["PreviewRecognition"]" Subject="@subject" OnClick="() => OpenHistory(rule.Id)" />
+            @if (rule.RecurringPaymentId == null)
+            {
+                <RowActionButton Icon="trash" Label="@L["Delete"]" Subject="@subject" OnClick="() => DeleteRule(rule)" />
+            }
+        </div></td>
     </tr>
 }
 </tbody></table></div><Pager Count="rules.Count" Size="50" @bind-Page="page" /></section>

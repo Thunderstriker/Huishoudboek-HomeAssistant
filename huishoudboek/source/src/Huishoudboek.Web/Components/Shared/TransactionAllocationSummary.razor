@@ -3,7 +3,7 @@
 {
     @foreach (var line in TransactionAccounting.Lines(State.Data, new[] { Transaction }))
     {
-        <small>@State.CategoryName(line.CategoryId) · @WebState.Money(line.Amount)
+        <small class="allocation-line"><CategoryCaption CategoryId="line.CategoryId" /> · @WebState.Money(line.Amount)
             @if (line.Purpose != CategoryPurpose.Normal) { <span class="badge">@EditorDraft.PurposeLabel(line.Purpose)</span> }
             @if (line.Treatment != AllocationTreatment.Ordinary) { <span class="badge">@L[line.Treatment == AllocationTreatment.Refund ? "Refund" : "Reimbursement"]</span> }
             @if (line.Note.Length > 0) { <span> · @line.Note</span> }
@@ -12,10 +12,15 @@
 }
 else
 {
-    @State.CategoryName(Transaction.CategoryId)
+    <CategoryCaption CategoryId="Transaction.CategoryId" />
     @if (State.Data.Categories.FirstOrDefault(c => c.Id == Transaction.CategoryId) is { Purpose: not CategoryPurpose.Normal } category)
-    { <span class="badge">@EditorDraft.PurposeLabel(category.Purpose)</span> }
+    {
+        var purposeLabel = EditorDraft.PurposeLabel(category.Purpose);
+        @if (purposeLabel != DisplayedType)
+        { @(" ")<span class="badge">@purposeLabel</span> }
+    }
 }
 @code {
     [Parameter, EditorRequired] public Transaction Transaction { get; set; } = null!;
+    [Parameter] public string? DisplayedType { get; set; }
 }

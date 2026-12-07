@@ -63,6 +63,7 @@
                     else
                     {
                         <label>@Current.Label(field)
+                            @if (field.Key == "categoryIcon") { <CategoryIcon Name="@field.Value" /> }
                             @if (field.Type == "select")
                             { <select id="@field.Key" @bind="field.Value" @bind:after="() => FieldChanged(field)" disabled="@field.ReadOnly" aria-invalid="@(field.Error.Length > 0 ? "true" : "false")" aria-describedby="@(field.Error.Length > 0 ? field.Key + "-error" : null)">@foreach (var option in Current.Options(field)) { <option value="@option.Value">@option.Label</option> }</select> }
                             else

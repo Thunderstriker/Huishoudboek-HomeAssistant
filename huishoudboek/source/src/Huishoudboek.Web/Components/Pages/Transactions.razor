@@ -52,13 +52,17 @@
     <dl class="summary-totals"><div><dt>@L["BankCredits"]</dt><dd>@Money(movements.Where(v => v > 0).Sum())</dd></div><div><dt>@L["BankDebits"]</dt><dd>@Money(-movements.Where(v => v < 0).Sum())</dd></div><div><dt>@L["FilterBankNet"]</dt><dd>@Money(movements.Sum())</dd></div></dl>
     <details><summary>@L["CalculationDetails"]</summary><p class="muted">@L["FilterTotalsNote"]</p></details>
 </section>
-<section class="card"><MobileTransactions Transactions="rows.Skip(page * 100).Take(100)" TypeLabel="TransactionType" Edit="row => Draft = EditorDraft.Transaction(State, row)" Recognize="Recognize" Handle="OpenDetails" Delete="AskDelete" Recurring="OpenRecurring" /><div class="table-scroll desktop-transactions"><table id="transactions"><thead><tr><th>@L["Date"]</th><th>@L["Account"]</th><th>@L["Description"]</th><th class="money">@L["Amount"]</th><th>@L["CategoryType"]</th><th class="money">@L["Principal"]</th><th>@L["RecurringPayment"]</th><th class="money">@L["StatementBalance"]</th><th>@L["Actions"]</th></tr></thead><tbody>
+<section class="card"><MobileTransactions Transactions="rows.Skip(page * 100).Take(100)" TypeLabel="row => TransactionType(row).Label" Edit="row => Draft = EditorDraft.Transaction(State, row)" Recognize="Recognize" Handle="OpenDetails" Delete="AskDelete" Recurring="OpenRecurring" /><div class="table-scroll desktop-transactions"><table id="transactions"><thead><tr><th>@L["Date"]</th><th>@L["Account"]</th><th>@L["Description"]</th><th class="money">@L["Amount"]</th><th>@L["CategoryType"]</th><th class="money">@L["Principal"]</th><th>@L["RecurringPayment"]</th><th class="money">@L["StatementBalance"]</th><th>@L["Actions"]</th></tr></thead><tbody>
 @foreach (var row in rows.Skip(page * 100).Take(100))
 {
+    var type = TransactionType(row);
     <tr @key="row.Id"><td>@row.Date.ToString("dd-MM-yyyy") @if (row.Date > State.Today) { <span class="badge">@L["Planned"]</span> }</td>
         <td>@State.AccountName(row.AccountId) @if (row.Kind == TransactionKind.Transfer) { <span>→ @State.AccountName(row.CounterAccountId)</span> }</td>
         <td class="description"><button class="text-button booking-link" @onclick="() => viewed = row">@TransactionRecognition.DisplayName(State.Data, row)</button>@if (TransactionRecognition.DisplayName(State.Data, row) != row.Description) { <details><summary>@L["OriginalDescription"]</summary>@row.Description</details> }</td><td class="money">@Money(row.Amount)</td>
-        <td><TransactionAllocationSummary Transaction="row" /><small class="badge">@TransactionType(row)</small></td><td class="money">@Money(row.PrincipalComponent)</td>
+        <td><div class="transaction-category">
+            <span><TransactionAllocationSummary Transaction="row" DisplayedType="@type.Label" /></span>
+            <InfoPopover Topic="@type.Label" Icon="@type.Icon" />
+        </div></td><td class="money">@Money(row.PrincipalComponent)</td>
         <td><RecognitionPlanningStatus Transaction="row" /></td><td class="money">@(row.StatementBalance is { } balance ? Money(balance) : "—")</td>
         <td><TransactionActions Transaction="row" Edit="row => Draft = EditorDraft.Transaction(State, row)" Recognize="Recognize" Handle="OpenDetails" Recurring="OpenRecurring" Delete="AskDelete" /></td>
     </tr>
@@ -67,9 +71,10 @@
 @if (unavailable) { <p class="notice warning" role="status">@L["TransactionUnavailable"]</p> }
 @if (viewed is { } selectedTransaction && (State.Scope.Contains(selectedTransaction.AccountId) || selectedTransaction.CounterAccountId is { } selectedCounter && State.Scope.Contains(selectedCounter)))
 {
+    var type = TransactionType(selectedTransaction);
     <Modal Title="@L["Transaction"]" Cancel="() => viewed = null">
         <h3>@TransactionRecognition.DisplayName(State.Data, selectedTransaction)</h3>
-        <dl class="transaction-details"><dt>@L["Date"]</dt><dd>@selectedTransaction.Date.ToString("dd-MM-yyyy") @if (selectedTransaction.Date > State.Today) { <span class="badge">@L["Planned"]</span> }</dd><dt>@L["Account"]</dt><dd>@State.AccountName(selectedTransaction.AccountId)</dd><dt>@L["Amount"]</dt><dd>@Money(selectedTransaction.Amount)</dd><dt>@L["OriginalDescription"]</dt><dd>@selectedTransaction.Description</dd><dt>@L["Category"]</dt><dd><TransactionAllocationSummary Transaction="selectedTransaction" /></dd><dt>@L["Type"]</dt><dd>@TransactionType(selectedTransaction)</dd>
+        <dl class="transaction-details"><dt>@L["Date"]</dt><dd>@selectedTransaction.Date.ToString("dd-MM-yyyy") @if (selectedTransaction.Date > State.Today) { <span class="badge">@L["Planned"]</span> }</dd><dt>@L["Account"]</dt><dd>@State.AccountName(selectedTransaction.AccountId)</dd><dt>@L["Amount"]</dt><dd>@Money(selectedTransaction.Amount)</dd><dt>@L["OriginalDescription"]</dt><dd>@selectedTransaction.Description</dd><dt>@L["Category"]</dt><dd><TransactionAllocationSummary Transaction="selectedTransaction" DisplayedType="@type.Label" /></dd><dt>@L["Type"]</dt><dd>@type.Label</dd>
         @if (selectedTransaction.CounterAccountId is { } counter) { <dt>@L["CounterAccount"]</dt><dd>@State.AccountName(counter)</dd> }
         @if (selectedTransaction.StatementBalance is { } bankBalance) { <dt>@L["StatementBalance"]</dt><dd>@Money(bankBalance)</dd> }
         </dl>
@@ -149,10 +154,17 @@
     private void ChangeMonth(ChangeEventArgs args) { if (TransactionFilter.TryDate(args.Value + "-01", out var date)) { State.Year = date.Year; State.Month = date.Month; Reset(); State.Notify(); } }
     private void ClearFilters() { search = minimum = maximum = direction = ""; AccountId = CategoryId = null; uncategorized = false; dateMode = "month"; PeriodChanged(); }
     private void ResetPeriod() { dateMode = "month"; PeriodChanged(); }
-    private string TransactionType(Transaction t) => TransferMatching.IsInternal(State.Data, t) ?
-        L[t.Kind == TransactionKind.Transfer ? "ManualTransfer" : "LinkedTransfer"] : State.Data.TransactionAllocations.Any(a => a.TransactionId == t.Id) ? L["AllocatedTransaction"] :
-        State.Data.Categories.FirstOrDefault(c => c.Id == t.CategoryId) is { Purpose: not CategoryPurpose.Normal } category ? EditorDraft.PurposeLabel(category.Purpose) :
-        L[t.Kind == TransactionKind.Mortgage ? "Mortgage" : t.Amount > 0 ? "IncomeSingle" : "Expense"];
+    private (string Label, string Icon) TransactionType(Transaction t)
+    {
+        if (TransferMatching.IsInternal(State.Data, t))
+            return t.Kind == TransactionKind.Transfer ? (L["ManualTransfer"], "arrow-right") : (L["LinkedTransfer"], "link");
+        if (State.Data.TransactionAllocations.Any(a => a.TransactionId == t.Id))
+            return (L["AllocatedTransaction"], "split");
+        if (State.Data.Categories.FirstOrDefault(c => c.Id == t.CategoryId) is { Purpose: not CategoryPurpose.Normal } category)
+            return (EditorDraft.PurposeLabel(category.Purpose), category.Purpose == CategoryPurpose.Savings ? "savings" : "transfer");
+        if (t.Kind == TransactionKind.Mortgage) return (L["Mortgage"], "house");
+        return t.Amount > 0 ? (L["IncomeSingle"], "arrow-down") : (L["Expense"], "arrow-up");
+    }
     private void AskDelete(Transaction row) => Ask(L["DeleteTransaction"], L[row.Kind == TransactionKind.Transfer ?
         "DeleteManualTransferQuestion" : "DeleteTransactionQuestion"], d => HouseholdEdits.DeleteTransaction(d, row.Id), L["Delete"]);
 }

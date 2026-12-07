@@ -1,0 +1,8 @@
+@if (Name is { } icon && CategoryIcons.Contains(icon))
+{
+    <span class="category-icon"><DashboardIcon Name="@icon" /></span>
+}
+
+@code {
+    [Parameter] public string? Name { get; set; }
+}

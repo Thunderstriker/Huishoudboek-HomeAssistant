@@ -151,6 +151,25 @@ internal static class UxTests
             True(transactions.Contains(UiCulture.Text("FilterTotalsNote"))); True(transactions.Contains(UiCulture.Text("AllCategories")));
             True(!transactions.Contains(">AllCategories<"));
         }));
+        yield return ("Savings transaction type follows the category and appears once per presentation", () => WithCultures(() =>
+        {
+            var state = Fixture();
+            var savings = new Category { Name = "Holiday fund", Purpose = CategoryPurpose.Savings };
+            state.Data.Categories.Add(savings);
+            state.Data.Transactions.Add(new() { AccountId = state.Data.Accounts[0].Id, Date = new(2026, 11, 12),
+                Amount = -82.50m, Description = "Savings sample", CategoryId = savings.Id });
+
+            var html = WebUtility.HtmlDecode(Render<Transactions>(state));
+            var desktop = Regex.Match(html, "<div class=\"transaction-category\"[^>]*>.*?</td>", RegexOptions.Singleline).Value;
+            var mobile = Regex.Match(html, "<span class=\"transaction-meta transaction-category\"[^>]*>.*?</summary>", RegexOptions.Singleline).Value;
+            var label = UiCulture.Text("SavingsPurpose");
+            True(desktop.Contains(savings.Name));
+            Equal(1, Regex.Matches(desktop, Regex.Escape($"aria-label=\"{UiCulture.Text("InfoAbout", label)}\"")).Count);
+            True(!desktop.Contains("class=\"badge\""));
+            True(mobile.Contains(savings.Name));
+            Equal(1, Regex.Matches(mobile, Regex.Escape(label)).Count);
+            True(mobile.IndexOf(savings.Name, StringComparison.Ordinal) < mobile.IndexOf(label, StringComparison.Ordinal));
+        }));
         yield return ("Nested dialogs and mobile navigation have distinct accessible label and submenu targets", () => WithCultures(() =>
         {
             var s = Fixture(); var modalA = Render<Modal>(s); var modalB = Render<Modal>(s);
@@ -227,20 +246,44 @@ internal static class UxTests
             var defaultIndex = Render<More>(Fixture());
             True(defaultIndex.Contains("href=\"instellingen\"")); True(!defaultIndex.Contains("href=\"cryptomonitor\""));
         }));
-        yield return ("The default recurring view lists only payments due for the selected month and links to matching", () => WithCultures(() =>
+        yield return ("Monthly recurring payments compare linked bank dates and amounts independently", () => WithCultures(() =>
         {
             var state = Fixture();
             var account = state.Data.Accounts[0];
+            var due = new DateOnly(2026, 11, 5);
+            var monthlyPayment = new RecurringPayment { Name = "Monthly sample", AccountId = account.Id,
+                Amount = -20, StartDate = new(2026, 1, 1), DayOfMonth = 5 };
             state.Data.RecurringPayments.AddRange([
-                new() { Name = "Monthly sample", AccountId = account.Id, Amount = -20, StartDate = new(2026, 1, 1), DayOfMonth = 5 },
+                monthlyPayment,
                 new() { Name = "Annual sample", AccountId = account.Id, Amount = -100, StartDate = new(2026, 10, 1), DayOfMonth = 5, Frequency = PaymentFrequency.Yearly }
             ]);
-            var html = WebUtility.HtmlDecode(Render<Recurring>(state));
-            var monthly = Regex.Match(html, "<section class=\"card\" id=\"payment-status\">(.*?)</section>", RegexOptions.Singleline).Value;
-            True(monthly.Contains("Monthly sample")); True(!monthly.Contains("Annual sample"));
-            True(monthly.Contains(UiCulture.Text("RecurringStatusNote")));
-            True(monthly.Contains("href=\"vaste-posten#koppelen\""));
+            string Monthly(string html) => Regex.Match(WebUtility.HtmlDecode(html),
+                "<section class=\"card\" id=\"payment-status\"[^>]*>.*?</section>", RegexOptions.Singleline).Value;
+            string Trigger(string key) => $"aria-label=\"{UiCulture.Text("InfoAbout", UiCulture.Text(key))}\"";
+            var html = Render<Recurring>(state);
+            var unlinked = Monthly(html);
+            True(unlinked.Contains("Monthly sample")); True(!unlinked.Contains("Annual sample"));
+            True(unlinked.Contains(UiCulture.Text("RecurringStatusNote")));
+            True(unlinked.Contains("href=\"vaste-posten#koppelen\""));
             True(html.Contains("id=\"koppelen\"")); True(!html.Contains("id=\"payment-plans\""));
+            foreach (var key in new[] { "RecurringDateMatches", "RecurringDateDiffers", "RecurringAmountMatches", "RecurringAmountDiffers" })
+                True(!unlinked.Contains(Trigger(key)));
+
+            var entry = new Transaction { AccountId = account.Id, RecurringPaymentId = monthlyPayment.Id, RecurringOccurrenceDate = due,
+                Date = due.AddDays(-1), Amount = monthlyPayment.Amount };
+            state.Data.Transactions.Add(entry);
+            var early = Monthly(Render<Recurring>(state));
+            True(early.Contains(Trigger("RecurringStatusRecognized")));
+            True(early.Contains(Trigger("RecurringDateDiffers")) && !early.Contains(Trigger("RecurringDateMatches")));
+            True(early.Contains(UiCulture.Text("RecurringActualDate", "04-11-2026")));
+            True(early.Contains(Trigger("RecurringAmountMatches")) && !early.Contains(Trigger("RecurringAmountDiffers")));
+
+            state.Data.Transactions[0] = entry with { Date = due, Amount = -20.01m };
+            var changedAmount = Monthly(Render<Recurring>(state));
+            True(changedAmount.Contains(Trigger("RecurringStatusRecognized")));
+            True(changedAmount.Contains(Trigger("RecurringDateMatches")) && !changedAmount.Contains(Trigger("RecurringDateDiffers")));
+            True(changedAmount.Contains(Trigger("RecurringAmountDiffers")) && !changedAmount.Contains(Trigger("RecurringAmountMatches")));
+            True(changedAmount.Contains(UiCulture.Text("RecurringActualAmount", UiCulture.Euro(-20.01m))));
         }));
         yield return ("Settings opens Crypto and Invoices separately and keeps invoice controls disabled in preview", () => WithCultures(() =>
         {

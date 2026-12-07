@@ -38,6 +38,7 @@ public sealed record Category
     public CategoryPurpose Purpose { get; set; }
     public bool IsEssential { get; set; }
     public bool IsExceptional { get; set; }
+    public string? Icon { get; set; }
 }
 
 public sealed record InsightSettings

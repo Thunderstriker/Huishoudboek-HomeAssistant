@@ -198,7 +198,7 @@ internal static partial class InvoiceTests
             {
                 sqlite.Open();
                 using var command = sqlite.CreateCommand();
-                command.CommandText = "DROP TABLE calendar_forecast_days; DROP TABLE payable_invoices; PRAGMA user_version=26";
+                command.CommandText = CategoryHierarchyTests.RemoveSchema29Column + "DROP TABLE calendar_forecast_days; DROP TABLE payable_invoices; PRAGMA user_version=26";
                 command.ExecuteNonQuery();
             }
             var store = new SqliteHouseholdStore(path);

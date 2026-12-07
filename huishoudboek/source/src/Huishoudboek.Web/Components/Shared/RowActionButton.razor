@@ -1,0 +1,11 @@
+<button type="button" class="row-action-button @(Icon == "trash" ? "row-action-delete" : null)"
+        aria-label="@($"{Label}: {Subject}")" title="@Label" @onclick="OnClick">
+    <DashboardIcon Name="@Icon" />
+</button>
+
+@code {
+    [Parameter, EditorRequired] public string Icon { get; set; } = "";
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+    [Parameter, EditorRequired] public string Subject { get; set; } = "";
+    [Parameter, EditorRequired] public EventCallback OnClick { get; set; }
+}
