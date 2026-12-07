@@ -225,7 +225,7 @@ internal static class SubscriptionContractTests
             True(form.Contains("aria-describedby=\"cancelUrl-error\""));
             True(!decoded.Contains("ContractKindStreaming")); Equal(ToolbarPeriod.Today, UiNavigation.Period("abonnementen"));
             var weekly = WebUtility.HtmlDecode(UxTests.Render<WeeklyCheck>(new WebState(null!) { }));
-            True(weekly.Contains(UiCulture.Text("WeeklyReviewTitle")));
+            True(weekly.Contains(UiCulture.Text("ReviewTasks")));
         }));
         yield return ("Contract enum labels and form section headings exist in Dutch and English", () => WithCultures(() =>
         {

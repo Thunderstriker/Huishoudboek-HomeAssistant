@@ -2,17 +2,29 @@
 @attribute [Authorize]
 @inherits EditPageBase
 <PageTitle>@L["Accounts"] · Huishoudboek</PageTitle>
-<h1>@L["AccountsOwners"]</h1>
+<PageHeading Icon="wallet">@L["AccountsOwners"]</PageHeading>
+<nav class="actions page-shortcuts" aria-label="@L["AccountsOwners"]">
+    <a class="button" href="rekeningen#statement-periods"><DashboardIcon Name="calendar" />@L["AccountStatementPeriods"]</a>
+    <a class="button" href="rekeningen#balance-checks"><DashboardIcon Name="check" />@L["CheckBankBalance"]</a>
+    <a class="button" href="rekeningen#owners">@L["Owners"]</a>
+</nav>
 @if (State.Data.Owners.Count == 0) { <p class="notice">@L["CreateOwnerFirst"] <a href="rekeningen#owners">@L["Owners"]</a></p> }
-<section class="card"><div class="page-heading"><h2>@L["Accounts"]</h2><button class="primary" disabled="@(State.Data.Owners.Count == 0)" @onclick="() => Draft = EditorDraft.Account(State)">+ @L["Account"]</button></div>
-<p class="muted">@L["OpeningBalanceNote", State.AsOf.ToString("dd-MM-yyyy")]</p>
+<section class="card"><div class="page-heading">
+    <div class="title-with-info"><h2>@L["Accounts"]</h2><InfoPopover Topic="@L["CashBalance"]"><p>@L["OpeningBalanceNote", State.AsOf.ToString("dd-MM-yyyy")]</p></InfoPopover></div>
+    <button class="primary" disabled="@(State.Data.Owners.Count == 0)" @onclick="() => Draft = EditorDraft.Account(State)"><DashboardIcon Name="plus" />@L["Account"]</button>
+</div>
 <div class="table-scroll"><table><thead><tr><th>@L["Name"]</th><th>@L["Type"]</th><th>@L["Owners"]</th><th class="money">@L["CashBalance"]</th><th class="money">@L["Securities"]</th><th class="money">@L["Total"]</th><th>@L["SavingsGoal"]</th><th>@L["Valuation"]</th><th></th></tr></thead><tbody>
 @foreach (var summary in Reporting.Accounts(State.Data, State.AsOf).Accounts.Where(a => State.Scope.Contains(a.Id)))
 { var a = State.Data.Accounts.Single(a => a.Id == summary.Id);
 <tr><td>@a.Name</td><td>@Kind(a.Kind)</td><td>@string.Join(", ", State.Data.Owners.Where(o => a.OwnerIds.Contains(o.Id)).Select(o => o.Name))</td><td class="money">@Money(summary.Cash)</td><td class="money">@Money(summary.Securities)</td><td class="money">@Money(summary.Total)</td><td>@(a.SavingsGoal is { } goal ? L["GoalProgress", (summary.Cash / goal).ToString("P0", UiCulture.Culture), Money(goal)].Value : "—")</td><td>@(summary.ValuationDate?.ToString("dd-MM-yyyy") ?? L["NoValuation"].Value)</td><td><button @onclick="() => Draft = EditorDraft.Account(State, a)">@L["Edit"]</button></td></tr> }
 </tbody></table></div></section>
-<section class="card" id="statement-periods"><h2>@L["AccountStatementPeriods"]</h2>
-<p>@L["AccountPeriodsHelp"]</p>
+<section class="card" id="statement-periods">
+<div class="title-with-info"><h2>@L["AccountStatementPeriods"]</h2>
+    <InfoPopover Topic="@L["AccountStatementPeriods"]">
+        <p>@L["AccountPeriodsHelp"]</p>
+        <p>@L["AccountPeriodsBalanceNote"] <a href="rekeningen#balance-checks">@L["CheckBankBalance"] →</a></p>
+    </InfoPopover>
+</div>
 @foreach (var account in State.Data.Accounts.Where(a => State.Scope.Contains(a.Id) && a.Kind != AccountKind.Investment))
 {
     var periods = State.Data.AccountStatementPeriods.Where(p => p.AccountId == account.Id).OrderByDescending(p => p.Through).ToList();
@@ -35,9 +47,8 @@
         }
     </div>
 }
-<p class="muted">@L["AccountPeriodsBalanceNote"] <a href="rekeningen#balance-checks">@L["CheckBankBalance"] →</a></p>
 </section>
-<section class="card" id="balance-checks"><h2>@L["OpeningAndBalanceChecks"]</h2><p class="muted">@L["OpeningConfirmationNote"]</p>
+<section class="card" id="balance-checks"><div class="title-with-info"><h2>@L["OpeningAndBalanceChecks"]</h2><InfoPopover Topic="@L["OpeningAndBalanceChecks"]"><p>@L["OpeningConfirmationNote"]</p></InfoPopover></div>
 @foreach (var account in State.Data.Accounts.Where(a => State.Scope.Contains(a.Id)))
 {
     var opening = FirstWeek.OpeningConfirmed(State.Data, account); var checkedBalance = FirstWeek.BalanceChecked(State.Data, account, State.Today);

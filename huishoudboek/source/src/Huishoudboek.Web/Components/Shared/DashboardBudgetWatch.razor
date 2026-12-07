@@ -4,12 +4,13 @@
     { <div class="empty-state"><DashboardIcon Name="budget" /><p>@L["DashboardNoBudgets"]</p><a class="button" href="budgetten">@L["DashboardSetBudgets"]</a></div> }
     else
     {
+        @if (Context != null) { <BudgetPaceSummary State="Context" HasPace="@budgets.Any(b => !b.IsOverBudget)" /> }
         <ul class="dashboard-list budget-list">
             @foreach (var category in budgets)
             {
                 <li>
                     <div class="list-heading"><a class="category-link" href="@CategoryBookings(category.Id)">@category.Name</a><strong>@Money(category.Spent) <small>/ @Money(category.Budget)</small></strong></div>
-                    @if (Context != null) { <BudgetUsage CategoryId="category.Id" Spent="category.Spent" Budget="category.Budget" /> }
+                    @if (Context != null) { <BudgetUsage State="Context" CategoryId="category.Id" Spent="category.Spent" Budget="category.Budget" /> }
                     else { <progress value="@category.Progress.ToString(CultureInfo.InvariantCulture)" max="100" aria-label="@L["CategoryUsage", category.Name]"></progress><small>@L["BudgetUsage", (category.Spent / category.Budget * 100).ToString("0", UiCulture.Culture)]</small> }
                     <small class="budget-remaining @(category.IsOverBudget ? "negative" : "")">@L[category.IsOverBudget ? "DashboardBudgetOver" : "DashboardBudgetRemaining", Money(category.IsOverBudget ? category.Overspent : category.Remaining)]</small>
                 </li>

@@ -7,27 +7,27 @@
 @inject NavigationManager Navigation
 
 <PageTitle>@L["PayableInvoicesTitle"] · Huishoudboek</PageTitle>
-<h1>@L["PayableInvoicesTitle"]</h1>
+<PageHeading Icon="invoice">@L["PayableInvoicesTitle"]</PageHeading>
 @if (overview is { } menu && BillId == null)
 {
+    var openCount = menu.Data.Invoices.Count(i => i.PaidOn == null);
+    var unmatchedCount = menu.Data.Invoices.Count(i => i.PaidOn != null && NeedsBankLink(i, menu.Bank));
     <nav class="actions invoice-views" aria-label="@L["PayableInvoicesTitle"]">
         <a class="button" href="facturen" aria-current="@(IsOpenView ? "page" : null)">
-            Open facturen
-            @if (menu.Data.Invoices.Any(i => i.PaidOn == null))
+            <DashboardIcon Name="invoice" /> @L["InvoiceOpenTab"]
+            @if (openCount > 0)
             {
-                <span class="invoice-tab-alert" title="Er zijn open facturen"><DashboardIcon Name="bell" /></span>
-                <span class="sr-only">(Er zijn open facturen)</span>
+                <span class="badge invoice-count">@openCount</span>
             }
         </a>
         <a class="button" href="@PaidPath" aria-current="@(View == PaidView ? "page" : null)">
-            Betaalde facturen
-            @if (menu.Data.Invoices.Any(i => i.PaidOn != null && NeedsBankLink(i, menu.Bank)))
+            <DashboardIcon Name="check" /> @L["InvoicePaidTab"]
+            @if (unmatchedCount > 0)
             {
-                <span class="invoice-tab-alert" title="Er zijn betaalde facturen zonder gekoppelde bankboeking"><DashboardIcon Name="bell" /></span>
-                <span class="sr-only">(Er zijn betaalde facturen zonder gekoppelde bankboeking)</span>
+                <span class="badge invoice-count">@L["InvoiceUnmatchedCount", unmatchedCount]</span>
             }
         </a>
-        <a class="button" href="@PortalsPath" aria-current="@(View == PortalsView ? "page" : null)">Opgeslagen betaalportalen</a>
+        <a class="button" href="@PortalsPath" aria-current="@(View == PortalsView ? "page" : null)"><DashboardIcon Name="archive" /> @L["InvoicePortalsTab"]</a>
     </nav>
 }
 @if (overview is not { } current)
@@ -44,7 +44,10 @@ else if (BillId is { } id)
         var provider = current.Data.Providers.SingleOrDefault(p => p.Id == bill.ProviderId);
         <section class="card">
             <h2>@bill.Name</h2>
-            <p><strong>@Money(bill.Amount)</strong> · @Status(bill)</p>
+            <div class="title-with-info invoice-payment-status">
+                <span><strong>@Money(bill.Amount)</strong> · @Status(bill)</span>
+                <InvoiceBankStatus Invoice="bill" Bank="current.Bank" />
+            </div>
             <dl>
                 @if (bill.Number.Length > 0) { <dt>Factuurnummer</dt><dd>@bill.Number</dd> }
                 @if (bill.InvoiceDate is { } date) { <dt>Factuurdatum</dt><dd>@date.ToString("dd-MM-yyyy")</dd> }
@@ -53,9 +56,7 @@ else if (BillId is { } id)
                 @if (bill.Beneficiary.Length > 0) { <dt>Rekeninghouder</dt><dd>@bill.Beneficiary</dd> }
             </dl>
             @if (current.Bank.Confirmed.TryGetValue(id, out var tx))
-            { <p>@(bill.BankTransactionId == null ? "Bankbetaling bevestigd" : "Bankboeking gekoppeld") · <a href="@UiNavigation.Transactions(transaction: tx)">Open boeking</a></p> }
-            else if (bill.BankTransactionId != null) { <p class="notice">De gekoppelde bankboeking is niet meer beschikbaar.</p> }
-            else if (current.Bank.Ambiguous.Contains(id)) { <p class="notice">Meerdere mogelijke bankkoppelingen. Controleer je bankboekingen.</p> }
+            { <p><a href="@UiNavigation.Transactions(transaction: tx)">@L["InvoiceOpenBooking"] →</a></p> }
             @foreach (var message in current.Data.Messages.Where(m => m.InvoiceIds.Contains(id)))
             { <p><a href="@message.Link" target="_blank" rel="noopener noreferrer">Open origineel in Gmail</a></p> }
             @if (bankLinkInvoiceId == id)
@@ -177,7 +178,7 @@ else
                     }
                     <InvoiceFields Draft="draft" Providers="current.Data.Providers" />
                     <p class="muted">Controleer de gegevens vóór je opslaat. Een geldige IBAN zegt niets over de eigenaar. Zonder bevestigde vervaldatum krijg je geen herinnering.</p>
-                    <label><input type="checkbox" @bind="keepSeparate" /> Bewaar als aparte factuur, ook bij een mogelijk dubbel kenmerk</label>
+                    <label class="check"><input type="checkbox" @bind="keepSeparate" /> Bewaar als aparte factuur, ook bij een mogelijk dubbel kenmerk</label>
                     <div class="actions"><button type="button" class="primary" disabled="@State.Busy" @onclick="SaveDraft">Factuur registreren</button>
                         <button type="button" disabled="@State.Busy" @onclick='() => Choose("")'>Annuleren</button></div>
                 </section>
@@ -202,7 +203,7 @@ else
                                     </fieldset>
                                 }
                                 @if (reviewDrafts.Count < 12) { <p><button type="button" @onclick="() => reviewDrafts.Add(InvoiceDraft.Empty())">Nog een factuur bij dit bericht</button></p> }
-                                <label><input type="checkbox" @bind="keepSeparateReview" /> Bewaar afwijkende facturen als apart na controle van mogelijke dubbels</label>
+                                <label class="check"><input type="checkbox" @bind="keepSeparateReview" /> Bewaar afwijkende facturen als apart na controle van mogelijke dubbels</label>
                                 <div class="actions"><button type="button" class="primary" disabled="@State.Busy" @onclick="SaveReview">Gecontroleerd: facturen registreren</button>
                                     <button type="button" disabled="@State.Busy" @onclick="() => Ignore(item)">Geen factuur: negeren</button>
                                     <button type="button" @onclick="() => reviewMessage = null">Annuleren</button></div>
@@ -245,14 +246,10 @@ else
                     @foreach (var bill in month)
                     {
                         <li @key="bill.Id">
-                            <a href="facturen/@bill.Id">@bill.Name</a> · @Money(bill.Amount) · betaald op @bill.PaidOn?.ToString("dd-MM-yyyy")
-                            @if (NeedsBankLink(bill, current.Bank))
-                            {
-                                <span>· geen bankboeking gekoppeld</span>
-                                @if (current.Bank.Confirmed.ContainsKey(bill.Id)) { <span>(bankbetaling bevestigd)</span> }
-                                else if (bill.BankTransactionId != null || current.Bank.Ambiguous.Contains(bill.Id)) { <span>(bankbetaling te controleren)</span> }
-                            }
-                            else { <span>· bankboeking gekoppeld</span> }
+                            <div class="title-with-info invoice-payment-status">
+                                <span><a href="facturen/@bill.Id">@bill.Name</a> · @Money(bill.Amount) · betaald op @bill.PaidOn?.ToString("dd-MM-yyyy")</span>
+                                <InvoiceBankStatus Invoice="bill" Bank="current.Bank" />
+                            </div>
                         </li>
                     }
                 </ul>

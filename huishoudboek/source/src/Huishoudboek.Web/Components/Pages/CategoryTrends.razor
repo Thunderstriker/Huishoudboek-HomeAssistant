@@ -4,7 +4,10 @@
 <PageTitle>@L["CategoryTrends"] · Huishoudboek</PageTitle>
 
 <div class="page-heading">
-    <div><h1>@L["CategoryTrends"]</h1><p class="muted">@L["HistoryIntro"]</p></div>
+    <div class="title-with-info">
+        <PageHeading Icon="trends">@L["CategoryTrends"]</PageHeading>
+        <InfoPopover Topic="@L["CategoryTrends"]"><p>@L["HistoryIntro"]</p><p>@L["HistoryFilterNote"]</p></InfoPopover>
+    </div>
 </div>
 <section class="card history-controls" aria-label="@L["HistoryFilters"]">
     <div class="history-filter-row">
@@ -32,7 +35,6 @@
             <label>@L["HistoryThrough"]<input type="month" min="1900-01" max="@CurrentMonth" value="@throughMonth" @onchange="args => ChangeMonth(args, false)" /></label>
         </div>
     }
-    <p class="muted filter-note">@L["HistoryFilterNote"]</p>
 </section>
 
 @if (overview is null)

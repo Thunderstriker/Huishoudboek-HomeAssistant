@@ -4,67 +4,66 @@
 @inject WebHostSettings HostSettings
 @inject ICryptoAdministration Crypto
 <PageTitle>@L["NavigationMore"] · Huishoudboek</PageTitle>
-<h1>@L["NavigationMore"]</h1>
-<p id="all-pages-label">@L["AllPages"]</p>
-<nav class="feature-index" aria-labelledby="all-pages-label">
+<PageHeading Icon="list">@L["NavigationMore"]</PageHeading>
+<nav class="feature-index page-directory" aria-label="@L["AllPages"]">
     <section class="card">
         <h2>@L["NavigationOverviews"]</h2>
         <ul>
-            <li><a href="./">@L["StartDashboard"]</a></li>
-            <li><a href="kalender">@L["CalendarTitle"]</a></li>
-            <li><a href="maand">@L["MonthlyOverview"]</a></li>
-            <li><a href="jaar">@L["AnnualOverview"]</a></li>
-            <li><a href="categorietrends">@L["CategoryTrends"]</a></li>
-            <li><a href="inzichten">@L["FinancialInsights"]</a></li>
-            <li><a href="weekcontrole">@L["WeeklyReviewTitle"]</a></li>
+            <FeatureLink Href="./" Icon="activity">@L["StartDashboard"]</FeatureLink>
+            <FeatureLink Href="kalender" Icon="calendar">@L["CalendarTitle"]</FeatureLink>
+            <FeatureLink Href="maand" Icon="calendar">@L["MonthlyOverview"]</FeatureLink>
+            <FeatureLink Href="jaar" Icon="calendar">@L["AnnualOverview"]</FeatureLink>
+            <FeatureLink Href="categorietrends" Icon="trends">@L["CategoryTrends"]</FeatureLink>
+            <FeatureLink Href="inzichten" Icon="insights">@L["FinancialInsights"]</FeatureLink>
+            <FeatureLink Href="weekcontrole" Icon="check">@L["WeeklyReviewTitle"]</FeatureLink>
         </ul>
     </section>
     <section class="card">
         <h2>@L["NavigationBanking"]</h2>
         <ul>
-            <li><a href="transacties">@L["Transactions"]</a></li>
-            <li><a href="importeren">@L["ImportBankStatement"]</a></li>
-            <li><a href="categoriseren">@L["Categorize"]</a></li>
-            <li><a href="herkenning">@L["TransactionRecognition"]</a></li>
-            <li><a href="overboekingen">@L["LegacyTransferHistory"]</a></li>
+            <FeatureLink Href="transacties" Icon="wallet">@L["Transactions"]</FeatureLink>
+            <FeatureLink Href="importeren" Icon="import">@L["ImportBankStatement"]</FeatureLink>
+            <FeatureLink Href="categoriseren" Icon="tag">@L["Categorize"]</FeatureLink>
+            <FeatureLink Href="herkenning" Icon="tag">@L["TransactionRecognition"]</FeatureLink>
+            <FeatureLink Href="overboekingen" Icon="transfer">@L["LegacyTransferHistory"]</FeatureLink>
         </ul>
     </section>
     <section class="card">
         <h2>@L["NavigationPlanning"]</h2>
         <ul>
-            <li><a href="vooruitblik">@L["NavigationOutlook"]</a></li>
-            <li><a href="vaste-posten">@L["RecurringPayments"]</a></li>
-            <li><a href="facturen">@L["PayableInvoicesTitle"]</a></li>
-            <li><a href="budgetten">@L["Budgets"]</a></li>
+            <FeatureLink Href="vooruitblik" Icon="calendar">@L["NavigationOutlook"]</FeatureLink>
+            <FeatureLink Href="vaste-posten" Icon="list">@L["RecurringPayments"]</FeatureLink>
+            <FeatureLink Href="facturen" Icon="invoice">@L["PayableInvoicesTitle"]</FeatureLink>
+            <FeatureLink Href="budgetten" Icon="budget">@L["Budgets"]</FeatureLink>
         </ul>
     </section>
     <section class="card">
         <h2>@L["MoreHousehold"]</h2>
         <ul>
-            <li><a href="aankopen">@L["PurchasesTitle"]</a></li>
-            <li><a href="maaltijdcheques">@L["MealVouchersTitle"]</a></li>
-            <li><a href="abonnementen">@L["ContractsTitle"]</a></li>
-            <li><a href="energie">@L["EnergyTitle"]</a></li>
+            <FeatureLink Href="aankopen" Icon="shop">@L["PurchasesTitle"]</FeatureLink>
+            <FeatureLink Href="maaltijdcheques" Icon="wallet">@L["MealVouchersTitle"]</FeatureLink>
+            <FeatureLink Href="abonnementen" Icon="list">@L["ContractsTitle"]</FeatureLink>
+            <FeatureLink Href="energie" Icon="energy">@L["EnergyTitle"]</FeatureLink>
         </ul>
     </section>
     <section class="card">
         <h2>@L["MoreAccounts"]</h2>
         <ul>
-            <li><a href="rekeningen">@L["AccountsOwners"]</a></li>
-            <li><a href="beleggingen">@L["InvestmentsTitle"]</a></li>
-            @if (cryptoEnabled) { <li><a href="cryptomonitor">@L["CryptoTitle"]</a></li> }
-            <li><a href="hypotheek">@L["Mortgage"]</a></li>
+            <FeatureLink Href="rekeningen" Icon="wallet">@L["AccountsOwners"]</FeatureLink>
+            <FeatureLink Href="beleggingen" Icon="trends">@L["InvestmentsTitle"]</FeatureLink>
+            @if (cryptoEnabled) { <FeatureLink Href="cryptomonitor" Icon="trends">@L["CryptoTitle"]</FeatureLink> }
+            <FeatureLink Href="hypotheek" Icon="house">@L["Mortgage"]</FeatureLink>
         </ul>
     </section>
     <section class="card">
         <h2>@L["NavigationAdministration"]</h2>
         <ul>
-            <li><a href="instellen">@L["SetupTitle"]</a></li>
-            <li><a href="instellingen">@L["SettingsTitle"]</a></li>
-            <li><a href="beheer">@L["MoreRecords"]</a></li>
-            <li><a href="beheer#importgeschiedenis">@L["ImportHistory"]</a></li>
+            <FeatureLink Href="instellen" Icon="check">@L["SetupTitle"]</FeatureLink>
+            <FeatureLink Href="instellingen" Icon="sliders">@L["SettingsTitle"]</FeatureLink>
+            <FeatureLink Href="beheer" Icon="archive">@L["MoreRecords"]</FeatureLink>
+            <FeatureLink Href="beheer#importgeschiedenis" Icon="import">@L["ImportHistory"]</FeatureLink>
             @if (HostSettings.HomeAssistant || HostSettings.LocalPreview)
-            { <li><a href="beheer#dashboardkaarten">@L["CardSetupTitle"]</a></li> }
+            { <FeatureLink Href="beheer#dashboardkaarten" Icon="activity">@L["CardSetupTitle"]</FeatureLink> }
         </ul>
     </section>
 </nav>

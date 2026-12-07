@@ -6,9 +6,10 @@
 @inject IJSRuntime JS
 
 <PageTitle>@L["PurchasesTitle"] · Huishoudboek</PageTitle>
-<h1>@L["PurchasesTitle"]</h1>
-<p class="muted">@L["PurchasesHelp"]</p>
-<div class="actions"><button class="primary" @onclick="NewReceipt" disabled="@(draft != null)">+ @L["PurchaseNew"]</button><a class="button" href="maaltijdcheques">@L["MealVouchersTitle"]: @Money(MealVouchers.Balance(State.Data, State.Today))</a></div>
+<div class="page-heading">
+    <div class="title-with-info"><PageHeading Icon="shop">@L["PurchasesTitle"]</PageHeading><InfoPopover Topic="@L["PurchasesTitle"]"><p>@L["PurchasesHelp"]</p></InfoPopover></div>
+    <div class="actions"><button class="primary" @onclick="NewReceipt" disabled="@(draft != null)"><DashboardIcon Name="plus" />@L["PurchaseNew"]</button><a class="button" href="maaltijdcheques"><DashboardIcon Name="wallet" />@L["MealVouchersTitle"]: @Money(MealVouchers.Balance(State.Data, State.Today))</a></div>
+</div>
 @if (InitialTransaction != null) { <p><a href="aankopen">@L["PurchaseViewAll"]</a></p> }
 
 @if (draft is { } receipt)

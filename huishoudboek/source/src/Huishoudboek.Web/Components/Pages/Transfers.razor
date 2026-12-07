@@ -2,10 +2,11 @@
 @attribute [Authorize]
 @inherits PageBase
 <PageTitle>@L["LegacyTransferHistory"] · Huishoudboek</PageTitle>
-<h1>@L["LegacyTransferHistory"]</h1>
-<p class="notice">@L["TransferWorkflowRetired"]</p>
-<div class="actions"><a class="button primary" href="categoriseren">@L["Categorize"]</a><a class="button" href="budgetten">@L["CategorySettings"]</a></div>
-<p class="muted">@L["LegacyTransferNote"]</p>
+<div class="page-heading"><div class="title-with-info">
+    <PageHeading Icon="transfer">@L["LegacyTransferHistory"]</PageHeading>
+    <InfoPopover Topic="@L["LegacyTransferHistory"]"><p>@L["TransferWorkflowRetired"]</p><p>@L["LegacyTransferNote"]</p><p>@L["LegacyManualEntriesNote"]</p></InfoPopover>
+</div></div>
+<div class="actions page-shortcuts"><a class="button primary" href="categoriseren"><DashboardIcon Name="tag" />@L["Categorize"]</a><a class="button" href="budgetten">@L["CategorySettings"]</a><a class="button" href="transacties">@L["Transactions"]</a></div>
 @{
     var entries = State.Data.Transactions.ToDictionary(t => t.Id);
     var matches = State.Data.TransferMatches.Where(m => m.IsConfirmed &&
@@ -18,7 +19,6 @@
     <section class="card" @key="match.Id"><TransferPair Debit="entries[match.DebitTransactionId]" Credit="entries[match.CreditTransactionId]" /></section>
 }
 <Pager Count="matches.Count" Size="25" @bind-Page="page" />
-<p><a href="transacties">@L["Transactions"]</a> · @L["LegacyManualEntriesNote"]</p>
 @code {
     private int page;
 }

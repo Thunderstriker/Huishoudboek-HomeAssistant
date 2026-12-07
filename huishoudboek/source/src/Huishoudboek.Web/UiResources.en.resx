@@ -265,7 +265,6 @@
   <data name="DashboardBudgetDetails" xml:space="preserve"><value>About these budgets</value></data>
   <data name="DashboardLatestEntries" xml:space="preserve"><value>Your latest money movements</value></data>
   <data name="DashboardActivityDetails" xml:space="preserve"><value>About these entries</value></data>
-  <data name="DashboardUpdateBankTitle" xml:space="preserve"><value>Bring your picture up to date</value></data>
   <data name="DashboardUpdateBankAction" xml:space="preserve"><value>Update bank data</value></data>
   <data name="DashboardStaleAccountNote" xml:space="preserve"><value>{0} · bank data through {1}</value></data>
   <data name="DashboardReviewCashTitle" xml:space="preserve"><value>Review your upcoming cash buffer</value></data>
@@ -325,7 +324,6 @@
   <data name="DashboardRecentNote" xml:space="preserve"><value>Latest five recorded transactions up to today · all dates within the owner filter.</value></data>
   <data name="DashboardNoRecent" xml:space="preserve"><value>No recorded transactions yet within this owner filter.</value></data>
   <data name="DashboardAttention" xml:space="preserve"><value>Worth a look</value></data>
-  <data name="DashboardStaleCount" xml:space="preserve"><value>Check bank data for {0} account(s)</value></data>
   <data name="DashboardUncategorizedCount" xml:space="preserve"><value>{0} recorded transaction(s) still need a category</value></data>
   <data name="DashboardBufferRisk" xml:space="preserve"><value>{0}: projected balance {1} on {2}, below the cash buffer</value></data>
   <data name="FinancialOutlook" xml:space="preserve"><value>Financial outlook</value></data>
@@ -1364,8 +1362,6 @@ Amounts, bank text, balances, principal repayments and import history are preser
   <data name="InvestmentUnrealized" xml:space="preserve"><value>Unrealized gain/loss</value></data>
   <data name="InvestmentRealized" xml:space="preserve"><value>Realized gain/loss (FIFO)</value></data>
   <data name="InvestmentRemainingCost" xml:space="preserve"><value>Remaining purchase cost</value></data>
-  <data name="InvestmentPartial" xml:space="preserve"><value>Partial</value></data>
-  <data name="InvestmentIncomplete" xml:space="preserve"><value>Prices, exchange rates or purchase costs are missing. A partial subtotal is not a complete portfolio value; unknown results appear as —.</value></data>
   <data name="InvestmentEstimatedFx" xml:space="preserve"><value>Some EUR purchase costs are estimated using a recorded historical exchange rate.</value></data>
   <data name="InvestmentSeparateNote" xml:space="preserve"><value>Separate portfolio estimate, not added to existing manual valuations or bank balances. Results include recorded costs, exclude dividends and are not tax reporting.</value></data>
   <data name="InvestmentShares" xml:space="preserve"><value>shares</value></data>
@@ -1598,6 +1594,10 @@ Amounts, bank text, balances, principal repayments and import history are preser
   <data name="CalendarLowest" xml:space="preserve"><value>Lowest forecast balance</value></data>
   <data name="CalendarShortfallDays" xml:space="preserve"><value>Possible shortfall days</value></data>
   <data name="CalendarLegend" xml:space="preserve"><value>Meaning of risk colours</value></data>
+  <data name="CalendarLegendLabel" xml:space="preserve"><value>Legend</value></data>
+  <data name="CalendarDayColours" xml:space="preserve"><value>Meaning of day colours</value></data>
+  <data name="CalendarPastDays" xml:space="preserve"><value>Past days</value></data>
+  <data name="CalendarFutureDays" xml:space="preserve"><value>Future days</value></data>
   <data name="CalendarRiskComfortable" xml:space="preserve"><value>Green · buffer protected</value></data>
   <data name="CalendarRiskBusy" xml:space="preserve"><value>Yellow · higher outgoings</value></data>
   <data name="CalendarRiskBufferRisk" xml:space="preserve"><value>Orange · payment pressure or low buffer</value></data>
@@ -1769,12 +1769,40 @@ Amounts, bank text, balances, principal repayments and import history are preser
   <data name="TransactionUnavailable" xml:space="preserve"><value>This booking no longer exists or is outside the selected owner filter.</value></data>
   <data name="BudgetUsage" xml:space="preserve"><value>{0}% used</value></data>
   <data name="BudgetPaceNotStarted" xml:space="preserve"><value>Month has not started</value></data>
-  <data name="BudgetPaceIncomplete" xml:space="preserve"><value>Pace unknown: statement coverage is not fully confirmed</value></data>
+  <data name="InfoAbout" xml:space="preserve"><value>More information: {0}</value></data>
+  <data name="CategoryEssentialDescription" xml:space="preserve"><value>These are expenses you still need to cover if you have no income.</value></data>
+  <data name="InvoiceChooseAuthorizationFile" xml:space="preserve"><value>Choose authorization file</value></data>
+  <data name="InvoiceAuthorizationHelp" xml:space="preserve"><value>Use the authorization file created by the Gmail helper script in the guide. Scanning stays off until you enable it below.</value></data>
+  <data name="InvoiceAutoScan" xml:space="preserve"><value>Scan invoices automatically</value></data>
+  <data name="InvoiceEnableReminders" xml:space="preserve"><value>Enable Home Assistant notifications</value></data>
+  <data name="InvoiceRemindOnDueDate" xml:space="preserve"><value>Also remind me on the due date</value></data>
+  <data name="InvoiceOpenTab" xml:space="preserve"><value>Open invoices</value></data>
+  <data name="InvoicePaidTab" xml:space="preserve"><value>Paid invoices</value></data>
+  <data name="InvoicePortalsTab" xml:space="preserve"><value>Saved payment portals</value></data>
+  <data name="InvoiceUnmatchedCount" xml:space="preserve"><value>{0} without a bank match</value></data>
+  <data name="InvoiceBankLinked" xml:space="preserve"><value>Bank transaction linked</value></data>
+  <data name="InvoiceBankUnlinked" xml:space="preserve"><value>No bank transaction linked</value></data>
+  <data name="InvoiceBankAutoStatus" xml:space="preserve"><value>Bank payment confirmed, no bank transaction linked</value></data>
+  <data name="InvoiceBankReview" xml:space="preserve"><value>Bank payment needs review</value></data>
+  <data name="InvoiceBankLinkUnavailable" xml:space="preserve"><value>The linked bank transaction is no longer available.</value></data>
+  <data name="InvoiceBankLinkAmbiguous" xml:space="preserve"><value>More than one bank transaction could match. Check your bank transactions.</value></data>
+  <data name="InvoiceOpenBooking" xml:space="preserve"><value>Open bank transaction</value></data>
+  <data name="BudgetPaceUnknown" xml:space="preserve"><value>Pace unknown</value></data>
+  <data name="BudgetCoverageInfo" xml:space="preserve"><value>Some bank statements for this period are not confirmed. The bars show recorded spending; spending pace cannot yet be assessed.</value></data>
+  <data name="InvestmentPartialValue" xml:space="preserve"><value>Partial value</value></data>
+  <data name="InvestmentUnknownValue" xml:space="preserve"><value>Value unknown</value></data>
+  <data name="InvestmentUnknownReturn" xml:space="preserve"><value>Return unknown</value></data>
+  <data name="InvestmentWhatIsMissing" xml:space="preserve"><value>What’s missing?</value></data>
+  <data name="InvestmentMissingExchangeRate" xml:space="preserve"><value>Exchange rate missing</value></data>
+  <data name="InvestmentMissingQuote" xml:space="preserve"><value>Price missing</value></data>
+  <data name="InvestmentMissingPurchaseCost" xml:space="preserve"><value>Purchase cost in euros missing</value></data>
+  <data name="DashboardStaleAccounts" xml:space="preserve"><value>Update bank records for {0} accounts</value></data>
   <data name="BudgetPaceScheduled" xml:space="preserve"><value>Includes scheduled bills; spending is not evenly distributed</value></data>
   <data name="BudgetPaceCompleted" xml:space="preserve"><value>Completed month</value></data>
   <data name="BudgetPaceAhead" xml:space="preserve"><value>Spending faster than the month progresses</value></data>
   <data name="BudgetPaceOnTrack" xml:space="preserve"><value>Within indicative monthly pace</value></data>
-  <data name="BudgetPaceExpected" xml:space="preserve"><value>{0}% of the month has elapsed; an indication only, not a new spending forecast.</value></data>
+  <data name="BudgetMonthElapsed" xml:space="preserve"><value>{0}% of the month elapsed</value></data>
+  <data name="BudgetPaceExplanation" xml:space="preserve"><value>Monthly pace is a guide, not a spending forecast. Categories with scheduled payments are not compared against a steady spending pace.</value></data>
   <data name="ForecastTimeline" xml:space="preserve"><value>Projected balance timeline</value></data>
   <data name="ForecastTimelineNote" xml:space="preserve"><value>Today is the recorded balance; subsequent points are estimated closing and lowest daily balances. The dashed line is the buffer plus earmarked money. Markers show dated income and payments, not uncertain reserves. Exact amounts remain in the forecast table.</value></data>
   <data name="ForecastTimelineUncertain" xml:space="preserve"><value>This line is an estimate with incomplete information. Check warnings and imports before deciding on a purchase.</value></data>

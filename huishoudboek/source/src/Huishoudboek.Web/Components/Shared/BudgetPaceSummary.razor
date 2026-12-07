@@ -1,0 +1,32 @@
+@if (HasPace)
+{
+    var first = new DateOnly(State.Year, State.Month, 1);
+    var end = first.AddMonths(1).AddDays(-1);
+    if (BudgetPace.CoverageIncomplete(State.Data, first, State.AsOf, State.Scope))
+    {
+        <div class="title-with-info budget-pace-summary budget-coverage-note">
+            <span class="badge">@L["BudgetPaceUnknown"]</span>
+            <InfoPopover Topic="@L["BudgetPaceUnknown"]">
+                <p>@L["BudgetCoverageInfo"]</p>
+                <a href="rekeningen#statement-periods">@L["AccountStatementPeriods"] →</a>
+            </InfoPopover>
+        </div>
+    }
+    else if (State.AsOf >= first && State.AsOf < end)
+    {
+        var elapsed = (State.AsOf.DayNumber - first.DayNumber + 1m) / end.Day * 100;
+        <div class="title-with-info budget-pace-summary">
+            <span class="badge">@L["BudgetMonthElapsed", elapsed.ToString("0", UiCulture.Culture)]</span>
+            <InfoPopover Topic="@L["BudgetDetails"]"><p>@L["BudgetPaceExplanation"]</p></InfoPopover>
+        </div>
+    }
+    else
+    {
+        <div class="budget-pace-summary"><span class="badge">@L[State.AsOf < first ? "BudgetPaceNotStarted" : "BudgetPaceCompleted"]</span></div>
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public WebState State { get; set; } = null!;
+    [Parameter] public bool HasPace { get; set; }
+}

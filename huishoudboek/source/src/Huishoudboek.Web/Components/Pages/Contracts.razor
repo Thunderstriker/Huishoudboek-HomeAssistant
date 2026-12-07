@@ -2,16 +2,18 @@
 @attribute [Authorize]
 @inherits EditPageBase
 <PageTitle>@L["ContractsTitle"] · Huishoudboek</PageTitle>
-<h1>@L["ContractsTitle"]</h1>
-<div class="actions"><button class="primary" @onclick="() => Draft = EditorDraft.Contract(State)">+ @L["ContractTitle"]</button><a class="button" href="vaste-posten">@L["RecurringPayments"]</a></div>
-<p class="muted">@L["ContractsIntro"]</p>
+<div class="page-heading">
+    <div class="title-with-info"><PageHeading Icon="list">@L["ContractsTitle"]</PageHeading>
+        <InfoPopover Topic="@L["ContractsTitle"]"><p>@L["ContractsIntro"]</p><p>@L["ContractCostsNote"]</p></InfoPopover>
+    </div>
+    <div class="actions"><button class="primary" @onclick="() => Draft = EditorDraft.Contract(State)"><DashboardIcon Name="plus" />@L["ContractTitle"]</button><a class="button" href="vaste-posten">@L["RecurringPayments"]</a></div>
+</div>
 @{ var scope = SubscriptionContracts.Visible(State.Data, State.OwnerId).ToList(); var costs = SubscriptionContracts.Costs(scope, State.Today); }
 <div class="metrics">
     <section class="card"><div class="metric-label">@L["ContractMonthlyKnown"]</div><div class="metric-value">@Money(costs.Annual / 12)</div><small>@L["ContractAnnualKnown", Money(costs.Annual)]</small></section>
     <section class="card"><div class="metric-label">@L["ContractTrackedCosts"]</div><div class="metric-value">@Money(costs.TrackedAnnual / 12)</div><small>@L["ContractPerMonth"]</small></section>
     <section class="card"><div class="metric-label">@L["ContractExternalCosts"]</div><div class="metric-value">@Money(costs.ExternalAnnual / 12)</div><small>@L["ContractPerMonth"]</small></section>
 </div>
-<p class="muted">@L["ContractCostsNote"]</p>
 @if (costs.UnknownPriceCount > 0) { <p class="notice warning">@L["ContractUnknownPrices", costs.UnknownPriceCount]</p> }
 <ContractAttentionList />
 <details class="card"><summary>@L["ContractFromRecurring"]</summary>
@@ -21,14 +23,13 @@
     { <option value="@payment.Id">@payment.Name · @State.AccountName(payment.AccountId)</option> }
     </select></label><button disabled="@(SeedPayment == null)" @onclick="FromPayment">@L["ContractFromRecurringAction"]</button></div>
 </details>
-<section class="card contract-filters"><h2>@L["ContractRegister"]</h2>
+<section class="card contract-filters"><div class="title-with-info"><h2>@L["ContractRegister"]</h2><InfoPopover Topic="@L["ContractRegister"]"><p>@L["ContractSharedFilterNote"]</p></InfoPopover></div>
     <div class="filters">
         <label>@L["Search"]<input type="search" @bind="search" @bind:event="oninput" /></label>
         <label>@L["Type"]<select @bind="kind"><option value="">@L["ContractAllKinds"]</option>@foreach (var type in Enum.GetValues<ContractKind>()) { <option value="@type">@L[$"ContractKind{type}"]</option> }</select></label>
         <label class="check"><input type="checkbox" @bind="attentionOnly" />@L["ContractOnlyAttention"]</label>
         <label class="check"><input type="checkbox" @bind="showClosed" />@L["ContractShowClosed"]</label>
     </div>
-    <p class="muted">@L["ContractSharedFilterNote"]</p>
 </section>
 @{ var attentionIds = SubscriptionContracts.Attention(scope, State.Today).Select(a => a.Contract.Id).ToHashSet();
    var contracts = scope.Where(c => (showClosed || c.Id == SelectedContractId || SubscriptionContracts.IsOpen(c)) && (kind.Length == 0 || c.Kind.ToString() == kind) &&

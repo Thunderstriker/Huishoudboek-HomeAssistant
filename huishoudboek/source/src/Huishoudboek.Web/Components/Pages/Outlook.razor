@@ -3,16 +3,28 @@
 @inherits PageBase
 <PageTitle>@L["FinancialOutlook"] · Huishoudboek</PageTitle>
 @{ var overview = DetailedReporting.Dashboard(State.Data, State.Year, State.Month, State.Today, State.OwnerId); var report = overview.Report; }
-<h1>@L["FinancialOutlook"]</h1>
+<PageHeading Icon="calendar">@L["FinancialOutlook"]</PageHeading>
 <nav class="actions outlook-links" aria-label="@L["FinancialOutlook"]">
-    <a class="button" href="vooruitblik?betalingen=true#komende-betalingen">@L["OutlookUpcoming"]</a>
-    <a class="button" href="vooruitblik#aankoopcontrole">@L["OutlookPurchase"]</a>
-    <a class="button" href="vaste-posten">@L["RecurringPayments"]</a>
+    <a class="button" href="vooruitblik?betalingen=true#komende-betalingen"><DashboardIcon Name="calendar" />@L["OutlookUpcoming"]</a>
+    <a class="button" href="vooruitblik#aankoopcontrole"><DashboardIcon Name="shop" />@L["OutlookPurchase"]</a>
+    <a class="button" href="vaste-posten"><DashboardIcon Name="list" />@L["RecurringPayments"]</a>
 </nav>
 <section class="notice @(report.NeedsAttention ? "warning" : "success")" id="maandstatus">
-    <h2>@L[StatusKey(report)] · @(new DateTime(State.Year, State.Month, 1).ToString("MMMM yyyy", UiCulture.Culture))</h2>
-    <p>@Explanation(report)</p>
-    <small>@L["ActualBalancesNote", overview.AsOf.ToString("dd-MM-yyyy")]</small>
+    <div class="title-with-info">
+        <h2>@L[StatusKey(report)] · @(new DateTime(State.Year, State.Month, 1).ToString("MMMM yyyy", UiCulture.Culture))</h2>
+        <InfoPopover Topic="@L["CalculationDetails"]">
+            <ul>@foreach (var item in Explanation(report)) { <li>@item</li> }</ul>
+            <p>@L["ActualBalancesNote", overview.AsOf.ToString("dd-MM-yyyy")]</p>
+        </InfoPopover>
+    </div>
+    @if (State.Data.Accounts.Count > 0)
+    {
+        <dl class="summary-totals outlook-totals">
+            <div><dt>@L["BeforeSavings"]</dt><dd>@Money(report.BeforeSavings)</dd></div>
+            <div><dt>@L["Savings"]</dt><dd>@Money(report.Savings)</dd></div>
+            <div><dt>@L["ExpectedAvailable"]</dt><dd>@Money(report.Forecast.Available)</dd></div>
+        </dl>
+    }
 </section>
 <SafeSpending ShowUpcoming="ShowUpcoming" />
 
@@ -23,7 +35,7 @@
         report.SavingsExceedSurplus ? "SavingsAboveSurplus" :
         report.Forecast.Available < 0 ? "ExpectedShortfall" : report.Budget == 0 ? "SetBudgetsNote" : "WithinBudgets";
 
-    private string Explanation(MonthlyReport report)
+    private IReadOnlyList<string> Explanation(MonthlyReport report)
     {
         var big = report.Categories.Where(c => c.IsOverBudget).Take(3).ToList();
         var parts = new List<string> {
@@ -42,6 +54,6 @@
             t.Date.Month == State.Month && t.Date <= State.Today && State.Scope.Contains(t.AccountId)))
             .Where(l => l.Spending > 0 && big.Any(c => c.Id == l.CategoryId)).OrderByDescending(l => l.Spending).Take(2).ToList();
         if (largest.Count > 0) parts.Add(L["LargestPayments", string.Join("; ", largest.Select(l => $"{TransactionRecognition.DisplayName(State.Data, l.Transaction)} ({Money(l.Spending)})"))]);
-        return string.Join(" ", parts);
+        return parts;
     }
 }

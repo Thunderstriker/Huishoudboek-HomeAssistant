@@ -1,8 +1,12 @@
 @inherits EditPageBase
 @{ var forecast = CashFlow.Project(State.Data, State.Today, State.Scope, minimumDays: 90); var selected = forecast.Accounts.FirstOrDefault(a => a.Account.Id == accountId) ?? forecast.Accounts.FirstOrDefault(); }
 <section class="card" id="bestedingsruimte">
-    <div class="page-heading"><h2>@L["SafeSpendingTitle"]</h2><a class="button" href="@UiNavigation.RecurringPlansPath">@L["PlanIncomeBills"]</a></div>
-    <p class="muted">@L["SafeSpendingNote", State.Today.ToString("dd-MM-yyyy")]</p>
+    <div class="page-heading">
+        <div class="title-with-info"><h2>@L["SafeSpendingTitle"]</h2>
+            <InfoPopover Topic="@L["SafeSpendingTitle"]"><p>@L["SafeSpendingNote", State.Today.ToString("dd-MM-yyyy")]</p><p>@L["SpendableSumNote"]</p><p>@L["BillsEstimateNote"]</p></InfoPopover>
+        </div>
+        <a class="button" href="@UiNavigation.RecurringPlansPath"><DashboardIcon Name="list" />@L["PlanIncomeBills"]</a>
+    </div>
     @if (selected == null)
     {
         <p>@L["AddCurrentAccountNote"]</p>
@@ -10,9 +14,9 @@
     else
     {
         <div id="komende-betalingen" class="metrics">
-            <div><div class="metric-label">@L["EstimatedSpendable"]</div><div class="metric-value">@Money(forecast.EstimatedSpendable)</div><small>@L["SpendableSumNote"]</small></div>
+            <div><div class="metric-label">@L["EstimatedSpendable"]</div><div class="metric-value">@Money(forecast.EstimatedSpendable)</div></div>
             <div><div class="metric-label">@L["BillsNextDays", 7]</div><div class="metric-value">@Money(forecast.Bills7Days)</div></div>
-            <div><div class="metric-label">@L["BillsNextDays", 30]</div><div class="metric-value">@Money(forecast.Bills30Days)</div><small>@L["BillsEstimateNote"]</small></div>
+            <div><div class="metric-label">@L["BillsNextDays", 30]</div><div class="metric-value">@Money(forecast.Bills30Days)</div></div>
         </div>
         @if (forecast.Accounts.Any(a => a.BufferAtRisk))
         { <p class="notice warning" role="alert">@L["BufferRiskWarning"]</p> }

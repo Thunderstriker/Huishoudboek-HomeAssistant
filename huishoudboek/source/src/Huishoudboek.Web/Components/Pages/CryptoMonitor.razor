@@ -4,7 +4,10 @@
 @inject ICryptoAdministration Crypto
 
 <PageTitle>@L["CryptoTitle"] · Huishoudboek</PageTitle>
-<h1>@L["CryptoTitle"]</h1>
+<div class="page-heading"><div class="title-with-info">
+    <PageHeading Icon="trends">@L["CryptoTitle"]</PageHeading>
+    @if (catalog != null) { <InfoPopover Topic="@L["CryptoTitle"]"><p>@L["CryptoIntro"]</p></InfoPopover> }
+</div></div>
 
 @if (!loaded)
 {
@@ -17,7 +20,6 @@ else if (catalog == null)
 }
 else
 {
-    <p class="muted">@L["CryptoIntro"]</p>
     <section class="card">
         <h2>@L["CryptoTrendHeading"]</h2>
         <div class="filters">

@@ -6,9 +6,11 @@
 
 @if (selected == null)
 {
-    <h1>@L["CalendarTitle"]</h1>
-    <section class="card">
+    <PageHeading Icon="calendar">@L["CalendarTitle"]</PageHeading>
+    <section class="card empty-state">
+        <DashboardIcon Name="wallet" />
         <p>@L["AddCurrentAccountNote"]</p>
+        <a class="button primary" href="rekeningen">@L["Accounts"]</a>
     </section>
 }
 else
@@ -30,7 +32,7 @@ else
         <SpendingHabits Analysis="selected.Learning" />
     </details>
 }
-<p><a href="vooruitblik">@L["FinancialOutlook"] →</a></p>
+<div class="actions"><a class="button" href="vooruitblik"><DashboardIcon Name="arrow-right" />@L["FinancialOutlook"]</a></div>
 
 @code {
     [SupplyParameterFromQuery(Name = "instellingen")] public bool ShowSettings { get; set; }

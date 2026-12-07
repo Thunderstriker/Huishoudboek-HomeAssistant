@@ -1,0 +1,5 @@
+.form-grid {
+    display: grid;
+    gap: .5rem;
+    margin-block: .5rem;
+}

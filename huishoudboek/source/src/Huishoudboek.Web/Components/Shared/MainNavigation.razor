@@ -27,7 +27,7 @@
                         @foreach (var entry in section.Entries)
                         {
                             <li @key="entry.Path">
-                                <NavLink href="@entry.Path.TrimStart('/')" aria-current="@(IsCurrent(entry.Path) ? "page" : null)">@L[entry.Label]</NavLink>
+                                <NavLink href="@entry.Path.TrimStart('/')" aria-current="@(IsCurrent(entry.Path) ? "page" : null)"><DashboardIcon Name="@entry.Icon" />@L[entry.Label]</NavLink>
                             </li>
                         }
                     </ul>
@@ -41,7 +41,7 @@
     [Parameter] public string IdPrefix { get; set; } = "";
     [Parameter] public InvoiceMenuStatus InvoiceStatus { get; set; }
     private string Target(string section) => (IdPrefix.Length > 0 ? IdPrefix + "-" : "") + "nav-" + section;
-    private sealed record NavigationEntry(string Path, string Label);
+    private sealed record NavigationEntry(string Path, string Label, string Icon);
     private sealed record NavigationSection(string Id, string Icon, string Label, string? Path, NavigationEntry[] Entries, params string[] Related);
 
     private static readonly NavigationSection[] Sections = [
@@ -51,8 +51,8 @@
         new("recurring", "list", "RecurringPayments", "/vaste-posten", []),
         new("invoices", "invoice", "PayableInvoicesTitle", "/facturen", []),
         new("overviews", "budget", "NavigationOverviews", null, [
-            new("/kalender", "CalendarTitle"), new("/maand", "MonthlyOverview"), new("/jaar", "AnnualOverview"), new("/budgetten", "Budgets"),
-            new("/categorietrends", "CategoryTrends"), new("/inzichten", "FinancialInsights")]),
+            new("/kalender", "CalendarTitle", "calendar"), new("/maand", "MonthlyOverview", "calendar"), new("/jaar", "AnnualOverview", "calendar"),
+            new("/budgetten", "Budgets", "budget"), new("/categorietrends", "CategoryTrends", "trends"), new("/inzichten", "FinancialInsights", "insights")]),
         new("more", "sliders", "NavigationMore", "/meer", [], "/rekeningen", "/aankopen", "/maaltijdcheques", "/abonnementen", "/energie",
              "/hypotheek", "/beleggingen", "/cryptomonitor", "/beheer", "/instellen", "/instellingen")];
 

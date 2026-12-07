@@ -29,8 +29,8 @@ a.warning:hover { text-decoration: underline; }
 .account-picker > summary:hover, .account-picker[open] > summary { background: #eaf1e9; }
 .account-picker-panel { position: absolute; right: 0; top: calc(100% + 8px); width: min(340px, calc(100vw - 64px)); z-index: 5; padding: 20px; border-radius: 12px; box-shadow: 0 12px 40px #14283e20; }
 .account-picker-panel fieldset { border: 0; margin: 0; padding: 0; }
-.account-picker-panel .check { padding: 10px 0; overflow-wrap: anywhere; flex-wrap: wrap; }
-.account-picker-panel .check small { margin-left: auto; }
+.account-picker-panel .check { padding: 10px 0; }
+.account-choice { display: flex; flex: 1; flex-wrap: wrap; gap: 0 .5rem; justify-content: space-between; align-items: baseline; min-width: 0; }
 .account-picker-panel button { margin: 10px 0; }
 .account-picker-panel p { margin: 0; font-size: .76rem; }
 .accounts-footer { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; padding-top: 10px; border-top: 1px solid var(--dash-line, #e2e8e5); font-size: .74rem; }

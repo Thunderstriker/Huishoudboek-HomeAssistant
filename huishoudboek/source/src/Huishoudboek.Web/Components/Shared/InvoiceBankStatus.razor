@@ -1,0 +1,24 @@
+@{
+    var confirmed = Bank.Confirmed.ContainsKey(Invoice.Id);
+    var linked = Invoice.BankTransactionId != null;
+    var ambiguous = Bank.Ambiguous.Contains(Invoice.Id);
+}
+@if (Invoice.PaidOn != null || confirmed || linked || ambiguous)
+{
+    (string label, string icon, string? detail) = (confirmed, linked, ambiguous) switch
+    {
+        (true, true, _) => ("InvoiceBankLinked", "link", null),
+        (true, false, _) => ("InvoiceBankAutoStatus", "check", null),
+        (false, true, _) => ("InvoiceBankReview", "alert", "InvoiceBankLinkUnavailable"),
+        (false, false, true) => ("InvoiceBankReview", "alert", "InvoiceBankLinkAmbiguous"),
+        _ => ("InvoiceBankUnlinked", "unlink", null)
+    };
+    <InfoPopover Topic="@L[label]" Icon="@icon">
+        @if (detail != null) { <p>@L[detail]</p> }
+    </InfoPopover>
+}
+
+@code {
+    [Parameter, EditorRequired] public PayableInvoice Invoice { get; set; } = null!;
+    [Parameter, EditorRequired] public InvoiceBankEvidence Bank { get; set; } = null!;
+}

@@ -8,7 +8,7 @@
     {
         <ul class="widget-items attention-items">
             @foreach (var item in attention)
-            { <li><strong>@item.Title</strong><p>@item.Detail</p><a href="@item.Url">@item.Label →</a></li> }
+            { <li><strong>@item.Title</strong>@if (item.Detail != null) { <p>@item.Detail</p> }<a href="@item.Url">@item.Label →</a></li> }
         </ul>
     }
     else { <p>@L["CardNoAdditionalChecks"]</p> }

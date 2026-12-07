@@ -1,0 +1,9 @@
+<h1 class="app-page-title">
+    <span class="page-title-icon"><DashboardIcon Name="@Icon" /></span>
+    <span>@ChildContent</span>
+</h1>
+
+@code {
+    [Parameter, EditorRequired] public string Icon { get; set; } = "";
+    [Parameter, EditorRequired] public RenderFragment? ChildContent { get; set; }
+}

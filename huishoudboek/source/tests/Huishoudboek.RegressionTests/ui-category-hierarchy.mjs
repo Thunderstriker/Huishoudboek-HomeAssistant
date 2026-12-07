@@ -18,7 +18,12 @@ async function ready(path = "budgetten") {
     assert.equal(await page.locator("#blazor-error-ui").isVisible(), false);
 }
 function row(name) {
-    return page.locator("tbody tr").filter({ has: page.locator(".category-name").filter({ hasText: new RegExp("^" + escape(name)) }) });
+    return page.locator("tbody tr").filter({ has: page.locator(".category-title > span:first-child").filter({ hasText: new RegExp(`^${escape(name)}$`) }) });
+}
+async function actions(name) {
+    const trigger = row(name).getByRole("button", { name: `${labels.actions} ${name}`, exact: true });
+    await trigger.click();
+    return row(name).getByRole("menu");
 }
 async function save() {
     await page.locator("dialog[open]").getByRole("button", { name: labels.save, exact: true }).click();
@@ -26,13 +31,13 @@ async function save() {
     assert.equal(await page.locator("#message.error").count(), 0);
 }
 async function settings(name) {
-    await row(name).getByRole("button", { name: labels.settings, exact: true }).click();
+    await (await actions(name)).getByRole("menuitem", { name: labels.settings, exact: true }).click();
     await page.waitForSelector("dialog[open] #parent");
     assert.equal(await page.locator("#name").inputValue(), name);
 }
 async function create(name, parent) {
-    if (parent) await row(parent).getByRole("button", { name: "+ " + labels.subcategory, exact: true }).click();
-    else await page.getByRole("button", { name: "+ " + labels.category, exact: true }).click();
+    if (parent) await (await actions(parent)).getByRole("menuitem", { name: labels.subcategory, exact: true }).click();
+    else await page.getByRole("button", { name: labels.category, exact: true }).click();
     await page.waitForSelector("dialog[open] #parent");
     assert.equal(await page.locator("#budget").inputValue(), labels.zero);
     if (parent) assert.notEqual(await page.locator("#parent").inputValue(), "");
@@ -64,9 +69,26 @@ try {
         }
         await page.waitForSelector('html[data-interactive="true"]');
         labels = english
-            ? { category: "Category", subcategory: "Subcategory", settings: "Category settings", save: "Save", cancel: "Cancel", delete: "Delete category", zero: "0.00" }
-            : { category: "Categorie", subcategory: "Subcategorie", settings: "Categorie instellen", save: "Opslaan", cancel: "Annuleren", delete: "Categorie verwijderen", zero: "0,00" };
+            ? { category: "Category", subcategory: "Add subcategory", settings: "Category settings", actions: "Actions for", save: "Save", cancel: "Cancel", delete: "Delete category", zero: "0.00" }
+            : { category: "Categorie", subcategory: "Subcategorie toevoegen", settings: "Categorie instellen", actions: "Acties voor", save: "Opslaan", cancel: "Annuleren", delete: "Categorie verwijderen", zero: "0,00" };
         if (english) await page.setViewportSize({ width: 390, height: 844 });
+        const essential = row("Auto & vervoer").getByRole("button", { name: english ? "More information: Essential" : "Meer uitleg: Essentieel", exact: true });
+        await essential.press("Enter");
+        const explanation = row("Auto & vervoer").locator(".info-popover:popover-open");
+        await explanation.getByText(english ? /no income/ : /geen inkomen/).waitFor();
+        await page.keyboard.press("Escape");
+        await explanation.waitFor({ state: "hidden" });
+
+        const budgetActions = row("Abonnementen").getByRole("button", { name: `${labels.actions} Abonnementen`, exact: true });
+        await budgetActions.press("ArrowUp");
+        const monthlyBudget = row("Abonnementen").getByRole("menuitem", { name: english ? "Budget this month" : "Budget deze maand", exact: true });
+        await monthlyBudget.waitFor();
+        assert.equal(await monthlyBudget.evaluate(button => button === document.activeElement), true);
+        await page.keyboard.press("Enter");
+        await page.waitForSelector("dialog[open] #budget");
+        await page.getByRole("button", { name: labels.cancel, exact: true }).click();
+        await page.waitForSelector("dialog[open]", { state: "detached" });
+
         const names = `${prefix} ${english ? "EN" : "NL"}`;
         const a = names + " Home", b = names + " Other", child = names + " Electronics", leaf = names + " Lights";
         await create(a); await create(b); await create(child, a); await create(leaf, child);
@@ -106,6 +128,7 @@ try {
         await page.locator("dialog[open]").getByRole("button", { name: labels.cancel, exact: true }).click();
         await page.waitForSelector("dialog[open]", { state: "detached" });
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+        assert.ok(await page.locator(".budget-table-scroll").evaluateAll(tables => tables.every(table => table.scrollWidth <= table.clientWidth + 1)));
         console.log(`PASS ${english ? "English mobile" : "Dutch desktop"}: nested creation, root/subtree moves, deletion promotion and retained booking/budget`);
     }
     assert.deepEqual(errors, [], "No uncaught browser errors");

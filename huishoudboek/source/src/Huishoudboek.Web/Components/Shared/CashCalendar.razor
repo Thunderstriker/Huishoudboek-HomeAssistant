@@ -3,7 +3,7 @@
 
 <section class="cash-calendar" aria-labelledby="cash-calendar-title">
     <div class="calendar-heading">
-        <h1 id="cash-calendar-title">@L["CalendarTitle"]</h1>
+        <h1 id="cash-calendar-title" class="app-page-title"><span class="page-title-icon"><DashboardIcon Name="calendar" /></span><span>@L["CalendarTitle"]</span></h1>
         <div class="calendar-controls">
             @AccountPicker
             <div class="calendar-navigation" role="group" aria-label="@L["CalendarNavigation"]">
@@ -21,22 +21,10 @@
         <div><span>@L["CalendarLowest"]</span><strong>@Money(calendarLowest)</strong><small>@calendarLowestDate.ToString("dd-MM-yyyy")</small></div>
         <div><span>@L["CalendarShortfallDays"]</span><strong>@shortfallDays</strong></div>
     </div>
-    <ul class="calendar-legend" aria-label="@L["CalendarLegend"]">
-        @foreach (var risk in Enum.GetValues<FinancialDayRisk>())
-        { <li><span class="risk-dot @RiskClass(risk)" aria-hidden="true">@RiskSymbol(risk)</span>@L[RiskKey(risk)]</li> }
-    </ul>
-    <ul class="calendar-legend" aria-label="@L["CalendarEstimateLegend"]">
-        <li><span class="estimate-key">@EstimateIcon("CalendarLearned")</span>@L["CalendarLearned"]</li>
-        <li><span class="estimate-key">@EstimateIcon("CalendarEveryday")</span>@L["CalendarEveryday"]</li>
-    </ul>
     }
     @if (month <= CurrentMonth && review != null)
     {
         <CalendarReviewSummary Review="review" />
-        @if (GridDates().Any(date => MonthStart(date) == month && date <= State.Today && HasReview(date)))
-        {
-            <p class="muted calendar-review-key"><span aria-hidden="true">Δ · </span>@L["CalendarReviewKey"]</p>
-        }
     }
     <div class="calendar-weekdays" aria-hidden="true">
         @for (var i = 0; i < 7; i++)
@@ -47,13 +35,17 @@
         {
             var available = MonthStart(date) == month && date <= End && date >= Forecast.Account.OpeningDate;
             var balance = Balance(date);
-            var risk = date > State.Today && balance != null ? Risk(date, balance) : (FinancialDayRisk?)null;
+            var risk = available && date > State.Today && balance != null ? Risk(date, balance) : (FinancialDayRisk?)null;
             var items = Items(date).ToList();
             var datedItems = items.Where(i => !i.Estimated).ToList();
-            <button type="button" class="calendar-day @(risk is { } level ? RiskClass(level) : "actual-day") @(date == selectedDate ? "selected" : "") @(date == State.Today ? "today" : "")"
-                    disabled="@(!available)" aria-pressed="@(date == selectedDate ? "true" : "false")" aria-current="@(date == State.Today ? "date" : null)"
+            <button type="button" class="calendar-day @(available ? DayClass(date) : null) @(available && date == selectedDate ? "selected" : null)"
+                    disabled="@(!available)" aria-pressed="@(available && date == selectedDate ? "true" : "false")" aria-current="@(available && date == State.Today ? "date" : null)"
                     aria-label="@DayLabel(date, balance, risk, items)" @onclick="() => SelectDay(date)">
-                <span class="day-heading"><time datetime="@date.ToString("yyyy-MM-dd")">@date.Day</time><span aria-hidden="true">@(risk is { } r ? RiskSymbol(r) : available && HasReview(date) ? "Δ" : "")</span></span>
+                <span class="day-heading">
+                    <time datetime="@date.ToString("yyyy-MM-dd")">@date.Day</time>
+                    @if (risk is { } level) { <span class="risk-dot @RiskClass(level)" aria-hidden="true">@RiskSymbol(level)</span> }
+                    else if (available && HasReview(date)) { <span aria-hidden="true">Δ</span> }
+                </span>
                 @if (available)
                 {
                     <span class="day-items">
@@ -76,6 +68,30 @@
                 }
             </button>
         }
+    </div>
+    <div class="calendar-legend-control">
+        <InfoPopover Topic="@L["CalendarLegendLabel"]" ShowLabel="true">
+            <ul class="calendar-legend" aria-label="@L["CalendarDayColours"]">
+                <li><span class="day-colour day-past" aria-hidden="true"></span>@L["CalendarPastDays"]</li>
+                <li><span class="day-colour day-today" aria-hidden="true"></span>@L["CalendarToday"]</li>
+                <li><span class="day-colour day-future" aria-hidden="true"></span>@L["CalendarFutureDays"]</li>
+            </ul>
+            @if (month >= CurrentMonth)
+            {
+                <ul class="calendar-legend" aria-label="@L["CalendarLegend"]">
+                    @foreach (var risk in Enum.GetValues<FinancialDayRisk>())
+                    { <li><span class="risk-dot @RiskClass(risk)" aria-hidden="true">@RiskSymbol(risk)</span>@L[RiskKey(risk)]</li> }
+                </ul>
+                <ul class="calendar-legend" aria-label="@L["CalendarEstimateLegend"]">
+                    <li><span class="estimate-key">@EstimateIcon("CalendarLearned")</span>@L["CalendarLearned"]</li>
+                    <li><span class="estimate-key">@EstimateIcon("CalendarEveryday")</span>@L["CalendarEveryday"]</li>
+                </ul>
+            }
+            @if (month <= CurrentMonth && GridDates().Any(date => MonthStart(date) == month && date <= State.Today && HasReview(date)))
+            {
+                <p class="calendar-review-key"><span aria-hidden="true">Δ · </span>@L["CalendarReviewKey"]</p>
+            }
+        </InfoPopover>
     </div>
 
     <section class="calendar-detail" aria-labelledby="calendar-detail-title" aria-live="polite">
@@ -274,6 +290,7 @@
     }
     // The everyday remainder explains cash movement; it is not another dated payment.
     private int DatedOutgoings(DateOnly date) => Items(date).Count(i => i.Amount < 0 && i.Source != "CalendarEveryday");
+    private string DayClass(DateOnly date) => date < State.Today ? "day-past" : date == State.Today ? "day-today" : "day-future";
     private static string RiskClass(FinancialDayRisk risk) => risk switch { FinancialDayRisk.Comfortable => "risk-green", FinancialDayRisk.Busy => "risk-yellow", FinancialDayRisk.BufferRisk => "risk-orange", _ => "risk-red" };
     private static string RiskKey(FinancialDayRisk risk) => "CalendarRisk" + risk;
     private static string RiskSymbol(FinancialDayRisk risk) => risk switch { FinancialDayRisk.Comfortable => "✓", FinancialDayRisk.Busy => "↑", FinancialDayRisk.BufferRisk => "!", _ => "×" };

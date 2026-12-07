@@ -4,8 +4,10 @@
 @inject IEnergyAdministration Module
 
 <PageTitle>@L["EnergyTitle"] · Huishoudboek</PageTitle>
-<h1>@L["EnergyTitle"]</h1>
-<p class="muted">@L["EnergyIntro"]</p>
+<div class="page-heading"><div class="title-with-info">
+    <PageHeading Icon="energy">@L["EnergyTitle"]</PageHeading>
+    <InfoPopover Topic="@L["EnergyTitle"]"><p>@L["EnergyIntro"]</p></InfoPopover>
+</div></div>
 @if (view == null)
 {
     @if (initialLoading) { <p role="status">@L["LoadingRecords"]</p> }
@@ -23,7 +25,7 @@ else
     else
     {
         <div class="actions">
-            <button class="primary" disabled="@(State.Busy || monthlyCharge != null)" @onclick="() => EditTerms()">+ @L["EnergyContract"]</button>
+            <button class="primary" disabled="@(State.Busy || monthlyCharge != null)" @onclick="() => EditTerms()"><DashboardIcon Name="plus" />@L["EnergyContract"]</button>
             <button @onclick="Reload">@L["Refresh"]</button>
         </div>
     }

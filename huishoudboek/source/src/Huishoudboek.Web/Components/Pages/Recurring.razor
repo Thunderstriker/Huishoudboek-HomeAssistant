@@ -2,17 +2,16 @@
 @attribute [Authorize]
 @inherits EditPageBase
 <PageTitle>@L["RecurringPayments"] · Huishoudboek</PageTitle>
-<h1>@L["RecurringPayments"]</h1>
+<PageHeading Icon="list">@L["RecurringPayments"]</PageHeading>
 <nav class="actions recurring-views" aria-label="@L["RecurringPayments"]">
-    <a class="button" href="vaste-posten" aria-current="@(ShowPlans ? null : "page")">@L["MonthlyPaymentStatus"]</a>
-    <a class="button" href="@UiNavigation.RecurringPlansPath" aria-current="@(ShowPlans ? "page" : null)">@L["ManagePlanning"]</a>
+    <a class="button" href="vaste-posten" aria-current="@(ShowPlans ? null : "page")"><DashboardIcon Name="calendar" />@L["MonthlyPaymentStatus"]</a>
+    <a class="button" href="@UiNavigation.RecurringPlansPath" aria-current="@(ShowPlans ? "page" : null)"><DashboardIcon Name="sliders" />@L["ManagePlanning"]</a>
 </nav>
 @{ var payments = State.Data.RecurringPayments.Where(r => State.Scope.Contains(r.AccountId)).ToList(); }
 @if (ShowPlans)
 {
     <section class="card" id="payment-plans">
-        <h2>@L["ManagePlanning"]</h2>
-        <p>@L["RecurringPlanningNote"]</p>
+        <div class="title-with-info"><h2>@L["ManagePlanning"]</h2><InfoPopover Topic="@L["ManagePlanning"]"><p>@L["RecurringPlanningNote"]</p></InfoPopover></div>
         <div class="actions">
             <button class="primary" @onclick="() => Draft = EditorDraft.Recurring(State)">+ @L["RecurringPayment"]</button>
             <a class="button" href="herkenning">@L["ManageRecognition"]</a>
@@ -43,9 +42,16 @@ else
     }
 
     <section class="card" id="payment-status">
-        <h2>@L["MonthlyPaymentStatus"] · @(new DateTime(State.Year, State.Month, 1).ToString("MMMM yyyy", UiCulture.Culture))</h2>
-        <p>@L["RecurringMonthIntro"] <a href="vaste-posten#koppelen">@L["MatchBankEntries"]</a> @L["AvoidDuplicateEstimates"]</p>
-        <p class="muted">@L["RecurringStatusNote"] <a href="beheer">@L["ConfirmExistingStatementPeriods"]</a></p>
+        <div class="page-heading">
+            <div class="title-with-info">
+                <h2>@L["MonthlyPaymentStatus"] · @(new DateTime(State.Year, State.Month, 1).ToString("MMMM yyyy", UiCulture.Culture))</h2>
+                <InfoPopover Topic="@L["MonthlyPaymentStatus"]">
+                    <p>@L["RecurringMonthIntro"] @L["MatchBankEntries"] @L["AvoidDuplicateEstimates"]</p>
+                    <p>@L["RecurringStatusNote"] <a href="beheer">@L["ConfirmExistingStatementPeriods"]</a></p>
+                </InfoPopover>
+            </div>
+            <a class="button" href="vaste-posten#koppelen"><DashboardIcon Name="check" />@L["MatchBankEntries"]</a>
+        </div>
         @foreach (var account in State.Data.Accounts.Where(a => State.Scope.Contains(a.Id)))
         {
             var waiting = monthlyPayments.Count(p => p.Payment.AccountId == account.Id && p.Status == RecurringPaymentStatus.AwaitingBankData);
@@ -58,14 +64,17 @@ else
             @foreach (var (r, scheduledDue, status) in monthlyPayments)
             {
                 var linkedEntry = State.Data.Transactions.FirstOrDefault(t => t.RecurringPaymentId == r.Id && RecurringSchedule.LinkedDate(r, t) == scheduledDue);
-                <tr @key="r.Id"><td>@r.Name<LinkedContract RecurringPaymentId="r.Id" /></td><td>@State.AccountName(r.AccountId)</td><td>@scheduledDue.ToString("dd-MM-yyyy")</td><td class="money">@Money(r.Amount)</td><td class="money">@(linkedEntry != null ? Money(linkedEntry.Amount) : "—") @if (linkedEntry != null) { <small>@linkedEntry.Date.ToString("dd-MM-yyyy")</small> }</td><td><span class="badge">@L[$"RecurringStatus{status}"]</span></td><td>@if (status == RecurringPaymentStatus.NeedsReview) { <a href="vaste-posten#koppelen">@L["ReviewRecurringMatches"]</a> }</td></tr>
+                <tr @key="r.Id"><td>@r.Name<LinkedContract RecurringPaymentId="r.Id" /></td><td>@State.AccountName(r.AccountId)</td><td>@scheduledDue.ToString("dd-MM-yyyy")</td><td class="money">@Money(r.Amount)</td><td class="money">@(linkedEntry != null ? Money(linkedEntry.Amount) : "—") @if (linkedEntry != null) { <small>@linkedEntry.Date.ToString("dd-MM-yyyy")</small> }</td>
+                    <td><InfoPopover Topic="@L[$"RecurringStatus{status}"]" Icon="@PaymentStatusIcon(status)" /></td>
+                    <td>@if (status == RecurringPaymentStatus.NeedsReview) { <a href="vaste-posten#koppelen">@L["ReviewRecurringMatches"]</a> }</td></tr>
             }
             </tbody></table></div>
         }
     </section>
-<section class="card" id="koppelen"><h2>@L["MatchScheduledPayment"]</h2>
-    <p class="muted">@L["RecurringMatchNote"]</p>
-    <p class="muted">@L["RecurringBatchExistingNote"]</p>
+<section class="card" id="koppelen">
+    <div class="title-with-info"><h2>@L["MatchScheduledPayment"]</h2>
+        <InfoPopover Topic="@L["MatchScheduledPayment"]"><p>@L["RecurringMatchNote"]</p><p>@L["RecurringBatchExistingNote"]</p></InfoPopover>
+    </div>
     <div class="filters"><label>@L["Search"]<input type="search" @bind="search" @bind:event="oninput" @bind:after="ResetPage" /></label></div>
     @{ var candidates = allCandidates.Where(c => State.Scope.Contains(c.Payment.AccountId) && InSearch(c.Payment.Name, c.Transaction)).ToList(); page = Math.Min(page, Math.Max(0, (candidates.Count - 1) / 20)); }
     <h3>@L["PossibleMatches"] (@candidates.Count)</h3>
@@ -109,6 +118,15 @@ else
 }
 <EditDialogs Page="this" />
 @code {
+    private static string PaymentStatusIcon(RecurringPaymentStatus status) => status switch
+    {
+        RecurringPaymentStatus.Expected => "clock",
+        RecurringPaymentStatus.AwaitingBankData => "import",
+        RecurringPaymentStatus.Recognized => "link",
+        RecurringPaymentStatus.NeedsReview => "alert",
+        RecurringPaymentStatus.NotFound => "not-found",
+        _ => "info"
+    };
     [SupplyParameterFromQuery(Name = UiNavigation.RecurringViewParameter)] public string? View { get; set; }
     private bool ShowPlans => UiNavigation.IsRecurringPlans(View);
     private string search = "", lastRevision = "";

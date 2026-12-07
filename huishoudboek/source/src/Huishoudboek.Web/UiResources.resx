@@ -265,7 +265,6 @@
   <data name="DashboardBudgetDetails" xml:space="preserve"><value>Over deze budgetten</value></data>
   <data name="DashboardLatestEntries" xml:space="preserve"><value>Uw laatste geldbewegingen</value></data>
   <data name="DashboardActivityDetails" xml:space="preserve"><value>Over deze boekingen</value></data>
-  <data name="DashboardUpdateBankTitle" xml:space="preserve"><value>Maak uw overzicht weer actueel</value></data>
   <data name="DashboardUpdateBankAction" xml:space="preserve"><value>Bankgegevens bijwerken</value></data>
   <data name="DashboardStaleAccountNote" xml:space="preserve"><value>{0} · bankgegevens t/m {1}</value></data>
   <data name="DashboardReviewCashTitle" xml:space="preserve"><value>Bekijk uw komende cashbuffer</value></data>
@@ -325,7 +324,6 @@
   <data name="DashboardRecentNote" xml:space="preserve"><value>Laatste vijf geregistreerde boekingen tot en met vandaag · alle datums binnen het eigenaarfilter.</value></data>
   <data name="DashboardNoRecent" xml:space="preserve"><value>Nog geen geregistreerde boekingen binnen dit eigenaarfilter.</value></data>
   <data name="DashboardAttention" xml:space="preserve"><value>Even bekijken</value></data>
-  <data name="DashboardStaleCount" xml:space="preserve"><value>Bankgegevens van {0} rekening(en) controleren</value></data>
   <data name="DashboardUncategorizedCount" xml:space="preserve"><value>{0} geregistreerde boeking(en) nog categoriseren</value></data>
   <data name="DashboardBufferRisk" xml:space="preserve"><value>{0}: geschat saldo {1} op {2}, onder de cashbuffer</value></data>
   <data name="FinancialOutlook" xml:space="preserve"><value>Financiële vooruitblik</value></data>
@@ -1364,8 +1362,6 @@ Bedragen, bankteksten, saldi, aflossingen en importgeschiedenis blijven behouden
   <data name="InvestmentUnrealized" xml:space="preserve"><value>Ongerealiseerd resultaat</value></data>
   <data name="InvestmentRealized" xml:space="preserve"><value>Gerealiseerd resultaat (FIFO)</value></data>
   <data name="InvestmentRemainingCost" xml:space="preserve"><value>Resterende aankoopkosten</value></data>
-  <data name="InvestmentPartial" xml:space="preserve"><value>Gedeeltelijk</value></data>
-  <data name="InvestmentIncomplete" xml:space="preserve"><value>Koersen, wisselkoersen of aankoopkosten ontbreken. Een gedeeltelijk subtotaal is geen volledige portefeuillewaarde; onbekend resultaat staat als —.</value></data>
   <data name="InvestmentEstimatedFx" xml:space="preserve"><value>Een deel van de EUR-aankoopkosten is geschat met een vastgelegde historische wisselkoers.</value></data>
   <data name="InvestmentSeparateNote" xml:space="preserve"><value>Aparte portefeuilleschatting, niet opgeteld bij bestaande handmatige waarderingen of banksaldi. Resultaten zijn inclusief vastgelegde kosten, zonder dividend en geen belastingaangifte.</value></data>
   <data name="InvestmentShares" xml:space="preserve"><value>stuks</value></data>
@@ -1598,6 +1594,10 @@ Bedragen, bankteksten, saldi, aflossingen en importgeschiedenis blijven behouden
   <data name="CalendarLowest" xml:space="preserve"><value>Laagste saldo in prognose</value></data>
   <data name="CalendarShortfallDays" xml:space="preserve"><value>Dagen met mogelijk tekort</value></data>
   <data name="CalendarLegend" xml:space="preserve"><value>Betekenis van de risicokleuren</value></data>
+  <data name="CalendarLegendLabel" xml:space="preserve"><value>Legenda</value></data>
+  <data name="CalendarDayColours" xml:space="preserve"><value>Betekenis van de dagkleuren</value></data>
+  <data name="CalendarPastDays" xml:space="preserve"><value>Afgelopen dagen</value></data>
+  <data name="CalendarFutureDays" xml:space="preserve"><value>Toekomstige dagen</value></data>
   <data name="CalendarRiskComfortable" xml:space="preserve"><value>Groen · buffer beschermd</value></data>
   <data name="CalendarRiskBusy" xml:space="preserve"><value>Geel · hogere uitgaven</value></data>
   <data name="CalendarRiskBufferRisk" xml:space="preserve"><value>Oranje · betaaldruk of lage buffer</value></data>
@@ -1769,12 +1769,40 @@ Bedragen, bankteksten, saldi, aflossingen en importgeschiedenis blijven behouden
   <data name="TransactionUnavailable" xml:space="preserve"><value>Deze boeking bestaat niet meer of valt buiten het gekozen eigenaarfilter.</value></data>
   <data name="BudgetUsage" xml:space="preserve"><value>{0}% gebruikt</value></data>
   <data name="BudgetPaceNotStarted" xml:space="preserve"><value>Maand nog niet begonnen</value></data>
-  <data name="BudgetPaceIncomplete" xml:space="preserve"><value>Tempo onbekend: afschriftdekking niet volledig bevestigd</value></data>
+  <data name="InfoAbout" xml:space="preserve"><value>Meer uitleg: {0}</value></data>
+  <data name="CategoryEssentialDescription" xml:space="preserve"><value>Deze uitgaven heb je ook nodig als je geen inkomen hebt.</value></data>
+  <data name="InvoiceChooseAuthorizationFile" xml:space="preserve"><value>Autorisatiebestand kiezen</value></data>
+  <data name="InvoiceAuthorizationHelp" xml:space="preserve"><value>Gebruik het autorisatiebestand van het Gmail-hulpscript uit de handleiding. De scan blijft uit totdat je die hieronder inschakelt.</value></data>
+  <data name="InvoiceAutoScan" xml:space="preserve"><value>Facturen automatisch scannen</value></data>
+  <data name="InvoiceEnableReminders" xml:space="preserve"><value>Home Assistant-meldingen inschakelen</value></data>
+  <data name="InvoiceRemindOnDueDate" xml:space="preserve"><value>Ook op de vervaldatum herinneren</value></data>
+  <data name="InvoiceOpenTab" xml:space="preserve"><value>Open facturen</value></data>
+  <data name="InvoicePaidTab" xml:space="preserve"><value>Betaalde facturen</value></data>
+  <data name="InvoicePortalsTab" xml:space="preserve"><value>Opgeslagen betaalportalen</value></data>
+  <data name="InvoiceUnmatchedCount" xml:space="preserve"><value>{0} zonder bankkoppeling</value></data>
+  <data name="InvoiceBankLinked" xml:space="preserve"><value>Bankboeking gekoppeld</value></data>
+  <data name="InvoiceBankUnlinked" xml:space="preserve"><value>Geen bankboeking gekoppeld</value></data>
+  <data name="InvoiceBankAutoStatus" xml:space="preserve"><value>Bankbetaling bevestigd, geen bankboeking gekoppeld</value></data>
+  <data name="InvoiceBankReview" xml:space="preserve"><value>Bankbetaling te controleren</value></data>
+  <data name="InvoiceBankLinkUnavailable" xml:space="preserve"><value>De gekoppelde bankboeking is niet meer beschikbaar.</value></data>
+  <data name="InvoiceBankLinkAmbiguous" xml:space="preserve"><value>Meerdere mogelijke bankkoppelingen. Controleer je bankboekingen.</value></data>
+  <data name="InvoiceOpenBooking" xml:space="preserve"><value>Open boeking</value></data>
+  <data name="BudgetPaceUnknown" xml:space="preserve"><value>Tempo onbekend</value></data>
+  <data name="BudgetCoverageInfo" xml:space="preserve"><value>Voor deze periode zijn niet alle bankafschriften bevestigd. De balken tonen geregistreerde bestedingen; het bestedingstempo is nog niet te beoordelen.</value></data>
+  <data name="InvestmentPartialValue" xml:space="preserve"><value>Gedeeltelijke waarde</value></data>
+  <data name="InvestmentUnknownValue" xml:space="preserve"><value>Waarde onbekend</value></data>
+  <data name="InvestmentUnknownReturn" xml:space="preserve"><value>Rendement onbekend</value></data>
+  <data name="InvestmentWhatIsMissing" xml:space="preserve"><value>Wat ontbreekt er?</value></data>
+  <data name="InvestmentMissingExchangeRate" xml:space="preserve"><value>Wisselkoers ontbreekt</value></data>
+  <data name="InvestmentMissingQuote" xml:space="preserve"><value>Koers ontbreekt</value></data>
+  <data name="InvestmentMissingPurchaseCost" xml:space="preserve"><value>Aankoopkosten in euro ontbreken</value></data>
+  <data name="DashboardStaleAccounts" xml:space="preserve"><value>Bankgegevens voor {0} rekeningen bijwerken</value></data>
   <data name="BudgetPaceScheduled" xml:space="preserve"><value>Bevat geplande vaste posten; geen gelijkmatig maandtempo</value></data>
   <data name="BudgetPaceCompleted" xml:space="preserve"><value>Afgesloten maand</value></data>
   <data name="BudgetPaceAhead" xml:space="preserve"><value>Sneller besteed dan het maandtempo</value></data>
   <data name="BudgetPaceOnTrack" xml:space="preserve"><value>Binnen het indicatieve maandtempo</value></data>
-  <data name="BudgetPaceExpected" xml:space="preserve"><value>{0}% van de maand verstreken; alleen een indicatie, geen nieuwe uitgavenraming.</value></data>
+  <data name="BudgetMonthElapsed" xml:space="preserve"><value>{0}% van de maand verstreken</value></data>
+  <data name="BudgetPaceExplanation" xml:space="preserve"><value>Het maandtempo is een indicatie, geen uitgavenraming. Categorieën met geplande vaste posten worden niet met een gelijkmatig tempo vergeleken.</value></data>
   <data name="ForecastTimeline" xml:space="preserve"><value>Verwacht saldoverloop</value></data>
   <data name="ForecastTimelineNote" xml:space="preserve"><value>Vandaag is het geregistreerde saldo; daarna volgen geschatte eindsaldi en laagste dagsaldi. De stippellijn is buffer plus gereserveerd geld. Markeringen tonen gedateerde inkomsten en betalingen, geen onzekere reserves. Exacte bedragen staan in de prognosetabel.</value></data>
   <data name="ForecastTimelineUncertain" xml:space="preserve"><value>Deze lijn is een schatting met onvolledige gegevens. Controleer de waarschuwingen en imports vóór een aankoopbeslissing.</value></data>

@@ -570,14 +570,14 @@ internal static class FinancialCalendarTests
             var day = forecast.Days.Single(d => d.Date == date);
             Equal(FinancialDayRisk.Comfortable, FinancialCalendar.Risk(day, f.Account, forecast.DailyVariableEstimate, 2));
             var html = RenderCalendar(State(f.Data), forecast, date);
-            True(DayHtml(html, date).Contains("calendar-day risk-green"));
+            True(DayHtml(html, date).Contains("class=\"risk-dot risk-green\""));
             True(DayDetail(html).Contains(UiCulture.Text("CalendarReasonComfortable")));
             True(!DayDetail(html).Contains(UiCulture.Text("CalendarReasonMultiple")));
             // Learned dated occurrences still count, unlike the generic daily remainder.
             var habit = f.Accept(); SpendingLearning.SaveHabit(f.Data, habit with { Weekdays = 1 << (((int)date.DayOfWeek + 6) % 7), WeeklyAmount = 1 });
             forecast = CashFlow.Project(f.Data, now, minimumDays: 90).Accounts.Single();
             html = RenderCalendar(State(f.Data), forecast, date);
-            True(DayHtml(html, date).Contains("calendar-day risk-orange"));
+            True(DayHtml(html, date).Contains("class=\"risk-dot risk-orange\""));
             True(DayDetail(html).Contains(UiCulture.Text("CalendarReasonMultiple")));
         }));
         yield return ("Recorded purchases and skipped learned occurrences remove their forecast chips without a guessed remainder", () => WithCultures(() =>
@@ -761,14 +761,15 @@ internal static class FinancialCalendarTests
             True(Attribute.GetCustomAttributes(typeof(CalendarPage), typeof(RouteAttribute)).Cast<RouteAttribute>().Any(a => a.Template == "/kalender"));
             True(Attribute.IsDefined(typeof(CalendarPage), typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute)));
             var calendar = WebUtility.HtmlDecode(Render<CalendarPage>(state));
-            True(Regex.IsMatch(calendar, $"<h1 id=\"cash-calendar-title\"[^>]*>{Regex.Escape(UiCulture.Text("CalendarTitle"))}</h1>"));
+            var heading = Regex.Match(calendar, "<h1 id=\"cash-calendar-title\"[^>]*>(.*?)</h1>", RegexOptions.Singleline);
+            Equal(UiCulture.Text("CalendarTitle"), Regex.Replace(heading.Groups[1].Value, "<[^>]+>", "").Trim());
             True(calendar.Contains("class=\"calendar-grid\"")); True(calendar.Contains("id=\"spending-habits-title\""));
             var summary = calendar.IndexOf("class=\"calendar-summary\"", StringComparison.Ordinal);
-            var legend = calendar.IndexOf("class=\"calendar-legend\"", StringComparison.Ordinal);
+            var legend = calendar.IndexOf("class=\"calendar-legend-control\"", StringComparison.Ordinal);
             var grid = calendar.IndexOf("class=\"calendar-grid\"", StringComparison.Ordinal);
             var notes = calendar.IndexOf("id=\"calendar-notes\"", StringComparison.Ordinal);
             var settings = calendar.IndexOf("id=\"calendar-settings\"", StringComparison.Ordinal);
-            True(summary >= 0 && summary < legend && legend < grid && grid < notes && notes < settings);
+            True(summary >= 0 && summary < grid && grid < legend && legend < notes && notes < settings);
             True(!Regex.IsMatch(calendar, "<details[^>]*\\bid=\"calendar-(?:notes|settings)\"[^>]*\\bopen\\b"));
             True(calendar.Contains("href=\"vooruitblik\"")); True(calendar.Contains(f.Account.Name));
             True(!calendar.Contains(UiCulture.Text("PurchaseAmountQuestion")));
@@ -801,7 +802,7 @@ internal static class FinancialCalendarTests
             var entries = overviews.Groups["entries"].Value;
             var firstLink = Regex.Match(entries, "<a\\b[^>]*>(?<label>.*?)</a>", RegexOptions.Singleline);
             True(firstLink.Success && firstLink.Value.Contains("href=\"kalender\"") && firstLink.Value.Contains("aria-current=\"page\""));
-            Equal(UiCulture.Text("CalendarTitle"), firstLink.Groups["label"].Value);
+            Equal(UiCulture.Text("CalendarTitle"), Regex.Replace(firstLink.Groups["label"].Value, "<[^>]+>", "").Trim());
             True(entries.Contains("href=\"budgetten\""));
         }));
     }

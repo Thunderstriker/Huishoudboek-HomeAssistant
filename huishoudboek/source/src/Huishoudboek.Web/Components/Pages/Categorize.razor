@@ -2,13 +2,14 @@
 @attribute [Authorize]
 @inherits EditPageBase
 <PageTitle>@L["Categorize"] · Huishoudboek</PageTitle>
-<h1>@L["Categorize"] · @L["AllDates"]</h1>
-<p class="muted">@L["CategoryPurposeHelp"] <a href="budgetten">@L["BudgetsCategories"]</a></p>
-<p class="muted">@L["CategoryHierarchyHelp"]</p>
+<div class="page-heading"><div class="title-with-info">
+    <PageHeading Icon="tag">@L["Categorize"] · @L["AllDates"]</PageHeading>
+    <InfoPopover Topic="@L["Categorize"]"><p>@L["CategoryPurposeHelp"]</p><p>@L["CategoryHierarchyHelp"]</p><a href="budgetten">@L["BudgetsCategories"] →</a></InfoPopover>
+</div></div>
 <div class="actions">
-    <button class="@(mode == "groups" ? "primary" : "")" @onclick='() => SetMode("groups")'>@L["ByCategory"]</button>
-    <button class="@(mode == "inbox" ? "primary" : "")" @onclick='() => SetMode("inbox")'>@L["Uncategorized"]</button>
-    <button class="@(mode == "walk" ? "primary" : "")" @onclick="StartWalk">@L["StepByStep"]</button>
+    <button class="@(mode == "groups" ? "primary" : "")" aria-pressed="@(mode == "groups" ? "true" : "false")" @onclick='() => SetMode("groups")'><DashboardIcon Name="tag" />@L["ByCategory"]</button>
+    <button class="@(mode == "inbox" ? "primary" : "")" aria-pressed="@(mode == "inbox" ? "true" : "false")" @onclick='() => SetMode("inbox")'><DashboardIcon Name="list" />@L["Uncategorized"]</button>
+    <button class="@(mode == "walk" ? "primary" : "")" aria-pressed="@(mode == "walk" ? "true" : "false")" @onclick="StartWalk"><DashboardIcon Name="arrow-right" />@L["StepByStep"]</button>
     <button @onclick="LatestImport">@L["LatestImport"]</button><button @onclick="ClearFilters">@L["ClearFilters"]</button>
 </div>
 <div class="filters"><label>@L["Account"]<select @bind="accountId" @bind:after="FilterChanged"><option value="">@L["AllAccounts"]</option>@foreach (var a in State.Data.Accounts.Where(a => State.Scope.Contains(a.Id))) { <option value="@a.Id">@a.Name</option> }</select></label>

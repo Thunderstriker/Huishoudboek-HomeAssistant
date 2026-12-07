@@ -5,12 +5,14 @@
 @inject IJSRuntime JS
 
 <PageTitle>@L["InvestmentsTitle"] · Huishoudboek</PageTitle>
-<h1>@L["InvestmentsTitle"]</h1>
-<p>@L["InvestmentIntro"]</p>
+<div class="page-heading"><div class="title-with-info">
+    <PageHeading Icon="trends">@L["InvestmentsTitle"]</PageHeading>
+    <InfoPopover Topic="@L["InvestmentsTitle"]"><p>@L["InvestmentIntro"]</p></InfoPopover>
+</div></div>
 <InvestmentOverview @ref="overview" MarketChanged="OnMarketChanged" />
 <div class="actions">
-    <button class="primary" disabled="@(editing || !State.Data.Accounts.Any(a => a.Kind == AccountKind.Investment && State.Scope.Contains(a.Id)) || State.Data.Instruments.Count == 0)" @onclick="NewTrade">+ @L["InvestmentAddTrade"]</button>
-    <button disabled="@editing" @onclick="() => EditInstrument(new())">+ @L["InvestmentAddInstrument"]</button>
+    <button class="primary" disabled="@(editing || !State.Data.Accounts.Any(a => a.Kind == AccountKind.Investment && State.Scope.Contains(a.Id)) || State.Data.Instruments.Count == 0)" @onclick="NewTrade"><DashboardIcon Name="plus" />@L["InvestmentAddTrade"]</button>
+    <button disabled="@editing" @onclick="() => EditInstrument(new())"><DashboardIcon Name="plus" />@L["InvestmentAddInstrument"]</button>
     <a class="button" href="rekeningen">@L["Accounts"] →</a>
 </div>
 @if (!State.Data.Accounts.Any(a => a.Kind == AccountKind.Investment && State.Scope.Contains(a.Id))) { <p class="notice">@L["InvestmentNeedAccount"]</p> }

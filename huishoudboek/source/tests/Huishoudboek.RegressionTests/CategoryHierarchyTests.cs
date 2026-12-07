@@ -135,7 +135,7 @@ internal static class CategoryHierarchyTests
             var import = ImportService.Preview(table, profile, f.Data.Accounts[0].Id, new(2026, 11, 1), Today, f.Data).Single();
             Equal(path, import.CategoryChoices.Single(c => c.Id == f.Leaf.Id).Name);
             var budgets = WebUtility.HtmlDecode(UxTests.Render<Budgets>(f.State));
-            True(budgets.Contains(UiCulture.Text("ParentCategory"))); True(budgets.Contains(UiCulture.Text("Subcategory")));
+            True(budgets.Contains(UiCulture.Text("ParentCategory"))); True(budgets.Contains(UiCulture.Text("AddSubcategory")));
             True(budgets.Contains("Wonen en Hypotheek › Elektronica"));
             var categorize = WebUtility.HtmlDecode(UxTests.Render<Categorize>(f.State)); True(categorize.Contains(path));
             f.Data.PurchaseReceiptItems.Add(new() { ReceiptId = f.Data.PurchaseReceipts.Single().Id, Name = "Lamp", CategoryId = f.Leaf.Id });

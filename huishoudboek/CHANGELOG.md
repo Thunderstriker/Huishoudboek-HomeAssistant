@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.6
+
+- Overzichtelijkere pagina’s met herkenbare pictogrammen, kortere teksten en
+  gegroepeerde snelkoppelingen onder **Meer**.
+- Open extra uitleg met een infoknop. Bij budgetten staat ontbrekende
+  afschriftdekking één keer boven het overzicht; Beleggingen toont bij het
+  bedrag zelf welke waarde gedeeltelijk is of welk rendement onbekend is.
+- Facturen en vaste posten tonen statussen als pictogrammen met uitleg bij het
+  openen. In de financiële kalender hebben afgelopen dagen, vandaag en komende
+  dagen elk een eigen kleur. De legenda opent onder de kalender.
+- Selectievakjes staan door de hele app naast hun label. De uitleg over het
+  Gmail-autorisatiebestand staat achter een infoknop bij het bestandsveld.
+- Budgetrijen hebben een compact actiemenu en een pictogram met uitleg voor
+  essentiële categorieën. Op mobiel staan de bedragen onder de categorienaam.
+- App- en containerversie bijgewerkt naar 0.6.
+
 ## 0.5.2
 
 - Blader in de financiële kalender naar eerdere maanden. Vergelijk bewaarde

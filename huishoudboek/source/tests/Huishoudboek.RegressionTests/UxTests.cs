@@ -186,6 +186,32 @@ internal static class UxTests
             True(link.Contains("aria-current=\"page\""));
             True(link.Contains($"aria-label=\"{UiCulture.Text("PayableInvoicesTitle")} · {UiCulture.Text("InvoiceMenuNew")} · {UiCulture.Text("InvoiceMenuDue")}\""));
         }));
+        yield return ("Invoice status icons distinguish manual links, automatic matches, and missing bank transactions", () => WithCultures(() =>
+        {
+            var bill = new PayableInvoice { PaidOn = new DateOnly(2026, 11, 5) };
+            var transaction = Guid.NewGuid();
+            var confirmed = new Dictionary<Guid, Guid> { [bill.Id] = transaction };
+            var empty = new Dictionary<Guid, Guid>();
+
+            void Check(PayableInvoice invoice, IReadOnlyDictionary<Guid, Guid> matches, HashSet<Guid> ambiguous, string key, string? detail = null)
+            {
+                var html = WebUtility.HtmlDecode(Render<InvoiceBankStatus>(Fixture(), new Dictionary<string, object?>
+                {
+                    [nameof(InvoiceBankStatus.Invoice)] = invoice,
+                    [nameof(InvoiceBankStatus.Bank)] = new InvoiceBankEvidence(matches, ambiguous)
+                }));
+                var label = UiCulture.Text(key);
+                True(html.Contains($"aria-label=\"{UiCulture.Text("InfoAbout", label)}\""));
+                True(Regex.IsMatch(html, "<button[^>]+popovertarget=\"([^\"]+)\"[^>]*>\\s*<svg.*?</button>\\s*<div id=\"\\1\" class=\"info-popover\" popover=\"auto\">", RegexOptions.Singleline));
+                if (detail != null) True(html.Contains(UiCulture.Text(detail)));
+            }
+
+            Check(bill with { BankTransactionId = transaction }, confirmed, [], "InvoiceBankLinked");
+            Check(bill, confirmed, [], "InvoiceBankAutoStatus");
+            Check(bill, empty, [], "InvoiceBankUnlinked");
+            Check(bill with { BankTransactionId = transaction }, empty, [], "InvoiceBankReview", "InvoiceBankLinkUnavailable");
+            Check(bill, empty, [bill.Id], "InvoiceBankReview", "InvoiceBankLinkAmbiguous");
+        }));
         yield return ("More links directly to every available app page exactly once in both languages", () => WithCultures(() =>
         {
             var html = WebUtility.HtmlDecode(Render<More>(Fixture(), cryptoEnabled: true));
@@ -221,24 +247,29 @@ internal static class UxTests
             var state = Fixture();
             const string invoicePath = "instellingen?weergave=facturen";
             var crypto = WebUtility.HtmlDecode(Render<Settings>(state, path: "instellingen"));
-            True(crypto.Contains($"href=\"instellingen\" aria-current=\"page\">{UiCulture.Text("SettingsCrypto")}</a>"));
-            True(crypto.Contains($"href=\"{invoicePath}\">{UiCulture.Text("SettingsInvoices")}</a>"));
+            True(Regex.Replace(crypto, "<svg\\b[^>]*>.*?</svg>", "", RegexOptions.Singleline)
+                .Contains($"href=\"instellingen\" aria-current=\"page\">{UiCulture.Text("SettingsCrypto")}</a>"));
+            True(Regex.Replace(crypto, "<svg\\b[^>]*>.*?</svg>", "", RegexOptions.Singleline)
+                .Contains($"href=\"{invoicePath}\">{UiCulture.Text("SettingsInvoices")}</a>"));
             True(crypto.Contains("id=\"crypto-setting-help\""));
             True(crypto.Contains("id=\"crypto-sync-help\""));
             True(!crypto.Contains("id=\"facturen-per-email\""));
 
             var invoices = WebUtility.HtmlDecode(Render<Settings>(state, path: invoicePath));
-            True(invoices.Contains($"href=\"{invoicePath}\" aria-current=\"page\">{UiCulture.Text("SettingsInvoices")}</a>"));
+            True(Regex.Replace(invoices, "<svg\\b[^>]*>.*?</svg>", "", RegexOptions.Singleline)
+                .Contains($"href=\"{invoicePath}\" aria-current=\"page\">{UiCulture.Text("SettingsInvoices")}</a>"));
             True(!invoices.Contains("id=\"crypto-setting-help\""));
-            True(invoices.Contains("<fieldset class=\"page-fieldset\" disabled>"));
+            Equal(2, Regex.Matches(invoices, "<fieldset class=\"page-fieldset\" disabled\\b").Count);
             True(invoices.Contains("id=\"facturen-per-email\""));
             True(invoices.Contains("Dit is de lokale preview."));
             True(invoices.Contains("Afzonderlijk Gmail-adres"));
             True(invoices.Contains("id=\"factuurherinneringen\""));
+            True(invoices.Contains("for=\"gmail-authorization-file\""));
+            True(invoices.Contains(UiCulture.Text("InvoiceAuthorizationHelp")));
 
             var homeAssistant = Render<Settings>(state, path: invoicePath, hostSettings: new(HomeAssistant: true));
             True(homeAssistant.Contains("id=\"facturen-per-email\""));
-            True(!homeAssistant.Contains("<fieldset class=\"page-fieldset\" disabled>"));
+            True(!Regex.IsMatch(homeAssistant, "<fieldset class=\"page-fieldset\" disabled\\b"));
 
             var standalone = Render<Settings>(state, path: invoicePath, hostSettings: new());
             True(standalone.Contains("id=\"crypto-setting-help\""));

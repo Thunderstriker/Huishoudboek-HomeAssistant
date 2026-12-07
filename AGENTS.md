@@ -1,5 +1,10 @@
 # Project instructions
 
+## User interface changes
+
+- Follow [UX-GUIDELINES.md](UX-GUIDELINES.md) when changing user-facing pages,
+  forms, reports, or navigation.
+
 ## Required feature and bug-fix records
 
 - Every new feature and bug fix must include a corresponding entry in

@@ -1,0 +1,23 @@
+<button type="button" class="@(ShowLabel ? "info-trigger-label" : "info-trigger")" popovertarget="@id"
+        aria-label="@(ShowLabel ? null : L["InfoAbout", Topic].Value)" title="@(ShowLabel ? null : Topic)">
+    <DashboardIcon Name="@Icon" />
+    @if (ShowLabel) { @Topic }
+</button>
+<div id="@id" class="info-popover" popover="auto">
+    <div class="info-popover-heading">
+        <strong>@Topic</strong>
+        <button type="button" class="info-trigger" popovertarget="@id" popovertargetaction="hide" aria-label="@L["Close"]">
+            <DashboardIcon Name="close" />
+        </button>
+    </div>
+    @ChildContent
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Topic { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public string Icon { get; set; } = "info";
+    [Parameter] public bool ShowLabel { get; set; }
+
+    private readonly string id = $"info-{Guid.NewGuid():N}";
+}

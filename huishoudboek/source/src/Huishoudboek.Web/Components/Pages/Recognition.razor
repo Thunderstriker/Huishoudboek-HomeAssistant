@@ -2,13 +2,14 @@
 @attribute [Authorize]
 @inherits EditPageBase
 <PageTitle>@L["TransactionRecognition"] · Huishoudboek</PageTitle>
-<h1>@L["TransactionRecognition"]</h1>
-<p>@L["RecognitionPurposeHelp"]</p>
-<div class="actions"><button class="primary" @onclick="() => Draft = EditorDraft.Rule(State)">+ @L["NewRecognition"]</button><button @onclick="() => OpenHistory(null)">@L["PreviewExistingRecognition"]</button><a class="button" href="vaste-posten">@L["RecurringPayments"]</a></div>
-<p class="muted">@L["RecognitionCompatibilityHelp"]</p>
-<label>@L["Search"]<input type="search" @bind="search" @bind:event="oninput" @bind:after="() => page = 0" /></label>
+<div class="page-heading"><div class="title-with-info">
+    <PageHeading Icon="tag">@L["TransactionRecognition"]</PageHeading>
+    <InfoPopover Topic="@L["TransactionRecognition"]"><p>@L["RecognitionPurposeHelp"]</p><p>@L["RecognitionCompatibilityHelp"]</p></InfoPopover>
+</div></div>
+<div class="actions page-shortcuts"><button class="primary" @onclick="() => Draft = EditorDraft.Rule(State)"><DashboardIcon Name="plus" />@L["NewRecognition"]</button><button @onclick="() => OpenHistory(null)">@L["PreviewExistingRecognition"]</button><a class="button" href="vaste-posten">@L["RecurringPayments"]</a></div>
 @{ var rules = VisibleRules.ToList(); page = Math.Min(page, Math.Max(0, (rules.Count - 1) / 50)); }
-<section class="card"><div class="table-scroll"><table><thead><tr><th>@L["Order"]</th><th>@L["RecognizeAsName"]</th><th>@L["DescriptionContains"]</th><th>@L["Category"]</th><th>@L["Account"] / @L["PaymentDirection"]</th><th>@L["OptionalPlanning"]</th><th>@L["Actions"]</th></tr></thead><tbody>
+<section class="card"><div class="filters"><label>@L["Search"]<input type="search" @bind="search" @bind:event="oninput" @bind:after="() => page = 0" /></label></div>
+<div class="table-scroll"><table><thead><tr><th>@L["Order"]</th><th>@L["RecognizeAsName"]</th><th>@L["DescriptionContains"]</th><th>@L["Category"]</th><th>@L["Account"] / @L["PaymentDirection"]</th><th>@L["OptionalPlanning"]</th><th>@L["Actions"]</th></tr></thead><tbody>
 @foreach (var rule in rules.Skip(page * 50).Take(50))
 {
     <tr @key="rule.Id"><td>@(State.Data.Rules.IndexOf(rule) + 1)</td><td>@(TransactionRecognition.RuleName(State.Data, rule) is { Length: > 0 } name ? name : L["CategoryOnlyRecognition"].Value)</td>

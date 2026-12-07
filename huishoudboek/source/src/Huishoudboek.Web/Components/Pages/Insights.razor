@@ -4,10 +4,12 @@
 <PageTitle>@L["FinancialInsights"] · Huishoudboek</PageTitle>
 
 <div class="page-heading">
-    <div><h1>@L["FinancialInsights"]</h1><p class="muted">@L["InsightsIntro"]</p></div>
+    <div class="title-with-info">
+        <PageHeading Icon="insights">@L["FinancialInsights"]</PageHeading>
+        <InfoPopover Topic="@L["FinancialInsights"]"><p>@L["InsightsIntro"]</p><p>@L["InsightsPeriodNote", State.Today.ToString("dd-MM-yyyy"), overview.CoveredMonths]</p></InfoPopover>
+    </div>
     <div class="actions"><a class="button" href="budgetten">@L["CategorySettings"]</a><button @onclick="() => Draft = EditorDraft.FreedomTarget(State)">@L["FreedomTarget"]</button></div>
 </div>
-<p class="muted">@L["InsightsPeriodNote", State.Today.ToString("dd-MM-yyyy"), overview.CoveredMonths]</p>
 @if (overview.CoveredMonths < FinancialInsights.HistoryMonths)
 { <p class="notice">@L["InsightsCoverageNote", FinancialInsights.HistoryMonths - overview.CoveredMonths] <a href="#coverage-details">@L["InsightsCoverageDetails"] →</a></p> }
 @if (overview.LimitedHistory || overview.Freedom.MonthlyEssentials == null)

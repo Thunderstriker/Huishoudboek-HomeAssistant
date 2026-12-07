@@ -1,7 +1,7 @@
 .receipt-workspace { display: grid; grid-template-columns: minmax(210px, .75fr) minmax(0, 1.65fr); gap: 1.5rem; margin-bottom: 1.5rem; }
 .receipt-source { min-width: 0; padding: 1rem; border-radius: 12px; background: var(--surface-alt, #f3f6f2); }
-.receipt-source label, .receipt-fields label, .receipt-item-grid label { display: grid; gap: .3rem; }
-.receipt-source .check { display: flex; margin-top: 1rem; }
+.receipt-source label:not(.check), .receipt-fields label:not(.check), .receipt-item-grid label:not(.check) { display: grid; gap: .3rem; }
+.receipt-source .check { margin-top: 1rem; }
 .receipt-source input[type=file], .receipt-source textarea, .receipt-fields select { width: 100%; max-width: 100%; }
 .receipt-preview { display: block; width: 100%; max-height: 550px; object-fit: contain; margin: .75rem 0; }
 .receipt-fields { min-width: 0; }

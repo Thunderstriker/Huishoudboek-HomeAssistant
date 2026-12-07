@@ -4,10 +4,13 @@
 @inject IWebAdministration Backend
 @inject WebHostSettings HostSettings
 <PageTitle>@L["AdministrationImport"] · Huishoudboek</PageTitle>
-<h1>@L["AdministrationImport"]</h1>
-<section class="card"><h2>@L["YourRecords"]</h2><div class="actions">
-    <a class="button primary" href="importeren">@L["ImportBankStatement"]</a><a class="button" href="website/export" data-enhance-nav="false">@L["ExportAllCsv"]</a><a class="button" href="website/backup" data-enhance-nav="false">@L["CreateBackup"]</a>
-</div><p class="muted">@L["BackupSecurityNote"]</p>
+<PageHeading Icon="archive">@L["AdministrationImport"]</PageHeading>
+<section class="card"><div class="title-with-info"><h2>@L["YourRecords"]</h2><InfoPopover Topic="@L["CreateBackup"]"><p>@L["BackupSecurityNote"]</p></InfoPopover></div>
+<div class="actions">
+    <a class="button primary" href="importeren"><DashboardIcon Name="import" />@L["ImportBankStatement"]</a>
+    <a class="button" href="website/export" data-enhance-nav="false"><DashboardIcon Name="arrow-up" />@L["ExportAllCsv"]</a>
+    <a class="button" href="website/backup" data-enhance-nav="false"><DashboardIcon Name="archive" />@L["CreateBackup"]</a>
+</div>
 <details id="database" open="@(HostSettings.HomeAssistant && State.Data.Accounts.Count == 0)"><summary>@L["ImportRestoreDatabase"]</summary>
 <p>@L["DatabasePreservesNote"]</p>
 @if (HostSettings.HomeAssistant) { <p>@L["HomeAssistantStorageNote"]</p> }
@@ -30,7 +33,10 @@
         <details><summary>@L["CardCategoryIds"]</summary><ul>@foreach (var category in State.Data.Categories.Where(c => c.Purpose == CategoryPurpose.Normal).OrderBy(c => c.Name)) { <li>@category.Name: <code>@category.Id</code></li> }<li>@L["Uncategorized"]: <code>@Guid.Empty</code></li></ul></details>
     </section>
 }
-<section class="card" id="importgeschiedenis"><h2>@L["ImportHistory"]</h2><p class="muted">@L["ExistingImportCoverageHelp"] <a href="rekeningen#statement-periods">@L["ConfirmWithoutImport"] →</a></p><div class="table-scroll"><table><thead><tr><th>@L["Date"]</th><th>@L["File"]</th><th>@L["Account"]</th><th>@L["Rows"]</th><th>@L["Status"]</th><th>@L["StatementCoverage"]</th><th></th></tr></thead><tbody>
+<section class="card" id="importgeschiedenis"><div class="page-heading">
+    <div class="title-with-info"><h2>@L["ImportHistory"]</h2><InfoPopover Topic="@L["StatementCoverage"]"><p>@L["ExistingImportCoverageHelp"]</p></InfoPopover></div>
+    <a class="button" href="rekeningen#statement-periods">@L["ConfirmWithoutImport"]</a>
+</div><div class="table-scroll"><table><thead><tr><th>@L["Date"]</th><th>@L["File"]</th><th>@L["Account"]</th><th>@L["Rows"]</th><th>@L["Status"]</th><th>@L["StatementCoverage"]</th><th></th></tr></thead><tbody>
 @foreach (var b in State.Data.ImportBatches.OrderByDescending(b => b.ImportedAt))
 {
     var confirmed = !b.Undone && b.CoverageFrom != null && b.CoverageThrough != null;

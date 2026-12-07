@@ -1,9 +1,15 @@
 @inherits PageBase
 @{ var steps = FirstWeek.Checklist(State.Data, State.Today); var complete = steps.Count(s => s.Complete); }
 <section class="card" id="first-use">
+    <div class="title-with-info"><h2>@L["FirstWeekTitle"]</h2>
+        <InfoPopover Topic="@L["FirstWeekTitle"]">
+            <p>@L["FirstWeekNote"]</p>
+            @if (State.Data.Accounts.Count == 0) { <p>@L["ExistingAdministrationNote"] @L["DatabaseCopyNote"]</p> }
+        </InfoPopover>
+    </div>
+    <progress class="setup-progress" max="@steps.Count" value="@complete" aria-label="@L["SetupProgress", complete, steps.Count]"></progress>
     <details open="@(complete < steps.Count)">
-        <summary><strong>@L["FirstWeekTitle"]</strong> · @L["SetupProgress", complete, steps.Count]</summary>
-        <p class="muted">@L["FirstWeekNote"]</p>
+        <summary>@L["SetupProgress", complete, steps.Count]</summary>
         <ol class="workflow-list">
             @foreach (var step in steps)
             {
@@ -17,8 +23,7 @@
         @if (State.Data.Accounts.Count == 0)
         {
             <p>@L["NewUserStartNote"]</p>
-            <div class="actions"><a class="button primary" href="rekeningen">@L["StartEmpty"]</a><a class="button" href="beheer#database">@L["ImportDatabase"]</a></div>
-            <p class="muted">@L["ExistingAdministrationNote"] @L["DatabaseCopyNote"]</p>
+            <div class="actions"><a class="button primary" href="rekeningen"><DashboardIcon Name="plus" />@L["StartEmpty"]</a><a class="button" href="beheer#database"><DashboardIcon Name="archive" />@L["ImportDatabase"]</a></div>
         }
     </details>
 </section>

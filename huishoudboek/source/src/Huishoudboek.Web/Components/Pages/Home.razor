@@ -8,11 +8,11 @@
     <h1 class="sr-only">@L["StartDashboard"]</h1>
     <div class="actions dashboard-quick-actions" role="group" aria-label="@L["QuickActions"]">
         <button class="primary" disabled="@(State.Scope.Count == 0)" @onclick="() => Draft = EditorDraft.SimpleTransaction(State)"><DashboardIcon Name="plus" />@L["AddExpense"]</button>
-        <button disabled="@(State.Scope.Count == 0)" @onclick="() => Draft = EditorDraft.SimpleTransaction(State, true)">@L["AddIncome"]</button>
-        <a class="button" href="importeren">@L["ImportBankStatement"]</a>
-        <a class="button" href="facturen">@L["PayableInvoicesTitle"]</a>
+        <button disabled="@(State.Scope.Count == 0)" @onclick="() => Draft = EditorDraft.SimpleTransaction(State, true)"><DashboardIcon Name="arrow-down" />@L["AddIncome"]</button>
+        <a class="button" href="importeren"><DashboardIcon Name="import" />@L["ImportBankStatement"]</a>
+        <a class="button" href="facturen"><DashboardIcon Name="invoice" />@L["PayableInvoicesTitle"]</a>
         @if (State.Data.Accounts.Count > 0 && Preferences.Loaded && !Preferences.HideWeeklyReview)
-        { <a class="button" href="weekcontrole">@L["ReviewTasks"]</a> }
+        { <a class="button" href="weekcontrole"><DashboardIcon Name="check" />@L["ReviewTasks"]</a> }
     </div>
 
     <div class="dashboard-overview">
@@ -20,7 +20,6 @@
         <DashboardAccounts Accounts="overview.Accounts" />
     </div>
 
-    <MealVoucherReportNote />
     <DashboardInvoices />
 
     @if (nextAction is not null)
@@ -29,14 +28,14 @@
             <span class="next-action-icon"><DashboardIcon Name="@nextAction.Icon" /></span>
             <div class="next-action-copy">
                 <h2 id="@(attention.Count > 0 ? "dashboard-attention-heading" : "dashboard-next-heading")">@nextAction.Title</h2>
-                <p>@nextAction.Detail</p>
+                @if (nextAction.Detail != null) { <p>@nextAction.Detail</p> }
             </div>
             <a class="button next-action-button" href="@nextAction.Url">@nextAction.Label <DashboardIcon Name="arrow-right" /></a>
             @if (attention.Count > 1)
             {
                 <details class="other-checks">
                     <summary>@L["DashboardOtherChecks", attention.Count - 1]</summary>
-                    <ul>@foreach (var action in attention.Skip(1)) { <li><a href="@action.Url"><strong>@action.Title</strong><span>@action.Detail</span><span aria-hidden="true">→</span></a></li> }</ul>
+                    <ul>@foreach (var action in attention.Skip(1)) { <li><a href="@action.Url"><strong>@action.Title</strong>@if (action.Detail != null) { <span>@action.Detail</span> }<span aria-hidden="true">→</span></a></li> }</ul>
                 </details>
             }
         </section>

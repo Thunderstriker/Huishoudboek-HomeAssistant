@@ -26,8 +26,39 @@ async function noOverflow() {
     const sizes = await page.evaluate(() => ({ document: document.documentElement.scrollWidth, viewport: innerWidth }));
     assert.ok(sizes.document <= sizes.viewport + 1, `${new URL(page.url()).pathname} overflows horizontally (${sizes.document}px at ${sizes.viewport}px)`);
 }
+async function inlineCheckboxes(labels) {
+    assert.ok(await labels.count() > 0);
+    for (const label of await labels.all()) {
+        assert.ok(await label.evaluate(el => {
+            const input = el.querySelector('input[type="checkbox"]').getBoundingClientRect();
+            const text = [...el.childNodes].find(node => node.textContent.trim());
+            const range = document.createRange();
+            range.selectNodeContents(text);
+            const firstLine = range.getClientRects()[0];
+            return firstLine.left > input.right && firstLine.top < input.bottom && firstLine.bottom > input.top;
+        }), `Checkbox and label start on the same line: ${await label.innerText()}`);
+    }
+}
 async function check(name, run) { await run(); console.log("PASS " + name); }
 try {
+    await check("Settings checkboxes are inline and Gmail file help is keyboard accessible", async () => {
+        await ready("instellingen");
+        await inlineCheckboxes(page.locator("main label.check:visible"));
+        await ready("instellingen?weergave=facturen");
+        await inlineCheckboxes(page.locator("main label.check:visible"));
+        const file = page.getByLabel("Autorisatiebestand kiezen", { exact: true });
+        assert.equal(await file.isDisabled(), true);
+        const trigger = page.getByRole("button", { name: "Meer uitleg: Autorisatiebestand kiezen", exact: true });
+        const popup = page.locator("#facturen-per-email .info-popover");
+        assert.equal(await popup.isVisible(), false);
+        await trigger.press("Enter");
+        await popup.getByText(/Gmail-hulpscript/).waitFor();
+        await page.keyboard.press("Escape");
+        await popup.waitFor({ state: "hidden" });
+        await trigger.click();
+        await popup.getByRole("button", { name: "Sluiten" }).click();
+        await popup.waitFor({ state: "hidden" });
+    });
     await check("Dashboard shortcuts and source-booking navigation", async () => {
         await ready();
         assert.equal(await page.locator(".dashboard-quick-actions button").count(), 2);
@@ -37,6 +68,28 @@ try {
         assert.match(page.url(), /transaction=/);
         await page.getByRole("button", { name: "Sluiten", exact: true }).click();
         await page.waitForSelector("dialog[open]", { state: "detached" });
+    });
+    await check("Budget coverage is shown once and its explanation is keyboard accessible", async () => {
+        await ready("budgetten");
+        const year = page.locator(".period-controls .year");
+        await year.fill("2000");
+        await year.press("Tab");
+        const notice = page.locator(".budget-coverage-note");
+        await notice.waitFor();
+        assert.equal(await notice.count(), 1);
+        assert.equal(await page.locator(".budget-usage small").filter({ hasText: "Tempo onbekend" }).count(), 0);
+        const trigger = notice.getByRole("button", { name: "Meer uitleg: Tempo onbekend" });
+        const popover = notice.locator(".info-popover");
+        assert.equal(await popover.isVisible(), false);
+        await trigger.focus();
+        await page.keyboard.press("Enter");
+        await popover.waitFor();
+        assert.equal(await popover.locator('a[href="rekeningen#statement-periods"]').isVisible(), true);
+        await page.keyboard.press("Tab");
+        assert.equal(await popover.getByRole("button", { name: "Sluiten", exact: true }).evaluate(button => button === document.activeElement), true);
+        await page.keyboard.press("Escape");
+        await popover.waitFor({ state: "hidden" });
+        assert.equal(await trigger.evaluate(button => button === document.activeElement), true);
     });
     await check("Task navigation reaches weekly checks, the next payment and specialist pages", async () => {
         await ready();
@@ -129,6 +182,30 @@ try {
         await calendar.getByRole("button", { name: "Vandaag", exact: true }).click();
         await calendar.locator('.calendar-day[aria-current="date"][aria-pressed="true"]').waitFor();
         assert.equal(await month.innerText(), current);
+    });
+    await check("Calendar uses distinct date colours and one collapsible legend", async () => {
+        await ready("kalender");
+        const calendar = page.locator(".cash-calendar");
+        assert.equal(await calendar.locator('.calendar-day.day-today[aria-current="date"]:enabled').count(), 1);
+        assert.equal(await calendar.locator('.calendar-day:disabled:is(.day-past, .day-today, .day-future)').count(), 0);
+        const fills = await calendar.locator('.calendar-day:enabled').evaluateAll(days => {
+            const groups = new Map();
+            for (const day of days) {
+                const type = [...day.classList].find(name => ['day-past', 'day-today', 'day-future'].includes(name));
+                if (!type) throw new Error('Missing day type');
+                groups.set(type, getComputedStyle(day).backgroundColor);
+            }
+            return [...groups.values()];
+        });
+        assert.ok(fills.length >= 2);
+        assert.equal(new Set(fills).size, fills.length);
+        const legend = calendar.locator('.calendar-legend-control .info-popover');
+        assert.equal(await legend.isVisible(), false);
+        await calendar.getByRole('button', { name: 'Legenda', exact: true }).click();
+        await legend.getByText('Toekomstige dagen', { exact: true }).waitFor();
+        assert.equal(await legend.locator('.risk-dot').count(), 4);
+        await page.keyboard.press('Escape');
+        await legend.waitFor({ state: 'hidden' });
     });
     await check("Source-booking links preserve the selected owner", async () => {
         await ready();

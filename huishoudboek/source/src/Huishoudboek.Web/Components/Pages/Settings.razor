@@ -5,22 +5,23 @@
 @inject WebHostSettings HostSettings
 
 <PageTitle>@L["SettingsTitle"] · Huishoudboek</PageTitle>
-<h1>@L["SettingsTitle"]</h1>
+<PageHeading Icon="sliders">@L["SettingsTitle"]</PageHeading>
 @if (InvoicesAvailable)
 {
     <nav class="actions settings-views" aria-label="@L["SettingsTitle"]">
-        <a class="button" href="instellingen" aria-current="@(ShowInvoices ? null : "page")">@L["SettingsCrypto"]</a>
-        <a class="button" href="instellingen?weergave=facturen" aria-current="@(ShowInvoices ? "page" : null)">@L["SettingsInvoices"]</a>
+        <a class="button" href="instellingen" aria-current="@(ShowInvoices ? null : "page")"><DashboardIcon Name="trends" />@L["SettingsCrypto"]</a>
+        <a class="button" href="instellingen?weergave=facturen" aria-current="@(ShowInvoices ? "page" : null)"><DashboardIcon Name="invoice" />@L["SettingsInvoices"]</a>
     </nav>
 }
 @if (!ShowInvoices)
 {
     <section class="card">
-        <h2>@L["CryptoTitle"]</h2>
-        <p id="crypto-setting-help">@L["CryptoSettingHelp"]</p>
+        <div class="title-with-info"><h2>@L["CryptoTitle"]</h2>
+            <InfoPopover Topic="@L["CryptoTitle"]"><p id="crypto-setting-help">@L["CryptoSettingHelp"]</p></InfoPopover>
+        </div>
         @if (settings is { } current)
         {
-            <label><input type="checkbox" checked="@current.MonitorEnabled" disabled="@State.Busy" aria-describedby="crypto-setting-help" @onchange="Toggle" /> @L["CryptoEnable"]</label>
+            <label class="check"><input type="checkbox" checked="@current.MonitorEnabled" disabled="@State.Busy" aria-describedby="crypto-setting-help" @onchange="Toggle" /> @L["CryptoEnable"]</label>
             @if (current.MonitorEnabled) { <p><a class="button" href="cryptomonitor">@L["CryptoOpen"] →</a></p> }
         }
         else if (initialRead is { IsCompleted: false } || State.Busy) { <p role="status">@L["LoadingRecords"]</p> }
@@ -31,7 +32,7 @@
         <section class="card">
             <h2>@L["CryptoSyncTitle"]</h2>
             <p id="crypto-sync-help">@L["CryptoSyncHelp"]</p>
-            <label><input type="checkbox" checked="@sync.AutomaticEnabled" disabled="@(State.Busy || !sync.MonitorEnabled)" aria-describedby="crypto-sync-help" @onchange="ToggleSync" /> @L["CryptoSyncEnable"]</label>
+            <label class="check"><input type="checkbox" checked="@sync.AutomaticEnabled" disabled="@(State.Busy || !sync.MonitorEnabled)" aria-describedby="crypto-sync-help" @onchange="ToggleSync" /> @L["CryptoSyncEnable"]</label>
             @if (!sync.MonitorEnabled) { <p class="muted">@L["CryptoSyncRequiresMonitor"]</p> }
             @if (sync.AutomaticEnabled || sync.Reports.Any(r => r.LastAttempt != null))
             {
@@ -45,9 +46,9 @@
 
 @if (invoiceSettingsOpened)
 {
-    <fieldset class="page-fieldset" hidden="@(!ShowInvoices)" disabled="@HostSettings.LocalPreview">
+    <div hidden="@(!ShowInvoices)">
         <InvoiceSettings Preview="HostSettings.LocalPreview" />
-    </fieldset>
+    </div>
 }
 
 @code {

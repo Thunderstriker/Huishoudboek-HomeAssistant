@@ -3,7 +3,7 @@
 
 <section class="dashboard-accounts" aria-labelledby="dashboard-accounts-heading">
     <div class="accounts-heading">
-        <div><h2 id="dashboard-accounts-heading">@L["DashboardYourAccounts"]</h2><time class="account-asof" datetime="@State.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@L["DashboardToday"] · @State.Today.ToString("dd MMM", UiCulture.Culture)</time></div>
+        <div><div class="title-with-info"><h2 id="dashboard-accounts-heading">@L["DashboardYourAccounts"]</h2><MealVoucherReportNote /></div><time class="account-asof" datetime="@State.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@L["DashboardToday"] · @State.Today.ToString("dd MMM", UiCulture.Culture)</time></div>
         @if (Accounts.Count > 0)
         {
             <details class="account-picker">
@@ -14,7 +14,10 @@
                         @foreach (var item in Accounts)
                         {
                             var account = item.Account;
-                            <label class="check" @key="account.Id"><input type="checkbox" checked="@Selected(account)" @onchange="e => Toggle(account.Id, e.Value is true)" />@account.Name <small>@Kind(account.Kind)</small></label>
+                            <label class="check" @key="account.Id">
+                                <input type="checkbox" checked="@Selected(account)" @onchange="e => Toggle(account.Id, e.Value is true)" />
+                                <span class="account-choice"><span>@account.Name</span> <small>@Kind(account.Kind)</small></span>
+                            </label>
                         }
                         <button @onclick="Reset">@L["DashboardDefaultAccounts"]</button>
                     </fieldset>

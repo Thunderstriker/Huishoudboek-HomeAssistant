@@ -2,12 +2,17 @@
 @attribute [Authorize]
 @inherits EditPageBase
 <PageTitle>@L["Budgets"] · Huishoudboek</PageTitle>
-<h1>@L["BudgetsCategories"]</h1>
-<p class="notice">@L["CategoryPurposeHelp"]</p>
-<p class="muted">@L["CategoryInsightHelp"]</p>
-<p class="muted">@L["CategoryHierarchyHelp"]</p>
-<MealVoucherReportNote />
-<div class="actions"><button class="primary" @onclick="() => Draft = EditorDraft.Category(State)">+ @L["Category"]</button></div>
+<div class="page-heading">
+    <div class="title-with-info">
+        <PageHeading Icon="budget">@L["BudgetsCategories"]</PageHeading>
+        <InfoPopover Topic="@L["CategorySettings"]">
+            <p>@L["CategoryPurposeHelp"]</p><p>@L["CategoryInsightHelp"]</p><p>@L["CategoryHierarchyHelp"]</p>
+            <p>@L["DefaultBudgetNote"] @L["CategoryHistoryNote"]</p>
+        </InfoPopover>
+        <MealVoucherReportNote />
+    </div>
+    <button class="primary" @onclick="() => Draft = EditorDraft.Category(State)"><DashboardIcon Name="plus" />@L["Category"]</button>
+</div>
 @{ var budgets = DetailedReporting.Budgets(State.Data, State.Year, State.Month, State.Today, State.Scope, includeShared: State.OwnerId == null).ToDictionary(b => b.Id);
    var categories = CategoryHierarchy.Ordered(State.Data); }
 <h2>@(new DateTime(State.Year, State.Month, 1).ToString("MMMM yyyy", UiCulture.Culture))</h2>
@@ -15,40 +20,80 @@
 {
     var saving = purpose == CategoryPurpose.Savings;
     var movement = purpose == CategoryPurpose.OwnAccountMovement;
-    <section class="card"><h2>@EditorDraft.PurposeLabel(purpose)</h2>
-    @if (saving) { <p class="muted">@L["SavingsCountingNote"]</p> }
-    @if (movement) { <p class="muted">@L["OwnAccountCountingNote"]</p> }
-    <div class="table-scroll"><table><thead><tr><th>@L["Category"]</th>
+    var defaultLabel = L[saving ? "DefaultTarget" : "Default"];
+    var monthLabel = L[saving ? "MonthlyTarget" : "ThisMonth"];
+    var spentLabel = L[saving ? "NetPutAside" : "Spent"];
+    var remainingLabel = L[saving ? "Progress" : "Remaining"];
+    <section class="card">
+    <div class="title-with-info">
+        <h2>@EditorDraft.PurposeLabel(purpose)</h2>
+        @if (saving || movement)
+        {
+            <InfoPopover Topic="@EditorDraft.PurposeLabel(purpose)"><p>@L[saving ? "SavingsCountingNote" : "OwnAccountCountingNote"]</p></InfoPopover>
+        }
+    </div>
+    @if (!saving && !movement)
+    { <BudgetPaceSummary State="State" HasPace="@budgets.Values.Any(b => b.Purpose == purpose && b.Budget > 0 && !b.IsOverBudget)" /> }
+    <div class="table-scroll budget-table-scroll"><table class="budget-table" role="table"><thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">@L["Category"]</th>
     @if (!movement)
-    { <th class="money">@L[saving ? "DefaultTarget" : "Default"]</th><th class="money">@L[saving ? "MonthlyTarget" : "ThisMonth"]</th><th class="money">@L[saving ? "NetPutAside" : "Spent"]</th><th class="money">@L[saving ? "Progress" : "Remaining"]</th> }
-    <th>@L["Actions"]</th></tr></thead><tbody>
+    {
+        <th role="columnheader" scope="col" class="money">@defaultLabel</th>
+        <th role="columnheader" scope="col" class="money">@monthLabel</th>
+        <th role="columnheader" scope="col" class="money">@spentLabel</th>
+        <th role="columnheader" scope="col" class="money">@remainingLabel</th>
+    }
+    <th role="columnheader" scope="col" class="category-actions-heading">@L["Actions"]</th></tr></thead><tbody role="rowgroup">
     @foreach (var entry in categories.Where(e => e.Category.Purpose == purpose))
     {
         var c = entry.Category;
         var row = budgets[c.Id];
-        <tr><td><div class="category-name" style="@($"--category-depth:{Math.Min(entry.Depth, 6)}")">@c.Name @if (c.IsEssential) { <span class="badge">@L["CategoryEssentialBadge"]</span> } @if (c.IsExceptional) { <span class="badge">@L["CategoryExceptionalBadge"]</span> } @if (row.IsOverBudget) { <span class="badge negative">@L["Exceeded"]</span> }
-        @if (c.ParentId != null) { <small>@L["ParentCategory"]: @State.CategoryName(c.ParentId)</small> }</div></td>
+        <tr role="row" @key="c.Id">
+        <td role="cell" class="category-cell">
+            <div class="category-name" style="@($"--category-depth:{Math.Min(entry.Depth, 6)}")">
+                <div class="category-title">
+                    <span>@c.Name</span>
+                    @if (c.IsEssential)
+                    {
+                        <InfoPopover Topic="@L["CategoryEssentialBadge"]" Icon="shield-check">
+                            <p>@L["CategoryEssentialDescription"]</p>
+                        </InfoPopover>
+                    }
+                    @if (c.IsExceptional) { <span class="badge">@L["CategoryExceptionalBadge"]</span> }
+                    @if (row.IsOverBudget) { <span class="badge negative">@L["Exceeded"]</span> }
+                </div>
+                @if (c.ParentId != null) { <small>@L["ParentCategory"]: @State.CategoryName(c.ParentId)</small> }
+            </div>
+        </td>
         @if (!movement)
         {
-            <td class="money">@Money(row.DefaultBudget)</td><td class="money">@Money(row.Budget)</td><td class="money"><a href="@UiNavigation.Transactions(category: row.Id, from: new DateOnly(State.Year, State.Month, 1), through: State.AsOf, owner: State.OwnerId)">@Money(row.Spent)</a></td>
-            <td class="money">
+            <td role="cell" class="money"><span class="budget-cell-label" aria-hidden="true">@defaultLabel</span>@Money(row.DefaultBudget)</td>
+            <td role="cell" class="money"><span class="budget-cell-label" aria-hidden="true">@monthLabel</span>@Money(row.Budget)</td>
+            <td role="cell" class="money">
+                <span class="budget-cell-label" aria-hidden="true">@spentLabel</span>
+                <a href="@UiNavigation.Transactions(category: row.Id, from: new DateOnly(State.Year, State.Month, 1), through: State.AsOf, owner: State.OwnerId)">@Money(row.Spent)</a>
+            </td>
+            <td role="cell" class="money">
+                <span class="budget-cell-label" aria-hidden="true">@remainingLabel</span>
                 @if (saving)
                 {
                     @if (row.Budget == 0) { <span>—</span> }
                     else if (row.Spent >= row.Budget) { <span class="badge positive">@L["SavingsTargetReached"]</span> }
                     else { @L["SavingsStillToTarget", Money(row.Remaining)] }
                 }
-                else { @(row.Budget == 0 ? L["NoLimit"].Value : Money(row.Remaining)) <BudgetUsage CategoryId="row.Id" Spent="row.Spent" Budget="row.Budget" /> }
+                else { @(row.Budget == 0 ? L["NoLimit"].Value : Money(row.Remaining)) <BudgetUsage State="State" CategoryId="row.Id" Spent="row.Spent" Budget="row.Budget" /> }
             </td>
         }
-        <td><div class="actions"><button @onclick="() => Draft = EditorDraft.Category(State, c)">@L["CategorySettings"]</button>
-        <button @onclick="() => Draft = EditorDraft.Category(State, parentId: c.Id)">+ @L["Subcategory"]</button>
-        @if (!movement) { <button @onclick="() => Draft = EditorDraft.Budget(State, c)">@L[saving ? "TargetThisMonth" : "BudgetThisMonth"]</button> }
-        </div></td></tr>
+        <td role="cell" class="category-actions"><ActionMenu Label="@L["ActionsFor", c.Name]">
+            <button type="button" role="menuitem" tabindex="-1" @onclick="() => Draft = EditorDraft.Category(State, c)"><DashboardIcon Name="sliders" />@L["CategorySettings"]</button>
+            <button type="button" role="menuitem" tabindex="-1" @onclick="() => Draft = EditorDraft.Category(State, parentId: c.Id)"><DashboardIcon Name="plus" />@L["AddSubcategory"]</button>
+            @if (!movement)
+            {
+                <button type="button" role="menuitem" tabindex="-1" @onclick="() => Draft = EditorDraft.Budget(State, c)"><DashboardIcon Name="budget" />@L[saving ? "TargetThisMonth" : "BudgetThisMonth"]</button>
+            }
+        </ActionMenu></td></tr>
     }
     </tbody></table></div></section>
 }
-<p class="muted">@L["DefaultBudgetNote"] @L["CategoryHistoryNote"]</p>
 @if (State.Data.TransferMatches.Count > 0 || State.Data.Transactions.Any(t => t.Kind == TransactionKind.Transfer))
 { <p class="muted">@L["LegacyTransferNote"] <a href="overboekingen">@L["LegacyTransferHistory"]</a></p> }
 <EditDialogs Page="this" />

@@ -9,7 +9,6 @@
 .current-toggle { align-self: center; padding-top: 20px; }
 .custom-range { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 16px; }
 .custom-range label { flex: 0 1 200px; }
-.filter-note { margin: 14px 0 0; }
 .history-notes { margin: 20px 2px; color: #52657b; font-size: .88rem; }
 .history-notes p { margin: 8px 0; }
 .coverage-note { border-left: 3px solid #ba8435; padding-left: 12px; }

@@ -9,19 +9,48 @@
 @if (Positions.Count > 0)
 {
     <section class="surface investment-summary" aria-label="@L["InvestmentsTitle"]">
-        <div class="panel-heading"><h2>@L["InvestmentsTitle"]</h2>@if (Compact) { <a class="text-link" href="beleggingen">@L["InvestmentViewPortfolio"] →</a> }</div>
+        <div class="panel-heading">
+            <div class="title-with-info">
+                <h2>@L["InvestmentsTitle"]</h2>
+                <InfoPopover Topic="@L["InvestmentHoldingsValue"]">
+                    <p>@L["InvestmentSeparateNote"]</p>
+                    @if (open.Any(p => p.EstimatedEurCost)) { <p>@L["InvestmentEstimatedFx"]</p> }
+                </InfoPopover>
+                @if (!knownCost)
+                {
+                    <InfoPopover Topic="@L["InvestmentWhatIsMissing"]">
+                        <ul>
+                            @foreach (var p in open.Where(p => p.GainEur == null))
+                            {
+                                <li><strong>@p.Instrument.Name</strong> · @AccountName(p.AccountId):
+                                    @if (p.Price == null) { <div>@L["InvestmentMissingQuote"]</div> }
+                                    @if (p.EurRate == null) { <div>@L["InvestmentMissingExchangeRate"]</div> }
+                                    @if (p.RemainingCostEur == null) { <div>@L["InvestmentMissingPurchaseCost"]</div> }
+                                </li>
+                            }
+                        </ul>
+                    </InfoPopover>
+                }
+            </div>
+            @if (Compact) { <a class="text-link" href="beleggingen">@L["InvestmentViewPortfolio"] →</a> }
+        </div>
         <div class="investment-totals">
-            <div><small>@L["InvestmentHoldingsValue"] @if (!complete) { <span class="badge">@L["InvestmentPartial"]</span> }</small><strong>@Money(priced.Sum(p => p.ValueEur!.Value))</strong></div>
-            <div><small>@L["InvestmentUnrealized"]</small><strong class="@Tone(gain)">@Amount(gain)</strong><span>@Percent(knownCost && cost > 0 ? gain / cost * 100 : null)</span></div>
+            <div>
+                <small>@L["InvestmentHoldingsValue"]</small>
+                <strong>@Amount(!complete && priced.Length == 0 ? null : priced.Sum(p => p.ValueEur!.Value))</strong>
+                @if (!complete) { <span class="metric-status">@L[priced.Length > 0 ? "InvestmentPartialValue" : "InvestmentUnknownValue"]</span> }
+            </div>
+            <div>
+                <small>@L["InvestmentUnrealized"]</small><strong class="@Tone(gain)">@Amount(gain)</strong>
+                @if (!knownCost) { <span class="metric-status">@L["InvestmentUnknownReturn"]</span> }
+                else if (cost > 0) { <span>@Percent(gain / cost * 100)</span> }
+            </div>
             @if (!Compact)
             {
                 <div><small>@L["InvestmentRemainingCost"]</small><strong>@(open.All(p => p.RemainingCostEur != null) ? Money(cost) : "—")</strong></div>
                 <div><small>@L["InvestmentRealized"]</small><strong class="@Tone(Positions.All(p => p.RealizedEur != null) ? Positions.Sum(p => p.RealizedEur) : null)">@Amount(Positions.All(p => p.RealizedEur != null) ? Positions.Sum(p => p.RealizedEur) : null)</strong></div>
             }
         </div>
-        @if (!complete || !knownCost) { <p class="notice warning">@L["InvestmentIncomplete"]</p> }
-        @if (open.Any(p => p.EstimatedEurCost)) { <p class="muted">@L["InvestmentEstimatedFx"]</p> }
-        <p class="muted">@L["InvestmentSeparateNote"]</p>
     </section>
     <div class="investment-grid @(Compact ? "compact" : "")">
         @foreach (var p in (Compact ? open.Take(3) : open))

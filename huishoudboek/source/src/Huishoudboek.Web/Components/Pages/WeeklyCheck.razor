@@ -2,7 +2,12 @@
 @attribute [Authorize]
 @inherits PageBase
 <PageTitle>@L["WeeklyReviewTitle"] · Huishoudboek</PageTitle>
-<div class="page-heading"><div><h1>@L["ReviewTasks"]</h1><p class="muted">@L["WeeklyReviewTitle"] · @State.Today.ToString("dd-MM-yyyy")</p></div><a class="button" href="">@L["StartDashboard"]</a></div>
+<div class="page-heading">
+    <div class="title-with-info"><PageHeading Icon="check">@L["ReviewTasks"]</PageHeading>
+        @if (State.Data.Accounts.Count > 0) { <InfoPopover Topic="@L["WeeklyReviewTitle"]"><p>@L["WeeklyCoverageNote"]</p></InfoPopover> }
+    </div>
+    <a class="button" href=""><DashboardIcon Name="activity" />@L["StartDashboard"]</a>
+</div>
 @if (State.Data.Accounts.Count == 0)
 {
     <p><a class="button primary" href="instellen">@L["GetStarted"]</a></p>

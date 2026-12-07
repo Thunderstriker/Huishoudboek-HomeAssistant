@@ -5,18 +5,23 @@
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
 <PageTitle>@L["Import"] · Huishoudboek</PageTitle>
-<h1>@L["ImportBankStatement"]</h1>
+<div class="page-heading">
+    <div class="title-with-info">
+        <PageHeading Icon="import">@L["ImportBankStatement"]</PageHeading>
+        <InfoPopover Topic="@L["ImportBankStatement"]"><p>@L["ImportAccountNote"]</p></InfoPopover>
+    </div>
+    <a class="button" href="beheer#importgeschiedenis"><DashboardIcon Name="archive" />@L["ImportHistory"]</a>
+</div>
 @if (uploadId != null || preview != null) { <NavigationLock ConfirmExternalNavigation="true" OnBeforeInternalNavigation="BeforeNavigate" /> }
 <ol class="import-stepper" aria-label="@L["ImportSteps"]">
     @for (var n = 1; n <= StepKeys.Length; n++)
     {
-        <li class="@(step == n ? "current" : step > n ? "complete" : "")" aria-current="@(step == n ? "step" : null)"><span aria-hidden="true">@n</span>@L[StepKeys[n - 1]]</li>
+        <li class="@(step == n ? "current" : step > n ? "complete" : "")" aria-current="@(step == n ? "step" : null)"><span aria-hidden="true">@if (step > n) { <DashboardIcon Name="check" /> } else { @n }</span>@L[StepKeys[n - 1]]</li>
     }
 </ol>
 @if (step == 1)
 {
     <section class="card">
-        <p>@L["ImportAccountNote"]</p>
         @if (State.Data.Accounts.Count == 0)
         { <a class="button primary" href="instellen">@L["GetStarted"]</a> }
         else

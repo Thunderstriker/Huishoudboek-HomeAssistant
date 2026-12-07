@@ -4,16 +4,17 @@
 @inject IJSRuntime JS
 
 <PageTitle>@L["MealVouchersTitle"] · Huishoudboek</PageTitle>
-<h1>@L["MealVouchersTitle"]</h1>
-<p>@L["MealVouchersHelp"]</p>
-<p class="notice">@L["MealVouchersSharedHelp"]</p>
+<PageHeading Icon="wallet">@L["MealVouchersTitle"]</PageHeading>
 @{ var balance = MealVouchers.Balance(State.Data, State.Today); }
 <section class="card">
-    <h2>@L["MealVouchersBalance"] · @State.Today.ToString("dd-MM-yyyy")</h2>
+    <div class="title-with-info">
+        <h2>@L["MealVouchersBalance"] · @State.Today.ToString("dd-MM-yyyy")</h2>
+        <InfoPopover Topic="@L["MealVouchersBalance"]"><p>@L["MealVouchersHelp"]</p><p>@L["MealVouchersSharedHelp"]</p></InfoPopover>
+    </div>
     <p class="voucher-balance @(balance < 0 ? "negative" : "")"><strong>@Money(balance)</strong></p>
     <p class="muted">@L["MealVouchersRestricted"]</p>
     @if (balance < 0) { <p class="notice warning" role="status">@L["MealVouchersNegative"]</p> }
-    <div class="actions"><button class="primary" @onclick="() => Edit(new MealVoucherCredit { Date = State.Today })" disabled="@(draft != null)">+ @L["MealVouchersAdd"]</button>
+    <div class="actions"><button class="primary" @onclick="() => Edit(new MealVoucherCredit { Date = State.Today })" disabled="@(draft != null)"><DashboardIcon Name="plus" />@L["MealVouchersAdd"]</button>
         @if (!State.Data.MealVoucherCredits.Any(c => c.IsOpeningBalance))
         { <button @onclick="() => Edit(new MealVoucherCredit { Date = State.Today, IsOpeningBalance = true })" disabled="@(draft != null)">@L["MealVouchersOpening"]</button> }
         <a class="button" href="aankopen">@L["PurchasesTitle"] →</a>
@@ -29,8 +30,7 @@
     </section>
 }
 <section class="card">
-    <h2>@L["MealVouchersCredits"]</h2>
-    <p class="muted">@L["MealVouchersDatesHelp"]</p>
+    <div class="title-with-info"><h2>@L["MealVouchersCredits"]</h2><InfoPopover Topic="@L["MealVouchersCredits"]"><p>@L["MealVouchersDatesHelp"]</p></InfoPopover></div>
     @{ var credits = State.Data.MealVoucherCredits.OrderByDescending(c => c.Date).ThenBy(c => c.Id).ToList(); creditPage = Math.Min(creditPage, Math.Max(0, (credits.Count - 1) / 20)); }
     <div class="table-scroll"><table><thead><tr><th>@L["Date"]</th><th>@L["MealVouchersQuantity"]</th><th class="money">@L["MealVouchersUnitValue"]</th><th class="money">@L["Total"]</th><th>@L["PurchaseNotes"]</th><th>@L["Actions"]</th></tr></thead><tbody>
         @foreach (var entry in credits.Skip(creditPage * 20).Take(20))
