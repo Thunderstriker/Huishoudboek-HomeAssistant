@@ -84,7 +84,10 @@
             @if (contract.ContractUrl.Length > 0) { <a class="button" href="@contract.ContractUrl" target="_blank" rel="noopener noreferrer">@L["ContractDocumentUrl"] ↗</a> }
             </div>
         </details>
-        <div class="actions"><button @onclick="() => Draft = EditorDraft.Contract(State, contract)">@L["Edit"]</button><button @onclick="() => Delete(contract)">@L["Delete"]…</button></div>
+        <div class="row-controls">
+            <RowActionButton Icon="pencil" Label="@L["Edit"]" Subject="@contract.Name" OnClick="() => Draft = EditorDraft.Contract(State, contract)" />
+            <RowActionButton Icon="trash" Label="@L["Delete"]" Subject="@contract.Name" OnClick="() => Delete(contract)" />
+        </div>
     </article>
 }
 </div>

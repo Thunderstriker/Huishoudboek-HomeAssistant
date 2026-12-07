@@ -35,7 +35,13 @@
     <div class="table-scroll"><table><thead><tr><th>@L["Date"]</th><th>@L["MealVouchersQuantity"]</th><th class="money">@L["MealVouchersUnitValue"]</th><th class="money">@L["Total"]</th><th>@L["PurchaseNotes"]</th><th>@L["Actions"]</th></tr></thead><tbody>
         @foreach (var entry in credits.Skip(creditPage * 20).Take(20))
         {
-            <tr @key="entry.Id"><td>@entry.Date.ToString("dd-MM-yyyy") @if (entry.Date > State.Today) { <span class="badge">@L["Planned"]</span> } @if (entry.IsOpeningBalance) { <span class="badge">@L["MealVouchersOpening"]</span> }</td><td>@entry.Quantity</td><td class="money">@Money(entry.UnitValue)</td><td class="money">@Money(MealVouchers.Value(entry))</td><td>@entry.Note</td><td><div class="actions"><button @onclick="() => Edit(entry)" disabled="@(draft != null)">@L["Edit"]</button><button @onclick="() => RequestDelete(entry.Id)" disabled="@(draft != null)">@L["Delete"]</button></div></td></tr>
+            var date = entry.Date.ToString("dd-MM-yyyy");
+            <tr @key="entry.Id"><td>@date @if (entry.Date > State.Today) { <span class="badge">@L["Planned"]</span> } @if (entry.IsOpeningBalance) { <span class="badge">@L["MealVouchersOpening"]</span> }</td><td>@entry.Quantity</td><td class="money">@Money(entry.UnitValue)</td><td class="money">@Money(MealVouchers.Value(entry))</td><td>@entry.Note</td>
+                <td class="row-controls-cell"><div class="row-controls">
+                    <RowActionButton Icon="pencil" Label="@L["Edit"]" Subject="@date" Disabled="@(draft != null)" OnClick="() => Edit(entry)" />
+                    <RowActionButton Icon="trash" Label="@L["Delete"]" Subject="@date" Disabled="@(draft != null)" OnClick="() => RequestDelete(entry.Id)" />
+                </div></td>
+            </tr>
         }
     </tbody></table></div>
     @if (credits.Count == 0) { <p class="empty">@L["MealVouchersEmpty"]</p> }

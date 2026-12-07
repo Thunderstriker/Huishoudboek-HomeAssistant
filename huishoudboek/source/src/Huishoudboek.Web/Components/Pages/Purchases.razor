@@ -151,7 +151,7 @@
                     <button @onclick="() => Move(item, -1)" disabled="@(items.IndexOf(item) == 0)" aria-label="@L["PurchaseMoveUp"]">↑</button>
                     <button @onclick="() => Move(item, 1)" disabled="@(items.IndexOf(item) == items.Count - 1)" aria-label="@L["PurchaseMoveDown"]">↓</button>
                     <button @onclick="() => Merge(item)" disabled="@(items.IndexOf(item) == 0 || hasInvalidNumbers)">@L["PurchaseMerge"]</button>
-                    <button @onclick="() => Remove(item)">@L["Delete"]</button>
+                    <RowActionButton Icon="trash" Label="@L["Delete"]" Subject="@item.Name" OnClick="() => Remove(item)" />
                 </div>
             </article>
         }
@@ -178,7 +178,14 @@
 {
     <section class="card"><h2>@L["PurchaseDeadlines"]</h2><p class="muted">@L["PurchaseDeadlinesHelp"]</p><ul>
     @foreach (var item in attention.Take(20))
-    { <li><button @onclick="() => Edit(State.Data.PurchaseReceipts.Single(r => r.Id == item.ReceiptId))" disabled="@(draft != null)">@item.Name</button> @if (DueSoon(item.ReturnBy)) { <span>@L["PurchaseReturnBy"]: @item.ReturnBy?.ToString("dd-MM-yyyy")</span> } @if (DueSoon(item.WarrantyUntil)) { <span> · @L["PurchaseWarrantyUntil"]: @item.WarrantyUntil?.ToString("dd-MM-yyyy")</span> }</li> }
+    {
+        <li>
+            <RowActionButton Icon="pencil" Label="@L["Edit"]" Subject="@item.Name" Disabled="@(draft != null)" OnClick="() => Edit(State.Data.PurchaseReceipts.Single(r => r.Id == item.ReceiptId))" />
+            <strong>@item.Name</strong>
+            @if (DueSoon(item.ReturnBy)) { <span> · @L["PurchaseReturnBy"]: @item.ReturnBy?.ToString("dd-MM-yyyy")</span> }
+            @if (DueSoon(item.WarrantyUntil)) { <span> · @L["PurchaseWarrantyUntil"]: @item.WarrantyUntil?.ToString("dd-MM-yyyy")</span> }
+        </li>
+    }
     </ul></section>
 }
 <section class="card">
@@ -189,14 +196,19 @@
     @foreach (var saved in visible.Skip(page * 20).Take(20))
     {
         var savedItems = State.Data.PurchaseReceiptItems.Where(i => i.ReceiptId == saved.Id).OrderBy(i => i.Position).ToList();
+        var merchant = saved.Merchant.Length > 0 ? saved.Merchant : L["PurchaseUnnamed"].Value;
         <details class="purchase-summary" @key="saved.Id">
-            <summary><strong>@(saved.Merchant.Length > 0 ? saved.Merchant : L["PurchaseUnnamed"].Value)</strong><span>@saved.PurchaseDate?.ToString("dd-MM-yyyy")</span><strong>@(saved.Total is { } total ? Money(total) : "—")</strong><span class="badge">@L[saved.IsReviewed ? "PurchaseReviewed" : "PurchaseDraft"]</span><span class="badge">@L[saved.DocumentName.Length > 0 ? "PurchaseDocumentStored" : "PurchaseDataOnly"]</span></summary>
+            <summary><strong>@merchant</strong><span>@saved.PurchaseDate?.ToString("dd-MM-yyyy")</span><strong>@(saved.Total is { } total ? Money(total) : "—")</strong><span class="badge">@L[saved.IsReviewed ? "PurchaseReviewed" : "PurchaseDraft"]</span><span class="badge">@L[saved.DocumentName.Length > 0 ? "PurchaseDocumentStored" : "PurchaseDataOnly"]</span></summary>
             <p>@State.AccountName(saved.AccountId) · @L["PurchaseItems"]: @savedItems.Count</p>
             @if (saved.MealVoucherAmount > 0) { <p>@L["PurchaseMealVouchers"]: @Money(saved.MealVoucherAmount) · @L["PurchaseAmountDue"]: @(PurchaseReceipts.AmountDue(saved) is { } savedDue ? Money(savedDue) : L["Unknown"].Value)</p> }
             @if (saved.IsApplied) { <p class="badge positive">@L["PurchaseApplied"]</p> }
             @if (saved.Notes.Length > 0) { <p>@saved.Notes</p> }
             <ul>@foreach (var item in savedItems) { <li>@item.Name · @(item.Amount is { } amount ? Money(amount) : "—") · @State.CategoryName(PurchaseReceipts.CategoryFor(saved, item, savedItems)) @if (item.Model.Length > 0) { <span> · @item.Model</span> } @if (item.SerialNumber.Length > 0) { <span> · @L["PurchaseSerial"]: @item.SerialNumber</span> } @if (item.ReturnBy != null) { <span> · @L["PurchaseReturnBy"]: @item.ReturnBy?.ToString("dd-MM-yyyy")</span> } @if (item.WarrantyUntil != null) { <span> · @L["PurchaseWarrantyUntil"]: @item.WarrantyUntil?.ToString("dd-MM-yyyy")</span> } @if (item.Status != PurchaseItemStatus.Kept) { <span class="badge">@L[$"PurchaseStatus{item.Status}"]</span> }</li> }</ul>
-            <div class="actions"><button @onclick="() => Edit(saved)" disabled="@(draft != null)">@L["Edit"]</button>@if (saved.DocumentName.Length > 0) { <a class="button" href="@DocumentUrl(saved.Id)" data-enhance-nav="false">@L["PurchaseDownload"]</a> }<button @onclick="() => deleteId = saved.Id" disabled="@(draft != null)">@L["Delete"]</button></div>
+            <div class="actions">
+                <RowActionButton Icon="pencil" Label="@L["Edit"]" Subject="@merchant" Disabled="@(draft != null)" OnClick="() => Edit(saved)" />
+                @if (saved.DocumentName.Length > 0) { <a class="button" href="@DocumentUrl(saved.Id)" data-enhance-nav="false">@L["PurchaseDownload"]</a> }
+                <RowActionButton Icon="trash" Label="@L["PurchaseDelete"]" Subject="@merchant" Disabled="@(draft != null)" OnClick="() => deleteId = saved.Id" />
+            </div>
         </details>
     }
     @if (visible.Count == 0) { <p class="empty">@L["PurchaseEmpty"]</p> }

@@ -48,7 +48,7 @@ else
             </p>
             @if (draftContract == null)
             {
-                <div class="actions"><button disabled="@(State.Busy || monthlyCharge != null)" @onclick="() => EditTerms(selected, onlyContract: true)">@L["EnergyEditContract"]</button>
+                <div class="actions"><RowActionButton Icon="pencil" Label="@L["EnergyEditContract"]" Subject="@($"{selected.Supplier} · {selected.Product}")" Disabled="@(State.Busy || monthlyCharge != null)" OnClick="() => EditTerms(selected, onlyContract: true)" />
                     <button disabled="@(State.Busy || monthlyCharge != null)" @onclick="() => EditTerms(selected)">+ @L["EnergyTariff"]</button></div>
             }
         </section>
@@ -73,7 +73,7 @@ else
                     }
                     else
                     {
-                        <div class="actions"><button type="button" disabled="@(State.Busy || draftContract != null)" @onclick="() => EditMonthlyCharge(selected.Ean, report.MonthlyCharges)">@L["EnergyMonthlyChargesEdit"]</button></div>
+                        <div class="actions"><RowActionButton Icon="pencil" Label="@L["EnergyMonthlyChargesEdit"]" Subject="@MonthKey(SelectedMonth)" Disabled="@(State.Busy || draftContract != null)" OnClick="() => EditMonthlyCharge(selected.Ean, report.MonthlyCharges)" /></div>
                     }
                     @if (view.CanFetchHistorical)
                     { <div class="actions"><button disabled="@State.Busy" @onclick="() => Fetch(false)">@L["EnergyFetchHistory"]</button></div> }
@@ -93,7 +93,8 @@ else
                 <details open="@active" @key="tariff.Id">
                     <summary>@Date(tariff.From) – @Date(tariff.Through) · @L[$"EnergyPricing{tariff.Pricing}"] · @L[$"EnergyBilling{tariff.Billing}"]</summary>
                     <EnergyTariffSummary Tariff="tariff" />
-                    @if (draftContract == null) { <button disabled="@(State.Busy || monthlyCharge != null)" @onclick="() => EditTerms(selected, tariff)">@L["EnergyCorrectTariff"]</button> }
+                    @if (draftContract == null)
+                    { <RowActionButton Icon="pencil" Label="@L["EnergyCorrectTariff"]" Subject="@($"{Date(tariff.From)} – {Date(tariff.Through)}")" Disabled="@(State.Busy || monthlyCharge != null)" OnClick="() => EditTerms(selected, tariff)" /> }
                 </details>
             }
         </section>
@@ -182,7 +183,7 @@ else
         @foreach (var item in view.Settings.Indexes.Where(i => i.Month == SelectedMonth).OrderBy(i => i.Series))
         {
             <div class="actions">@item.Series · @MonthKey(item.Month) · @N(item.EuroPerMwh) €/MWh · @item.Source
-                <button disabled="@(index != null)" @onclick="() => EditIndex(item)">@L["Edit"]</button></div>
+                <RowActionButton Icon="pencil" Label="@L["Edit"]" Subject="@item.Series" Disabled="@(index != null)" OnClick="() => EditIndex(item)" /></div>
         }
     </details>
 }

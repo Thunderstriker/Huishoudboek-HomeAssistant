@@ -21,8 +21,6 @@
 
 .budget-table-scroll { container-type: inline-size; }
 .category-actions-heading { text-align: end; }
-.category-actions { width: 1%; }
-.category-actions ::deep .row-actions-toggle { width: 44px; }
 .budget-cell-label { display: none; }
 
 @container (max-width: 48rem) {
@@ -53,7 +51,7 @@
         overflow-wrap: anywhere;
     }
 
-    .budget-table .category-cell { grid-area: 1 / 1 / 2 / -1; padding-inline-end: 3.25rem; min-height: 44px; align-content: center; }
+    .budget-table .category-cell { grid-area: 1 / 1 / 2 / -1; padding-inline-end: calc(88px + .75rem); min-height: 44px; align-content: center; }
     .category-name { padding-inline-start: calc(var(--category-depth, 0) * .4rem); }
     .category-title ::deep > .info-trigger { margin-block: 0; }
     .category-actions { grid-area: 1 / 2; justify-self: end; width: auto; }

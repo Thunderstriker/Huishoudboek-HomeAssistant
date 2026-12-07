@@ -64,7 +64,7 @@
             <InfoPopover Topic="@type.Label" Icon="@type.Icon" />
         </div></td><td class="money">@Money(row.PrincipalComponent)</td>
         <td><RecognitionPlanningStatus Transaction="row" /></td><td class="money">@(row.StatementBalance is { } balance ? Money(balance) : "—")</td>
-        <td><TransactionActions Transaction="row" Edit="row => Draft = EditorDraft.Transaction(State, row)" Recognize="Recognize" Handle="OpenDetails" Recurring="OpenRecurring" Delete="AskDelete" /></td>
+        <td class="row-controls-cell"><TransactionActions Transaction="row" Edit="row => Draft = EditorDraft.Transaction(State, row)" Recognize="Recognize" Handle="OpenDetails" Recurring="OpenRecurring" Delete="AskDelete" /></td>
     </tr>
 }
 </tbody></table></div>@if (rows.Count == 0) { <p class="empty">@L["NoTransactionsWithFilters"]</p> }<Pager Count="rows.Count" @bind-Page="page" /></section>
@@ -79,7 +79,7 @@
         @if (selectedTransaction.StatementBalance is { } bankBalance) { <dt>@L["StatementBalance"]</dt><dd>@Money(bankBalance)</dd> }
         </dl>
         <RecognitionPlanningStatus Transaction="selectedTransaction" />
-        <div class="actions"><button @onclick="() => viewed = null">@L["Close"]</button><button class="primary" @onclick="() => { viewed = null; Draft = EditorDraft.Transaction(State, selectedTransaction); }">@L["Edit"]</button><PurchaseReceiptLink Transaction="selectedTransaction" /></div>
+        <div class="actions"><button @onclick="() => viewed = null">@L["Close"]</button><RowActionButton Icon="pencil" Label="@L["Edit"]" Subject="@TransactionRecognition.DisplayName(State.Data, selectedTransaction)" OnClick="() => { viewed = null; Draft = EditorDraft.Transaction(State, selectedTransaction); }" /><PurchaseReceiptLink Transaction="selectedTransaction" /></div>
     </Modal>
 }
 @{ var claims = State.Data.ReimbursementClaims.Where(c => State.Data.Transactions.Any(t => t.Id == c.ExpenseTransactionId && State.Scope.Contains(t.AccountId) && t.Date <= State.Today)).ToList(); }
@@ -91,7 +91,7 @@
         @foreach (var claim in claims)
         {
             var expense = State.Data.Transactions.Single(t => t.Id == claim.ExpenseTransactionId);
-            <tr @key="claim.Id"><td>@claim.Counterparty @if (claim.IsClosed) { <span class="badge">@L["ExpectationClosed"]</span> }</td><td>@expense.Date.ToString("dd-MM-yyyy") · @TransactionRecognition.DisplayName(State.Data, expense)</td><td class="money">@Money(claim.ExpectedAmount)</td><td class="money">@Money(TransactionAccounting.Paid(State.Data, claim, State.Today))</td><td class="money">@Money(TransactionAccounting.Outstanding(State.Data, claim, State.Today))</td><td>@(claim.DueDate?.ToString("dd-MM-yyyy") ?? "—")</td><td><button @onclick="() => OpenDetails(expense)">@L["Edit"]</button></td></tr>
+            <tr @key="claim.Id"><td>@claim.Counterparty @if (claim.IsClosed) { <span class="badge">@L["ExpectationClosed"]</span> }</td><td>@expense.Date.ToString("dd-MM-yyyy") · @TransactionRecognition.DisplayName(State.Data, expense)</td><td class="money">@Money(claim.ExpectedAmount)</td><td class="money">@Money(TransactionAccounting.Paid(State.Data, claim, State.Today))</td><td class="money">@Money(TransactionAccounting.Outstanding(State.Data, claim, State.Today))</td><td>@(claim.DueDate?.ToString("dd-MM-yyyy") ?? "—")</td><td><RowActionButton Icon="pencil" Label="@L["Edit"]" Subject="@claim.Counterparty" OnClick="() => OpenDetails(expense)" /></td></tr>
         }
         </tbody></table></div>
     </section>

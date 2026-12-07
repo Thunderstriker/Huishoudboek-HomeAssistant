@@ -85,7 +85,7 @@
         <p>@L["OpeningDate"]: @account.OpeningDate.ToString("dd-MM-yyyy") · @L["OpeningBalanceEuro"]: @Money(account.OpeningBalance) <span class="badge">@L[opening ? "SetupDone" : "SetupTodo"]</span></p>
         <p>@L["CashBalance"] (@State.Today.ToString("dd-MM-yyyy")): <strong>@Money(Finance.Balance(State.Data, account, State.Today))</strong> <span class="badge">@L[checkedBalance ? "SetupDone" : "SetupTodo"]</span>
         @if (review?.CheckedThrough is { } date) { <small>@L["LastBalanceCheck", date.ToString("dd-MM-yyyy")]</small> }</p>
-        <div class="actions"><button @onclick="() => Draft = EditorDraft.Account(State, account)">@L["EditOpeningBalance"]</button>
+        <div class="actions"><RowActionButton Icon="pencil" Label="@L["EditOpeningBalance"]" Subject="@account.Name" OnClick="() => Draft = EditorDraft.Account(State, account)" />
             @if (!opening) { <button @onclick="() => ConfirmOpening(account)">@L["ConfirmOpeningBalance"]</button> }
             <button @onclick="() => Draft = EditorDraft.BalanceCheck(State, account)">@L["CheckBankBalance"]</button>
         </div>

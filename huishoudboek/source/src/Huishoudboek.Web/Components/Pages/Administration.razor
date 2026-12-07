@@ -42,7 +42,18 @@
     var confirmed = !b.Undone && b.CoverageFrom != null && b.CoverageThrough != null;
     <tr><td>@b.ImportedAt.ToString("dd-MM-yyyy HH:mm")</td><td>@b.FileName</td><td>@State.AccountName(b.AccountId)</td><td>@b.RowCount</td><td>@L[b.Undone ? "Undone" : "Processed"]</td>
         <td>@if (confirmed) { <span class="badge">@L["AccountPeriodConfirmed"]</span> <span>@($"{b.CoverageFrom:dd-MM-yyyy} – {b.CoverageThrough:dd-MM-yyyy}")</span> } else { @L["Unknown"] }</td>
-        <td>@if (!b.Undone) { <div class="actions"><button @onclick="() => Draft = EditorDraft.ImportCoverage(State, b)">@L[confirmed ? "EditStatementCoverage" : "ConfirmStatementCoverage"]</button><button @onclick="() => Undo(b)">@L["UndoEntireImport"]</button></div> }</td>
+        <td>
+            @if (!b.Undone)
+            {
+                <div class="actions">
+                    @if (confirmed)
+                    { <RowActionButton Icon="pencil" Label="@L["EditStatementCoverage"]" Subject="@b.FileName" OnClick="() => Draft = EditorDraft.ImportCoverage(State, b)" /> }
+                    else
+                    { <button @onclick="() => Draft = EditorDraft.ImportCoverage(State, b)">@L["ConfirmStatementCoverage"]</button> }
+                    <button @onclick="() => Undo(b)">@L["UndoEntireImport"]</button>
+                </div>
+            }
+        </td>
     </tr>
 }
 </tbody></table></div></section>

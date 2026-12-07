@@ -40,7 +40,7 @@
                             else { <p class="muted">@L["UsesOriginalCategory"]</p> }
                             <label>@L["AllocationNote"]<input @bind="row.Note" maxlength="2000" /></label>
                         </div>
-                        <button type="button" @onclick="() => Draft.Allocations.Remove(row)">@L["RemoveAllocation"]</button>
+                        <RowActionButton Icon="trash" Label="@L["RemoveAllocation"]" Subject="@($"{State.CategoryName(row.CategoryId)}, {row.Amount}")" OnClick="() => Draft.Allocations.Remove(row)" />
                     </section>
                 }
                 <p role="status">@L["AllocationRemainder"]: <strong>@Remainder</strong></p>
@@ -65,7 +65,7 @@
                     </div>
                     @{ var saved = State.Data.ReimbursementClaims.FirstOrDefault(c => c.Id == claim.Id); }
                     @if (saved != null) { <p>@L["Received"]: @WebState.Money(TransactionAccounting.Paid(State.Data, saved, State.Today)) · @L["Outstanding"]: @WebState.Money(TransactionAccounting.Outstanding(State.Data, saved, State.Today))</p> }
-                    <button type="button" @onclick="() => Draft.Claims.Remove(claim)">@L["Delete"]</button></section>
+                    <RowActionButton Icon="trash" Label="@L["Delete"]" Subject="@claim.Counterparty" OnClick="() => Draft.Claims.Remove(claim)" /></section>
                 }
                 <button type="button" @onclick="AddClaim">@L["AddExpectedRepayment"]</button>
             }

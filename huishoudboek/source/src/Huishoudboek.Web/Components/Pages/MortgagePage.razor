@@ -4,7 +4,13 @@
 <PageTitle>@L["Mortgage"] · Huishoudboek</PageTitle>
 <div class="page-heading">
     <PageHeading Icon="house">@L["MortgageTitle"]</PageHeading>
-    <div class="actions"><button class="primary" @onclick="() => Draft = EditorDraft.Mortgage(State)">@L["EditMortgage"]</button><button @onclick="() => Draft = EditorDraft.Transaction(State, mortgage: true)"><DashboardIcon Name="plus" />@L["RecordPayment"]</button></div>
+    <div class="actions">
+        @if (State.Data.Mortgage is { } existing)
+        { <RowActionButton Icon="pencil" Label="@L["EditMortgage"]" Subject="@existing.Name" OnClick="() => Draft = EditorDraft.Mortgage(State)" /> }
+        else
+        { <button class="primary" @onclick="() => Draft = EditorDraft.Mortgage(State)"><DashboardIcon Name="plus" />@L["SetUpMortgage"]</button> }
+        <button @onclick="() => Draft = EditorDraft.Transaction(State, mortgage: true)"><DashboardIcon Name="plus" />@L["RecordPayment"]</button>
+    </div>
 </div>
 @if (State.Data.Mortgage is { } mortgage)
 {

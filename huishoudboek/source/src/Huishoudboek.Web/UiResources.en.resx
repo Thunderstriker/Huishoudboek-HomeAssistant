@@ -602,7 +602,8 @@
   <data name="AssumptionSpendable" xml:space="preserve"><value>Spending headroom is the lowest balance through the next income day, minus your buffer, with a minimum of 0. The purchase check covers at least 30 days, or longer if income arrives later (up to {0} days). Costs conservatively precede income even on income day.</value></data>
   <data name="AssumptionShared" xml:space="preserve"><value>Shared accounts are counted once. No automatic movement of savings, investments or money from other accounts; only explicitly recorded future transfers count. Unexpected expenses, holidays, interest and changed amounts are excluded unless you plan them.</value></data>
   <data name="MortgageTitle" xml:space="preserve"><value>Mortgage · annuity, fixed rate</value></data>
-  <data name="EditMortgage" xml:space="preserve"><value>Set up / edit mortgage</value></data>
+  <data name="EditMortgage" xml:space="preserve"><value>Edit mortgage</value></data>
+  <data name="SetUpMortgage" xml:space="preserve"><value>Set up mortgage</value></data>
   <data name="RecordPayment" xml:space="preserve"><value>Record payment</value></data>
   <data name="DebtToday" xml:space="preserve"><value>Actual debt today</value></data>
   <data name="MonthlyAnnuity" xml:space="preserve"><value>Monthly annuity</value></data>
@@ -1798,6 +1799,15 @@ Amounts, bank text, balances, principal repayments and import history are preser
   <data name="InvoiceOpenTab" xml:space="preserve"><value>Open invoices</value></data>
   <data name="InvoicePaidTab" xml:space="preserve"><value>Paid invoices</value></data>
   <data name="InvoicePortalsTab" xml:space="preserve"><value>Saved payment portals</value></data>
+  <data name="InvoiceEdit" xml:space="preserve"><value>Edit invoice</value></data>
+  <data name="InvoiceDelete" xml:space="preserve"><value>Delete invoice</value></data>
+  <data name="InvoiceEditBankLink" xml:space="preserve"><value>Edit bank transaction link</value></data>
+  <data name="InvoiceEditPortal" xml:space="preserve"><value>Edit payment portal</value></data>
+  <data name="InvoiceDeletePortal" xml:space="preserve"><value>Delete payment portal</value></data>
+  <data name="InvoiceEditSender" xml:space="preserve"><value>Edit invoice sender</value></data>
+  <data name="InvoiceDeleteSender" xml:space="preserve"><value>Delete invoice sender</value></data>
+  <data name="InvoiceClearScans" xml:space="preserve"><value>Clear scans</value></data>
+  <data name="InvoiceDiscardProposal" xml:space="preserve"><value>Discard invoice proposal</value></data>
   <data name="InvoiceUnmatchedCount" xml:space="preserve"><value>{0} without a bank match</value></data>
   <data name="InvoiceBankLinked" xml:space="preserve"><value>Bank transaction linked</value></data>
   <data name="InvoiceBankUnlinked" xml:space="preserve"><value>No bank transaction linked</value></data>

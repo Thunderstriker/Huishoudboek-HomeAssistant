@@ -88,14 +88,16 @@
                 else { @(row.Budget == 0 ? L["NoLimit"].Value : Money(row.Remaining)) <BudgetUsage State="State" CategoryId="row.Id" Spent="row.Spent" Budget="row.Budget" /> }
             </td>
         }
-        <td role="cell" class="category-actions"><ActionMenu Label="@L["ActionsFor", c.Name]">
-            <button type="button" role="menuitem" tabindex="-1" @onclick="() => Draft = EditorDraft.Category(State, c)"><DashboardIcon Name="sliders" />@L["CategorySettings"]</button>
-            <button type="button" role="menuitem" tabindex="-1" @onclick="() => Draft = EditorDraft.Category(State, parentId: c.Id)"><DashboardIcon Name="plus" />@L["AddSubcategory"]</button>
-            @if (!movement)
-            {
-                <button type="button" role="menuitem" tabindex="-1" @onclick="() => Draft = EditorDraft.Budget(State, c)"><DashboardIcon Name="budget" />@L[saving ? "TargetThisMonth" : "BudgetThisMonth"]</button>
-            }
-        </ActionMenu></td></tr>
+        <td role="cell" class="category-actions row-controls-cell"><div class="row-controls">
+            <RowActionButton Icon="pencil" Label="@L["CategorySettings"]" Subject="@c.Name" OnClick="() => Draft = EditorDraft.Category(State, c)" />
+            <ActionMenu Label="@L["ActionsFor", c.Name]">
+                <button type="button" role="menuitem" tabindex="-1" @onclick="() => Draft = EditorDraft.Category(State, parentId: c.Id)"><DashboardIcon Name="plus" />@L["AddSubcategory"]</button>
+                @if (!movement)
+                {
+                    <button type="button" role="menuitem" tabindex="-1" @onclick="() => Draft = EditorDraft.Budget(State, c)"><DashboardIcon Name="budget" />@L[saving ? "TargetThisMonth" : "BudgetThisMonth"]</button>
+                }
+            </ActionMenu>
+        </div></td></tr>
     }
     </tbody></table></div></section>
 }

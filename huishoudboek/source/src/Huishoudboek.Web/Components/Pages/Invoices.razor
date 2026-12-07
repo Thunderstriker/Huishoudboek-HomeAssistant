@@ -96,9 +96,12 @@ else if (BillId is { } id)
             else if (edit?.Proposal.Invoice.Id != id)
             {
                 <div class="actions">
-                    <button type="button" disabled="@State.Busy" @onclick="() => StartBankLink(bill)">@(bill.BankTransactionId == null ? "Bankboeking koppelen" : "Bankkoppeling aanpassen")</button>
+                    @if (bill.BankTransactionId == null)
+                    { <button type="button" disabled="@State.Busy" @onclick="() => StartBankLink(bill)">Bankboeking koppelen</button> }
+                    else
+                    { <RowActionButton Icon="pencil" Label="@L["InvoiceEditBankLink"]" Subject="@bill.Name" Disabled="@State.Busy" OnClick="() => StartBankLink(bill)" /> }
                     @if (bill.PaidOn != null)
-                    { <button type="button" disabled="@State.Busy" @onclick="() => deleteInvoiceId = id">Factuur verwijderen</button> }
+                    { <RowActionButton Icon="trash" Label="@L["InvoiceDelete"]" Subject="@bill.Name" Disabled="@State.Busy" OnClick="() => deleteInvoiceId = id" /> }
                 </div>
             }
             @if (bill.PaidOn == null)
@@ -126,7 +129,7 @@ else if (BillId is { } id)
                 {
                     <div class="actions">
                         <button type="button" class="primary" disabled="@State.Busy" @onclick="() => MarkPaid(id)">Betaling uitgevoerd</button>
-                        <button type="button" @onclick="() => edit = new(new(bill, []))">Factuur aanpassen</button>
+                        <RowActionButton Icon="pencil" Label="@L["InvoiceEdit"]" Subject="@bill.Name" OnClick="() => edit = new(new(bill, []))" />
                     </div>
                 }
             }
@@ -174,7 +177,7 @@ else
                         </div>
                         <div id="invoice-previews" class="invoice-previews" data-permanent></div>
                         @foreach (var warning in scans.Where(s => s.Warning.Length > 0).Select(s => s.Warning).Distinct()) { <p class="notice">@warning</p> }
-                        @if (scans.Count > 0) { <button type="button" disabled="@State.Busy" @onclick='() => Choose("scan")'>Scans wissen</button> }
+                        @if (scans.Count > 0) { <RowActionButton Icon="trash" Label="@L["InvoiceClearScans"]" Disabled="@State.Busy" OnClick='() => Choose("scan")' /> }
                     }
                     <InvoiceFields Draft="draft" Providers="current.Data.Providers" />
                     <p class="muted">Controleer de gegevens vóór je opslaat. Een geldige IBAN zegt niets over de eigenaar. Zonder bevestigde vervaldatum krijg je geen herinnering.</p>
@@ -198,8 +201,9 @@ else
                             {
                                 @foreach (var entry in reviewDrafts)
                                 {
-                                    <fieldset @key="entry"><legend>Factuur @(reviewDrafts.IndexOf(entry) + 1)</legend><InvoiceFields Draft="entry" Providers="current.Data.Providers" />
-                                        @if (reviewDrafts.Count > 1) { <button type="button" @onclick="() => reviewDrafts.Remove(entry)">Dit voorstel weglaten</button> }
+                                    var proposalNumber = reviewDrafts.IndexOf(entry) + 1;
+                                    <fieldset @key="entry"><legend>Factuur @proposalNumber</legend><InvoiceFields Draft="entry" Providers="current.Data.Providers" />
+                                        @if (reviewDrafts.Count > 1) { <RowActionButton Icon="trash" Label="@L["InvoiceDiscardProposal"]" Subject="@proposalNumber.ToString()" OnClick="() => reviewDrafts.Remove(entry)" /> }
                                     </fieldset>
                                 }
                                 @if (reviewDrafts.Count < 12) { <p><button type="button" @onclick="() => reviewDrafts.Add(InvoiceDraft.Empty())">Nog een factuur bij dit bericht</button></p> }

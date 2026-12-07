@@ -28,7 +28,13 @@
     <section class="card" style="@(mode != "groups" ? "grid-column:1/-1" : null)">
         <div class="page-heading"><h2>@(mode == "walk" ? L["StepByStep"].Value : mode == "inbox" ? L["Uncategorized"].Value : State.CategoryName(groupCategory))</h2>
         @if (mode == "groups" && groupCategory is { } categoryId && State.Data.Categories.FirstOrDefault(c => c.Id == categoryId) is { } category)
-        { <div class="actions"><button @onclick="() => Draft = EditorDraft.Category(State, category)">@L["CategorySettings"]</button><button @onclick="() => Draft = EditorDraft.Category(State, parentId: category.Id)">+ @L["Subcategory"]</button><button @onclick="() => DeleteCategory(category)">@L["DeleteCategory"]</button></div> }
+        {
+            <div class="actions">
+                <RowActionButton Icon="pencil" Label="@L["CategorySettings"]" Subject="@category.Name" OnClick="() => Draft = EditorDraft.Category(State, category)" />
+                <button @onclick="() => Draft = EditorDraft.Category(State, parentId: category.Id)">+ @L["Subcategory"]</button>
+                <RowActionButton Icon="trash" Label="@L["DeleteCategory"]" Subject="@category.Name" OnClick="() => DeleteCategory(category)" />
+            </div>
+        }
         </div>
         @if (mode != "walk") { <p class="muted">@L["ReviewTotalsNote", rows.Count, Money(totals.Income), Money(totals.Outflow)]</p> }
         @if (mode == "walk")

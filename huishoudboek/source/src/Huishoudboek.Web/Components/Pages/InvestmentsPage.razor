@@ -80,14 +80,26 @@
 <details class="card"><summary>@L["InvestmentInstruments"]</summary>
     <ul class="investment-instruments">@foreach (var i in State.Data.Instruments.OrderBy(i => i.Name))
     { <li><span><strong>@i.Name</strong> · @i.Exchange · @i.Currency · @(i.ProviderSymbol.Length > 0 ? i.ProviderSymbol : L["InvestmentFreshnessManual"].Value)</span>
-        <div class="actions"><button disabled="@editing" @onclick="() => EditInstrument(i)">@L["Edit"]</button>
-        @if (!State.Data.InvestmentTrades.Any(t => t.InstrumentId == i.Id)) { <button disabled="@editing" @onclick="() => RemoveInstrument(i.Id)">@L["Delete"]</button> }</div></li> }</ul>
+        <div class="row-controls">
+            <RowActionButton Icon="pencil" Label="@L["Edit"]" Subject="@i.Name" Disabled="@editing" OnClick="() => EditInstrument(i)" />
+            @if (!State.Data.InvestmentTrades.Any(t => t.InstrumentId == i.Id))
+            { <RowActionButton Icon="trash" Label="@L["Delete"]" Subject="@i.Name" Disabled="@editing" OnClick="() => RemoveInstrument(i.Id)" /> }
+        </div></li> }</ul>
 </details>
 <details class="card"><summary>@L["InvestmentHistory"]</summary><p class="muted">@L["InvestmentFifoHelp"]</p>
     @{ var history = State.Data.InvestmentTrades.Where(t => State.Scope.Contains(t.AccountId)).OrderByDescending(t => t.Date).ThenByDescending(t => t.Sequence).ToArray(); historyPage = Math.Min(historyPage, Math.Max(0, (history.Length - 1) / 20)); }
     <div class="table-scroll"><table><thead><tr><th>@L["Date"]</th><th>@L["InvestmentInstrument"]</th><th>@L["Type"]</th><th>@L["InvestmentQuantity"]</th><th>@L["InvestmentUnitPrice"]</th><th>@L["InvestmentAllIn"]</th><th>@L["Actions"]</th></tr></thead><tbody>
         @foreach (var t in history.Skip(historyPage * 20).Take(20))
-        { <tr @key="t.Id"><td>@t.Date.ToString("dd-MM-yyyy") · #@t.Sequence<br /><small>@State.AccountName(t.AccountId)</small></td><td>@State.Data.Instruments.First(i => i.Id == t.InstrumentId).Name</td><td>@L["InvestmentTrade" + t.Kind]</td><td>@t.Quantity.ToString("0.########", UiCulture.Culture)</td><td>@(t.UnitPrice?.ToString("N4", UiCulture.Culture) ?? "—") @t.Currency</td><td>@(Investments.NativeAmount(t)?.ToString("N4", UiCulture.Culture) ?? "—") @t.Currency<br /><small>@(Investments.EurAmount(t) is { } eur ? Money(eur) : "—")</small>@if (t.Note.Length > 0) { <p>@t.Note</p> }</td><td><div class="actions"><button disabled="@editing" @onclick="() => EditTrade(t)">@L["Edit"]</button><button disabled="@editing" @onclick="() => AskDeleteTrade(t.Id)">@L["Delete"]</button></div></td></tr> }
+        {
+            var instrumentName = State.Data.Instruments.First(i => i.Id == t.InstrumentId).Name;
+            var subject = $"{instrumentName}, {t.Date:dd-MM-yyyy} · #{t.Sequence}";
+            <tr @key="t.Id"><td>@t.Date.ToString("dd-MM-yyyy") · #@t.Sequence<br /><small>@State.AccountName(t.AccountId)</small></td><td>@instrumentName</td><td>@L["InvestmentTrade" + t.Kind]</td><td>@t.Quantity.ToString("0.########", UiCulture.Culture)</td><td>@(t.UnitPrice?.ToString("N4", UiCulture.Culture) ?? "—") @t.Currency</td><td>@(Investments.NativeAmount(t)?.ToString("N4", UiCulture.Culture) ?? "—") @t.Currency<br /><small>@(Investments.EurAmount(t) is { } eur ? Money(eur) : "—")</small>@if (t.Note.Length > 0) { <p>@t.Note</p> }</td>
+                <td class="row-controls-cell"><div class="row-controls">
+                    <RowActionButton Icon="pencil" Label="@L["Edit"]" Subject="@subject" Disabled="@editing" OnClick="() => EditTrade(t)" />
+                    <RowActionButton Icon="trash" Label="@L["Delete"]" Subject="@subject" Disabled="@editing" OnClick="() => AskDeleteTrade(t.Id)" />
+                </div></td>
+            </tr>
+        }
     </tbody></table></div><Pager Count="history.Length" Size="20" @bind-Page="historyPage" />
 </details>
 @if (settings is { } s && market != null)
@@ -147,7 +159,7 @@
             </div>
             <p class="muted">@L["InvestmentFreshnessHelp"]</p>
             <p class="investment-settings-estimate">@L["InvestmentEstimatedCalls", EstimatedCalls(), EstimatedDaily(s)]</p>
-            <div class="actions"><button class="primary" type="submit" disabled="@State.Busy">@L["Save"]</button><button type="button" disabled="@(State.Busy || !market.HasKey || !market.Settings.Enabled)" @onclick="TestConnection">@L["InvestmentTest"]</button><button type="button" disabled="@(State.Busy || !market.HasKey || !market.Settings.Enabled)" @onclick="TestAmzn">@L["InvestmentTestAmzn"]</button><button type="button" disabled="@(State.Busy || !market.HasKey || !market.Settings.Enabled)" @onclick="RefreshQuotes">@L["InvestmentRefresh"]</button><button type="button" disabled="@(State.Busy || !market.HasKey)" @onclick="RemoveKey">@L["InvestmentRemoveKey"]</button></div>
+            <div class="actions"><button class="primary" type="submit" disabled="@State.Busy">@L["Save"]</button><button type="button" disabled="@(State.Busy || !market.HasKey || !market.Settings.Enabled)" @onclick="TestConnection">@L["InvestmentTest"]</button><button type="button" disabled="@(State.Busy || !market.HasKey || !market.Settings.Enabled)" @onclick="TestAmzn">@L["InvestmentTestAmzn"]</button><button type="button" disabled="@(State.Busy || !market.HasKey || !market.Settings.Enabled)" @onclick="RefreshQuotes">@L["InvestmentRefresh"]</button><button type="button" disabled="@(State.Busy || !market.HasKey)" @onclick="RemoveKey"><DashboardIcon Name="trash" />@L["InvestmentRemoveKey"]</button></div>
             <p class="muted">@L["InvestmentTestAmznHelp"]</p>
         </form>
         <InvestmentRequestLimits ProviderLimit="market.ProviderLimit" DailyBudgetResetUtc="market.DailyBudgetResetUtc" />

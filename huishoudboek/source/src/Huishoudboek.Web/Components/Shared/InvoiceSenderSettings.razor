@@ -90,8 +90,8 @@
                         }
                     </div>
                     <div class="actions">
-                        <button type="button" disabled="@SenderActionsDisabled" aria-label="@($"Bewerk afzender {sender.Address}")" @onclick="() => Edit(sender)">Bewerken</button>
-                        <button type="button" disabled="@SenderActionsDisabled" aria-label="@($"Verwijder afzender {sender.Address}")" @onclick="() => AskDelete(sender)">Verwijderen</button>
+                        <RowActionButton Icon="pencil" Label="@L["InvoiceEditSender"]" Subject="@sender.Address" Disabled="@SenderActionsDisabled" OnClick="() => Edit(sender)" />
+                        <RowActionButton Icon="trash" Label="@L["InvoiceDeleteSender"]" Subject="@sender.Address" Disabled="@SenderActionsDisabled" OnClick="() => AskDelete(sender)" />
                     </div>
                 </li>
             }

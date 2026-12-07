@@ -1,15 +1,27 @@
 @inject WebState State
-<ActionMenu Label="@L["ActionsFor", TransactionRecognition.DisplayName(State.Data, Transaction)]">
-    <button type="button" role="menuitem" tabindex="-1" @onclick="() => Edit.InvokeAsync(Transaction)">@L["Edit"]</button>
-    @if (Recognize.HasDelegate && !TransferMatching.IsInternal(State.Data, Transaction))
-    { <button type="button" role="menuitem" tabindex="-1" @onclick="() => Recognize.InvokeAsync(Transaction)">@L["RecognizeAs"]</button> }
-    <PurchaseReceiptLink Transaction="Transaction" MenuItem="true" />
-    @if (Transaction.Kind == TransactionKind.Normal && !TransferMatching.IsInternal(State.Data, Transaction))
-    { <button type="button" role="menuitem" tabindex="-1" @onclick="() => Handle.InvokeAsync(Transaction)">@L["TransactionHandling"]</button> }
-    @if (Recurring.HasDelegate && EditorDraft.CanCreateRecurring(State.Data, Transaction))
-    { <button type="button" role="menuitem" tabindex="-1" @onclick="() => Recurring.InvokeAsync(Transaction)">@L["LinkToRecurringPayment"]</button> }
-    <button type="button" class="menu-delete" role="menuitem" tabindex="-1" @onclick="() => Delete.InvokeAsync(Transaction)">@L["Delete"]</button>
-</ActionMenu>
+@{
+    var subject = TransactionRecognition.DisplayName(State.Data, Transaction);
+    var internalTransfer = TransferMatching.IsInternal(State.Data, Transaction);
+    var canRecognize = Recognize.HasDelegate && !internalTransfer;
+    var canHandle = Transaction.Kind == TransactionKind.Normal && !internalTransfer;
+    var canLinkRecurring = Recurring.HasDelegate && EditorDraft.CanCreateRecurring(State.Data, Transaction);
+}
+<div class="row-controls">
+    <RowActionButton Icon="pencil" Label="@L["Edit"]" Subject="@subject" OnClick="() => Edit.InvokeAsync(Transaction)" />
+    @if (canRecognize || canHandle || canLinkRecurring || PurchaseReceiptLink.IsAvailable(Transaction))
+    {
+        <ActionMenu Label="@L["ActionsFor", subject]">
+            @if (canRecognize)
+            { <button type="button" role="menuitem" tabindex="-1" @onclick="() => Recognize.InvokeAsync(Transaction)">@L["RecognizeAs"]</button> }
+            <PurchaseReceiptLink Transaction="Transaction" MenuItem="true" />
+            @if (canHandle)
+            { <button type="button" role="menuitem" tabindex="-1" @onclick="() => Handle.InvokeAsync(Transaction)">@L["TransactionHandling"]</button> }
+            @if (canLinkRecurring)
+            { <button type="button" role="menuitem" tabindex="-1" @onclick="() => Recurring.InvokeAsync(Transaction)">@L["LinkToRecurringPayment"]</button> }
+        </ActionMenu>
+    }
+    <RowActionButton Icon="trash" Label="@L["Delete"]" Subject="@subject" OnClick="() => Delete.InvokeAsync(Transaction)" />
+</div>
 @code {
     [Parameter, EditorRequired] public Transaction Transaction { get; set; } = null!;
     [Parameter] public EventCallback<Transaction> Edit { get; set; }

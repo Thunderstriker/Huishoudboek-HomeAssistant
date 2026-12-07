@@ -79,7 +79,7 @@ label.check { display: flex; align-items: flex-start; gap: .55rem; overflow-wrap
 .row-controls { display: flex; align-items: center; gap: .375rem; }
 .row-controls-heading { text-align: end; }
 .row-controls-cell { width: 1%; }
-.row-controls-cell .row-controls { justify-content: flex-end; }
+.row-controls-cell .row-controls, .transaction-item > .row-controls { justify-content: flex-end; }
 .account-check .row-controls { flex-wrap: wrap; margin-block: .5rem; }
 :root .app-shell button.row-action-button { flex: none; width: 44px; min-height: 44px; padding: 0; }
 :root .app-shell button.row-action-delete { color: var(--danger); }
@@ -223,7 +223,6 @@ label > .category-icon { margin-inline: .4em 0; }
 :root .dashboard .next-action-copy :is(h2, p) { color: var(--ink); font-size: .9rem; }
 :root[data-theme="dark"] :is(.row-actions-menu, .category-picker-panel, .account-picker-panel) { background: var(--surface); color: var(--ink); border-color: var(--border); }
 :root[data-theme="dark"] .row-actions-menu > [role="menuitem"] { color: var(--ink); background: transparent; }
-:root[data-theme="dark"] .row-actions-menu > .menu-delete { color: var(--danger); }
 :root[data-theme="dark"] .row-actions-menu > [role="menuitem"]:hover { background: var(--hover); }
 :root[data-theme="dark"] :is(.investment-settings-group legend, .investment-settings-estimate) { color: var(--ink); }
 :root[data-theme="dark"] .investment-settings-estimate { background: var(--success-bg); }

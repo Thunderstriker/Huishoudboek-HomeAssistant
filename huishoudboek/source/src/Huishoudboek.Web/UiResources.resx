@@ -602,7 +602,8 @@
   <data name="AssumptionSpendable" xml:space="preserve"><value>Bestedingsruimte is het laagste saldo tot en met de volgende inkomensdag, min uw buffer, minimaal 0. De aankoopcontrole bekijkt minstens 30 dagen, of langer als het inkomen later komt (maximaal {0} dagen). Ook op de inkomensdag gaan kosten voorzichtig vóór inkomsten.</value></data>
   <data name="AssumptionShared" xml:space="preserve"><value>Gedeelde rekeningen tellen één keer. Geen automatische verplaatsing van spaargeld, beleggingen of geld van andere rekeningen; alleen expliciet geregistreerde toekomstige overboekingen tellen mee. Onverwachte uitgaven, vakanties, rente en gewijzigde bedragen ontbreken tenzij u ze plant.</value></data>
   <data name="MortgageTitle" xml:space="preserve"><value>Hypotheek · annuïtair, vaste rente</value></data>
-  <data name="EditMortgage" xml:space="preserve"><value>Hypotheek instellen / bewerken</value></data>
+  <data name="EditMortgage" xml:space="preserve"><value>Hypotheek bewerken</value></data>
+  <data name="SetUpMortgage" xml:space="preserve"><value>Hypotheek instellen</value></data>
   <data name="RecordPayment" xml:space="preserve"><value>Betaling registreren</value></data>
   <data name="DebtToday" xml:space="preserve"><value>Werkelijke schuld vandaag</value></data>
   <data name="MonthlyAnnuity" xml:space="preserve"><value>Maandelijkse annuïteit</value></data>
@@ -1798,6 +1799,15 @@ Bedragen, bankteksten, saldi, aflossingen en importgeschiedenis blijven behouden
   <data name="InvoiceOpenTab" xml:space="preserve"><value>Open facturen</value></data>
   <data name="InvoicePaidTab" xml:space="preserve"><value>Betaalde facturen</value></data>
   <data name="InvoicePortalsTab" xml:space="preserve"><value>Opgeslagen betaalportalen</value></data>
+  <data name="InvoiceEdit" xml:space="preserve"><value>Factuur aanpassen</value></data>
+  <data name="InvoiceDelete" xml:space="preserve"><value>Factuur verwijderen</value></data>
+  <data name="InvoiceEditBankLink" xml:space="preserve"><value>Bankkoppeling aanpassen</value></data>
+  <data name="InvoiceEditPortal" xml:space="preserve"><value>Betaalportaal bewerken</value></data>
+  <data name="InvoiceDeletePortal" xml:space="preserve"><value>Betaalportaal verwijderen</value></data>
+  <data name="InvoiceEditSender" xml:space="preserve"><value>Factuurafzender bewerken</value></data>
+  <data name="InvoiceDeleteSender" xml:space="preserve"><value>Factuurafzender verwijderen</value></data>
+  <data name="InvoiceClearScans" xml:space="preserve"><value>Scans wissen</value></data>
+  <data name="InvoiceDiscardProposal" xml:space="preserve"><value>Factuurvoorstel weglaten</value></data>
   <data name="InvoiceUnmatchedCount" xml:space="preserve"><value>{0} zonder bankkoppeling</value></data>
   <data name="InvoiceBankLinked" xml:space="preserve"><value>Bankboeking gekoppeld</value></data>
   <data name="InvoiceBankUnlinked" xml:space="preserve"><value>Geen bankboeking gekoppeld</value></data>

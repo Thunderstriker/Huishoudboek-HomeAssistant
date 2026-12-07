@@ -17,6 +17,7 @@ Use these guidelines when adding or changing a page, form, report, or navigation
 ## Use icons and color with a clear meaning
 
 - Pair icons with visible text for important actions and navigation. Compact status indicators can be icon-only when each has a distinct symbol, an accessible name, and a short explanation users can open. Keep the action to fix a problem visible separately.
+- Use a pencil icon button to edit an item and a trash-can icon button to delete it. Give each button a localized accessible name, include the item name when relevant, and provide a visible focus indicator and a touch target of at least 44 by 44 pixels. Keep the final confirmation for deleting an item explicitly labeled.
 - In **Te betalen facturen**, preserve the distinction between a manually linked bank transaction, an automatically confirmed payment without a saved link, no link, and a payment that needs review. In **Vaste posten**, distinguish expected payments, linked payments, missing bank data, payments to review, and payments not found.
 - Don’t rely on color alone to convey financial risk or status. In the **Financiële kalender**, use the day-box background for past days, today, and future days, and separate symbols for financial risk. Keep disabled days muted and put the **Legenda** below the grid.
 

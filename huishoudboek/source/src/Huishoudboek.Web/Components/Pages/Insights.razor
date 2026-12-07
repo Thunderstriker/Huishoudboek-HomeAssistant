@@ -100,7 +100,7 @@
     </dl>
     @foreach (var account in State.Data.Accounts.Where(a => State.Scope.Contains(a.Id) && a.Kind != AccountKind.Investment))
     {
-        <div class="insight-account"><div><strong>@account.Name</strong><small>@L[account.IncludeInFreedom ? "FreedomAccountIncluded" : "FreedomAccountExcluded"] · @Money(Finance.Balance(State.Data, account, State.Today)) · @L["FreedomEarmarked"]: @Money(account.EarmarkedAmount)</small></div><button @onclick="() => Draft = EditorDraft.Account(State, account)">@L["Edit"]</button></div>
+        <div class="insight-account"><div><strong>@account.Name</strong><small>@L[account.IncludeInFreedom ? "FreedomAccountIncluded" : "FreedomAccountExcluded"] · @Money(Finance.Balance(State.Data, account, State.Today)) · @L["FreedomEarmarked"]: @Money(account.EarmarkedAmount)</small></div><RowActionButton Icon="pencil" Label="@L["Edit"]" Subject="@account.Name" OnClick="() => Draft = EditorDraft.Account(State, account)" /></div>
     }
 </details>
 <EditDialogs Page="this" />

@@ -11,6 +11,8 @@
   pictogramknoppen voor rijacties zoals bewerken, bekijken en verwijderen.
 - Kies een pictogram bij het aanmaken of bewerken van een categorie. Het staat
   naast de categorienaam en blijft bewaard in databaseback-ups (schema 29).
+- Bewerken en verwijderen gebruiken op alle schermen dezelfde pictogramknoppen:
+  een potlood en een prullenbak. Verwijderbevestigingen blijven duidelijk benoemd.
 
 ## 0.6
 

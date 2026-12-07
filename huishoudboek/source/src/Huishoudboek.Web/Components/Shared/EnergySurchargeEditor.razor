@@ -40,10 +40,14 @@
     }
     @foreach (var entry in Rates.OrderByDescending(r => r.From))
     {
+        var period = $"{entry.From:dd-MM-yyyy} – {entry.Through:dd-MM-yyyy}";
+        var disabled = State.Busy || draft != null || removal != null;
         <div class="actions" @key="entry.Id">
-            <span>@entry.From.ToString("dd-MM-yyyy") – @entry.Through.ToString("dd-MM-yyyy") · @entry.Source</span>
-            <button type="button" disabled="@(State.Busy || draft != null || removal != null)" @onclick="() => Edit(entry)">@L["Edit"]</button>
-            <button type="button" disabled="@(State.Busy || draft != null || removal != null)" @onclick="() => { removal = entry; editRevision = Revision; }">@L["Delete"]</button>
+            <span>@period · @entry.Source</span>
+            <div class="row-controls">
+                <RowActionButton Icon="pencil" Label="@L["Edit"]" Subject="@period" Disabled="@disabled" OnClick="() => Edit(entry)" />
+                <RowActionButton Icon="trash" Label="@L["Delete"]" Subject="@period" Disabled="@disabled" OnClick="() => { removal = entry; editRevision = Revision; }" />
+            </div>
         </div>
     }
 </details>

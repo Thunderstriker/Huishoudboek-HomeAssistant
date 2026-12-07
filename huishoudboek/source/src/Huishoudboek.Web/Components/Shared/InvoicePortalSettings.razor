@@ -35,8 +35,8 @@
                         <span>@provider.Portal</span>
                     </div>
                     <div class="actions">
-                        <button type="button" disabled="@ActionsDisabled" aria-label="@($"Bewerk betaalportaal {provider.Name}")" @onclick="() => Edit(provider)">Bewerken</button>
-                        <button type="button" disabled="@ActionsDisabled" aria-label="@($"Verwijder betaalportaal {provider.Name}")" @onclick="() => AskDelete(provider)">Verwijderen</button>
+                        <RowActionButton Icon="pencil" Label="@L["InvoiceEditPortal"]" Subject="@provider.Name" Disabled="@ActionsDisabled" OnClick="() => Edit(provider)" />
+                        <RowActionButton Icon="trash" Label="@L["InvoiceDeletePortal"]" Subject="@provider.Name" Disabled="@ActionsDisabled" OnClick="() => AskDelete(provider)" />
                     </div>
                 </li>
             }
