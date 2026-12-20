@@ -114,10 +114,20 @@ public static class WebsiteAuthentication
         builder.Services.AddSingleton(options);
         builder.Services.AddSingleton<WebsiteSessions>();
         var protection = builder.Services.AddDataProtection().SetApplicationName("Huishoudboek.Website.v1");
-        if (options.Enabled && !options.IngressEnabled)
+        if (options.Enabled)
         {
-            protection.PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(service.DataDirectory, "website-auth", "keys")));
-            if (OperatingSystem.IsWindows()) protection.ProtectKeysWithDpapi(protectToLocalMachine: true);
+            var keyDirectory = Path.Combine(
+                service.DataDirectory,
+                "website-auth",
+                "keys");
+
+            Directory.CreateDirectory(keyDirectory);
+
+            protection.PersistKeysToFileSystem(
+                new DirectoryInfo(keyDirectory));
+
+            if (OperatingSystem.IsWindows())
+                protection.ProtectKeysWithDpapi(protectToLocalMachine: true);
         }
         if (options.PreviewEnabled)
             builder.Services.AddAuthentication(LocalPreviewAuthentication.SchemeName)
